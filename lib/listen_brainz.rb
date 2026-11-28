@@ -14,6 +14,7 @@ module ListenBrainz
     "Accept-Encoding": "br,gzip,deflate",
     "Authorization": "Token #{LISTENBRAINZ_USER_TOKEN}"
   }
+  LISTENBRAINZ_URL = "https://listenbrainz.org"
   CACHE_TAG = "CACHE".yellow
 
   class Error < StandardError; end
@@ -133,6 +134,60 @@ module ListenBrainz
 
       raise e
     end
+
+    def get_top_artists(user:, period:, limit:)
+      headers = {
+        **JSON_HEADER
+      }
+      query = {
+        count: limit,
+        range: period
+      }
+      log_tag = "ListenBrainz.get_top_artists".yellow
+
+      cache_key = "LISTENBRAINZ/#{user}/TOP_ARTISTS"
+      if Rails.cache.exist? cache_key
+        Rails.logger.tagged("CACHE".yellow, log_tag, cache_key.yellow) do
+          Rails.logger.info("HIT".green)
+        end
+        top_artists = Rails.cache.fetch(cache_key)
+      else
+        Rails.logger.tagged("CACHE".yellow, log_tag, cache_key.yellow) do
+          Rails.logger.info("MISS".red)
+        end
+        top_artists = Rails.cache.fetch(cache_key, expires_in: 1.month, skip_nil: true) do
+          res = self.class.get("/stats/user/#{user}/artists", headers:, query:)
+          unless res.success?
+            raise ApiError.new(res["error"], res["code"])
+          end
+
+          Rails.logger.tagged("LISTENBRAINZ".yellow, log_tag, user.to_s.yellow) do
+            Rails.logger.info(res["payload"]["artists"])
+          end
+
+          artists = res.dig("payload", "artists") || []
+          return artists if artists.blank?
+
+          res["payload"]["artists"].map.with_index do |artist, index|
+            {
+              name: artist["artist_name"],
+              mbid: artist["artist_mbid"],
+              playcount: artist["listen_count"],
+              rank: index + 1,
+              url: "#{LISTENBRAINZ_URL}/artist/#{artist["artist_mbid"]}"
+            }
+          end
+        end
+      end
+
+      top_artists
+    rescue HTTParty::Error, ApiError => e
+      Rails.logger.tagged("LISTENBRAINZ".yellow, log_tag, user.to_s.yellow) do
+        Rails.logger.error("ERROR: #{e.message}".red)
+      end
+
+      raise e
+    end
   end
 
   def self.url_exists?(url)
@@ -144,12 +199,20 @@ module ListenBrainz
 
   def self.get_cover_art_url(track:, size:)
     url = T.let(nil, T.nilable(String))
-    track_metadata = track.dig("track_metadata")
+    track_metadata = track&.dig("track_metadata")
     return url unless track_metadata.present? && size.present?
 
     track_artist = track_metadata&.dig("artist_name")
     track_name = track_metadata&.dig("track_name")
-    cache_hash = Digest::SHA256.hexdigest("#{track_artist}-#{track_name}-#{size}")
+    release_mbid = track_metadata&.dig("mbid_mapping", "release_mbid")
+    release_group_mbid = track_metadata&.dig("mbid_mapping", "release_group_mbid")
+    caa_id = track_metadata&.dig("mbid_mapping", "caa_id") || track_metadata&.dig("additional_info", "caa_id")
+    caa_release_mbid = track_metadata&.dig("mbid_mapping", "caa_release_mbid") || track_metadata&.dig("additional_info", "caa_release_mbid")
+    fallback_release_mbid = track_metadata&.dig("additional_info", "release_mbid")
+    fallback_release_group_mbid = track_metadata&.dig("additional_info", "release_group_mbid")
+
+    identifier = release_mbid || release_group_mbid || caa_id || fallback_release_mbid || fallback_release_group_mbid || "#{track_artist} #{track_name}".parameterize
+    cache_hash = Digest::SHA256.hexdigest("#{identifier}-#{size}").upcase
     cache_key = "LISTENBRAINZ/COVER_ART/#{cache_hash}"
 
     if Rails.cache.exist?(cache_key)
@@ -158,13 +221,6 @@ module ListenBrainz
       end
       return Rails.cache.fetch(cache_key)
     end
-
-    release_mbid = track_metadata.dig("additional_info", "release_mbid")
-    release_group_mbid = track_metadata.dig("additional_info", "release_group_mbid")
-    caa_id = track_metadata.dig("additional_info", "caa_id")
-    caa_release_mbid = track_metadata.dig("additional_info", "caa_release_mbid")
-    fallback_release_mbid = track_metadata.dig("mbid_mapping", "release_mbid")
-    fallback_release_group_mbid = track_metadata.dig("mbid_mapping", "release_group_mbid")
 
     candidate_urls = []
     candidate_urls << "#{CAA_BASE_URL}release/#{release_mbid}/front-#{size}" if release_mbid.present?
@@ -180,6 +236,13 @@ module ListenBrainz
         Rails.cache.write(cache_key, url, expires_in: 1.month)
         break
       end
+    end
+
+    if url.blank?
+      Rails.logger.tagged("LISTENBRAINZ".yellow, "get_cover_art_url".yellow, "#{track_artist}-#{track_name}-#{size}".yellow) do
+        Rails.logger.warn("No cover art found".red)
+      end
+      Rails.cache.write(cache_key, url, expires_in: 1.hour)
     end
 
     url
