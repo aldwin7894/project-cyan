@@ -305,13 +305,17 @@ build-iPhoneSimulator/
 
 # End of https://www.toptal.com/developers/gitignore/api/node,ruby,rails,linux,macos
 
-**/cache
 .git
 .github
+.gitignore
+.dockerignore
 .vscode
 *.local
 dump.rdb
-Dockerfile
-docker-compose.yml
-/public/vite*
+/public/vite
+/public/assets
+Dockerfile*
+README*
+docker-compose*.yml
 /bin/sorbet
+sorbet/

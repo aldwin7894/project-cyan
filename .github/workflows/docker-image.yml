@@ -46,9 +46,11 @@ jobs:
           tags: aldwin7894/project-cyan:prod
           platforms: |
             linux/amd64
-          cache-from: type=gha,scope=${{ runner.os }}-buildx-${{ github.sha }}
-          cache-to: type=gha,mode=max,scope=${{ runner.os }}-buildx-${{ github.sha }}
-          outputs: type=image,compression=estargz,compression-level=9,name=aldwin7894/project-cyan:prod
+          cache-from: |
+            type=gha,scope=${{ runner.os }}-buildx-${{ github.ref_name }}
+            type=gha,scope=${{ runner.os }}-buildx-master
+          cache-to: type=gha,mode=max,scope=${{ runner.os }}-buildx-${{ github.ref_name }}
+          outputs: type=image,compression=zstd,compression-level=3
           secrets: |
             TZ=${{ secrets.TZ }}
             RAILS_ENV=${{ secrets.RAILS_ENV }}

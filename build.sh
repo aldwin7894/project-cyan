@@ -1,38 +1,54 @@
 #!/usr/bin/env bash
-# exit on error
 set -e
-set -x
 
-TZ=$(cat /run/secrets/TZ)
-RAILS_ENV=$(cat /run/secrets/RAILS_ENV)
-NODE_ENV=$(cat /run/secrets/NODE_ENV)
-RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY)
-RAILS_ASSET_HOST=$(cat /run/secrets/RAILS_ASSET_HOST)
-BUNDLER_VERSION=$(grep -A 1 "BUNDLED WITH" Gemfile.lock | tail -n 1 | xargs)
-export TZ
-export RAILS_ENV
-export NODE_ENV
-export RAILS_MASTER_KEY
-export RAILS_ASSET_HOST
-export BUNDLER_VERSION
-export DATABASE_URL="dummy://dummy"
+MODE="${1:-all}"
 
-gem install bundler -v "${BUNDLER_VERSION}" --no-document
+install_deps() {
+  local BUNDLER_VERSION
+  BUNDLER_VERSION=$(grep -A 1 "BUNDLED WITH" Gemfile.lock | tail -n 1 | xargs)
 
-if [[ ${RAILS_ENV} == "production" ]]; then
-	bundle config set without "development test"
-	bundle config set frozen "true"
-fi
+  gem install bundler -v "${BUNDLER_VERSION}" --no-document
 
-YARN_ENABLE_SCRIPTS=false yarn install --immutable
-bundle install -j4
+  bundle config set without "development test"
+  bundle config set frozen "true"
 
-echo "Precompiling Assets..."
-bin/rails assets:precompile
+  YARN_ENABLE_SCRIPTS=false yarn install --immutable
+  bundle install -j4
+}
 
-echo "Cleaning Assets..."
-bin/rails assets:clean
+compile_assets() {
+  export TZ=$(cat /run/secrets/TZ)
+  export RAILS_ENV=$(cat /run/secrets/RAILS_ENV)
+  export NODE_ENV=$(cat /run/secrets/NODE_ENV)
+  export RAILS_MASTER_KEY=$(cat /run/secrets/RAILS_MASTER_KEY)
+  export RAILS_ASSET_HOST=$(cat /run/secrets/RAILS_ASSET_HOST)
+  export DATABASE_URL="dummy://dummy"
 
-if [[ -f tmp/pids/server.pid ]]; then
-	rm -f tmp/pids/server.pid
-fi
+  echo "Precompiling Assets..."
+  bin/rails assets:precompile
+
+  echo "Cleaning Assets..."
+  bin/rails assets:clean
+
+  echo "Precompiling Bootsnap..."
+  bundle exec bootsnap precompile --gemfile app/ lib/
+
+  rm -rf .yarn/cache tmp/pids/server.pid
+}
+
+case "$MODE" in
+  --deps)
+    install_deps
+    ;;
+  --assets)
+    compile_assets
+    ;;
+  all)
+    install_deps
+    compile_assets
+    ;;
+  *)
+    echo "Usage: $0 [--deps|--assets|all]"
+    exit 1
+    ;;
+esac

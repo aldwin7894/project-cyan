@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -yq --no-install-recommends \
   ruby-dev \
   tar \
   wget \
-  && bash /tmp/setup_lts.x "${NODE_VERSION}}" \
+  && bash /tmp/setup_lts.x "${NODE_VERSION}" \
   && apt-get install -yq --no-install-recommends nodejs="${NODE_VERSION}-1nodesource1" \
   && npm install -g --ignore-scripts corepack@0.36.0  \
   && corepack enable \
@@ -25,36 +25,20 @@ RUN apt-get update && apt-get install -yq --no-install-recommends \
   && apt-get autoremove
 
 WORKDIR /usr/src/app
-COPY app/ ./app/
-COPY bin/ ./bin/
-COPY config/ ./config/
-COPY db/ ./db/
-COPY lib/ ./lib/
-COPY log/ ./log/
-COPY public/ ./public/
-COPY storage/ ./storage/
-COPY test/ ./test/
-COPY tmp/ ./tmp/
-COPY vendor/ ./vendor/
-COPY Gemfile* .
-COPY yarn.lock .
-COPY .* .
-COPY *.js .
-COPY *.json .
-COPY Rakefile .
-COPY build.sh .
-COPY config.ru .
-COPY entrypoint.sh .
-COPY entrypoint-sidekiq.sh .
 
+# 1. Copy lockfiles + build.sh and install dependencies (cached layer!)
+COPY Gemfile Gemfile.lock package.json yarn.lock .yarnrc.yml* build.sh ./
+RUN chmod +x ./build.sh && bash ./build.sh --deps
+
+# 2. Copy the rest of the app and compile assets
+COPY . .
 RUN --mount=type=secret,id=TZ \
   --mount=type=secret,id=RAILS_ENV \
   --mount=type=secret,id=NODE_ENV \
   --mount=type=secret,id=RAILS_MASTER_KEY \
   --mount=type=secret,id=RAILS_ASSET_HOST \
-  chmod -R 755 ./bin/* \
-  && chmod -R 755 ./build.sh \
-  && bash ./build.sh
+  chmod -R 755 ./bin/* ./entrypoint.sh ./entrypoint-sidekiq.sh \
+  && bash ./build.sh --assets
 
 #==============================================
 FROM ruby:4.0.10-slim-trixie
@@ -82,6 +66,10 @@ RUN apt-get update -yq \
   && apt-get autoremove
 
 WORKDIR /usr/src/app
+
+RUN groupadd -r docker \
+  && useradd -m -r -g docker docker
+
 COPY --from=build-env /usr/src/app .
 COPY --from=build-env /usr/local/bundle /usr/local/bundle
 COPY --from=build-env /gems /gems
@@ -90,11 +78,10 @@ COPY --from=build-env /gems /gems
 ENV MALLOC_CONF='narenas:2,background_thread:true,thp:never,dirty_decay_ms:1000,muzzy_decay_ms:0'
 
 # Add a script to be executed every time the container starts.
-RUN chmod +x ./entrypoint.sh \
-  && chmod +x ./entrypoint-sidekiq.sh \
-  && groupadd -r docker \
-  && useradd -m -r -g docker docker \
-  && chown -R docker:docker /usr/src/app
+RUN chmod 755 ./entrypoint.sh ./entrypoint-sidekiq.sh \
+  && mkdir -p tmp log storage \
+  && chown -R docker:docker tmp log storage
+
 USER docker
 ENTRYPOINT ["/usr/src/app/entrypoint.sh"]
 EXPOSE 3000
