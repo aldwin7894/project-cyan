@@ -565,10 +565,10 @@ module Mongoid::Association
   mixes_in_class_methods ::Mongoid::Association::Reflections::ClassMethods
   mixes_in_class_methods ::Mongoid::Association::Referenced::Syncable::ClassMethods
 
-  # pkg:gem/mongoid#lib/mongoid/association.rb:64
+  # pkg:gem/mongoid#lib/mongoid/association.rb:79
   def _association; end
 
-  # pkg:gem/mongoid#lib/mongoid/association.rb:64
+  # pkg:gem/mongoid#lib/mongoid/association.rb:79
   def _association=(_arg0); end
 
   # Get the association name for this document. If no association was defined
@@ -581,7 +581,7 @@ module Mongoid::Association
   #
   # @return [ Symbol ] The association name.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:111
+  # pkg:gem/mongoid#lib/mongoid/association.rb:126
   def association_name; end
 
   # Determine if the document itself is embedded in another document via the
@@ -592,7 +592,7 @@ module Mongoid::Association
   #
   # @return [ true | false ] True if the document has a parent document.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:78
+  # pkg:gem/mongoid#lib/mongoid/association.rb:93
   def embedded?; end
 
   # Determine if the document is part of an embeds_many association.
@@ -602,7 +602,7 @@ module Mongoid::Association
   #
   # @return [ true | false ] True if in an embeds many.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:88
+  # pkg:gem/mongoid#lib/mongoid/association.rb:103
   def embedded_many?; end
 
   # Determine if the document is part of an embeds_one association.
@@ -612,7 +612,7 @@ module Mongoid::Association
   #
   # @return [ true | false ] True if in an embeds one.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:98
+  # pkg:gem/mongoid#lib/mongoid/association.rb:113
   def embedded_one?; end
 
   # Determine if the document is part of an references_many association.
@@ -622,7 +622,7 @@ module Mongoid::Association
   #
   # @return [ true | false ] True if in a references many.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:123
+  # pkg:gem/mongoid#lib/mongoid/association.rb:138
   def referenced_many?; end
 
   # Determine if the document is part of an references_one association.
@@ -632,7 +632,7 @@ module Mongoid::Association
   #
   # @return [ true | false ] True if in a references one.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:133
+  # pkg:gem/mongoid#lib/mongoid/association.rb:148
   def referenced_one?; end
 
   # Convenience method for iterating through the loaded associations and
@@ -643,7 +643,7 @@ module Mongoid::Association
   #
   # @return [ Hash ] The association metadata.
   #
-  # pkg:gem/mongoid#lib/mongoid/association.rb:144
+  # pkg:gem/mongoid#lib/mongoid/association.rb:159
   def reload_relations; end
 
   module GeneratedClassMethods
@@ -753,12 +753,15 @@ module Mongoid::Association::Accessors
   # it returns, including those of a sibling subclass that has no such
   # association.
   #
+  # The documents are wrapped in PreloadedDocuments so that the builders
+  # know where they came from.
+  #
   # @param [ Hash ] preloaded The preloaded documents by the field they
   #   travelled in.
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:99
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:102
   def load_preloaded_associations(preloaded); end
 
   # Resets the criteria inside the association proxy. Used by many-to-many
@@ -804,7 +807,7 @@ module Mongoid::Association::Accessors
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:172
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:175
   def _mongoid_filter_selected_fields(assoc_key); end
 
   # Get the association. Extracted out from the getter method to avoid
@@ -822,10 +825,10 @@ module Mongoid::Association::Accessors
   #
   # @return [ Proxy ] The association.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:123
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:126
   def get_relation(name, association, object, reload = T.unsafe(nil)); end
 
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:235
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:238
   def needs_no_database_query?(object, association); end
 
   # Parse out the attributes and the options from the args passed to a
@@ -838,7 +841,7 @@ module Mongoid::Association::Accessors
   #
   # @return [ Array<Hash> ] The attributes and options.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:274
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:277
   def parse_args(*args); end
 
   # Yield to the block with autobuild functionality turned off.
@@ -850,7 +853,7 @@ module Mongoid::Association::Accessors
   #
   # @return [ Object ] The result of the yield.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:258
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:261
   def without_autobuild; end
 
   # Is the current code executing without autobuild functionality?
@@ -860,7 +863,7 @@ module Mongoid::Association::Accessors
   #
   # @return [ true | false ] If autobuild is disabled.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:246
+  # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:249
   def without_autobuild?; end
 
   class << self
@@ -874,7 +877,7 @@ module Mongoid::Association::Accessors
     #
     # @return [ Class ] The class being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:409
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:412
     def define_builder!(association); end
 
     # Defines a creator method for an embeds_one association. This is
@@ -888,7 +891,7 @@ module Mongoid::Association::Accessors
     #
     # @return [ Class ] The class being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:434
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:437
     def define_creator!(association); end
 
     # Adds the existence check for associations.
@@ -905,7 +908,7 @@ module Mongoid::Association::Accessors
     #
     # @return [ Class ] The model being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:291
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:294
     def define_existence_check!(association); end
 
     # Defines the getter for the association. Nothing too special here: just
@@ -919,7 +922,7 @@ module Mongoid::Association::Accessors
     #
     # @return [ Class ] The class being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:313
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:316
     def define_getter!(association); end
 
     # Defines the getter for the ids of documents in the association. Should
@@ -932,7 +935,7 @@ module Mongoid::Association::Accessors
     #
     # @return [ Class ] The class being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:336
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:339
     def define_ids_getter!(association); end
 
     # Defines the setter method that allows you to set documents
@@ -948,7 +951,7 @@ module Mongoid::Association::Accessors
     #
     #  @return [ Class ] The class being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:390
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:393
     def define_ids_setter!(association); end
 
     # Defines the setter for the association. This does a few things based on
@@ -963,7 +966,7 @@ module Mongoid::Association::Accessors
     #
     # @return [ Class ] The class being set up.
     #
-    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:356
+    # pkg:gem/mongoid#lib/mongoid/association/accessors.rb:359
     def define_setter!(association); end
   end
 end
@@ -3932,7 +3935,7 @@ Mongoid::Association::Embedded::EmbedsOne::VALID_OPTIONS = T.let(T.unsafe(nil), 
 #
 # @return [ Hash ] The mapping from macros to their Association class.
 #
-# pkg:gem/mongoid#lib/mongoid/association.rb:47
+# pkg:gem/mongoid#lib/mongoid/association.rb:62
 Mongoid::Association::MACRO_MAPPING = T.let(T.unsafe(nil), Hash)
 
 # This module contains the core macros for defining associations between
@@ -5029,6 +5032,25 @@ end
 # pkg:gem/mongoid#lib/mongoid/association.rb:42
 Mongoid::Association::PRELOADED_PREFIX = T.let(T.unsafe(nil), String)
 
+# The documents a $lookup preloaded for an association. The wrapper tells
+# the builders that these documents come from eager loading, so that a key
+# that happens to be an array of hashes is not built into documents.
+#
+# @api private
+#
+# pkg:gem/mongoid#lib/mongoid/association.rb:49
+class Mongoid::Association::PreloadedDocuments
+  # @param [ Array<Hash> ] documents The documents the $lookup returned.
+  #
+  # pkg:gem/mongoid#lib/mongoid/association.rb:54
+  def initialize(documents); end
+
+  # @return [ Array<Hash> ] The documents the $lookup returned.
+  #
+  # pkg:gem/mongoid#lib/mongoid/association.rb:51
+  def documents; end
+end
+
 # This class is the superclass for all association proxy objects, and contains
 # common behavior for all of them.
 #
@@ -5541,13 +5563,25 @@ module Mongoid::Association::Referenced::BelongsTo::Buildable
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/belongs_to/buildable.rb:45
-  def execute_query(object, type); end
-
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/belongs_to/buildable.rb:60
-  def query?(object); end
+  # Builds the document from the documents a $lookup preloaded for this
+  # association. The lookup returns an array, even for belongs_to, and
+  # may be unwound to a single document.
+  #
+  # @param [ Array<Hash> | Hash | nil ] documents The preloaded documents.
+  # @param [ Hash | nil ] selected_fields Fields which were retrieved via #only.
+  #
+  # @return [ Document | nil ] The built document.
+  #
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/belongs_to/buildable.rb:41
+  def build_preloaded(documents, selected_fields); end
 
   # pkg:gem/mongoid#lib/mongoid/association/referenced/belongs_to/buildable.rb:49
+  def execute_query(object, type); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/belongs_to/buildable.rb:64
+  def query?(object); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/belongs_to/buildable.rb:53
   def query_criteria(object, type); end
 end
 
@@ -5954,13 +5988,13 @@ class Mongoid::Association::Referenced::HasAndBelongsToMany
   # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:204
   def default_primary_key; end
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:252
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:264
   def determine_inverses(other); end
 
   # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:200
   def index_spec; end
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:270
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:282
   def query_criteria(id_list); end
 
   # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:186
@@ -5975,7 +6009,7 @@ class Mongoid::Association::Referenced::HasAndBelongsToMany
   # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:229
   def synced_save; end
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:262
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many.rb:274
   def with_ordering(criteria); end
 end
 
@@ -6056,7 +6090,19 @@ module Mongoid::Association::Referenced::HasAndBelongsToMany::Buildable
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many/buildable.rb:44
+  # Builds the documents a $lookup preloaded for this association. An
+  # empty result builds a none criteria, like an empty key does, so that
+  # reset, empty?, and size do not query the database.
+  #
+  # @param [ Array<Hash> ] documents The preloaded documents.
+  # @param [ Hash | nil ] selected_fields Fields which were retrieved via #only.
+  #
+  # @return [ Array<Document> | Mongoid::Criteria ] The documents.
+  #
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many/buildable.rb:49
+  def build_preloaded(documents, selected_fields); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_and_belongs_to_many/buildable.rb:58
   def query?(object); end
 end
 
@@ -6607,7 +6653,17 @@ module Mongoid::Association::Referenced::HasMany::Buildable
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/buildable.rb:38
+  # Builds the documents a $lookup preloaded for this association.
+  #
+  # @param [ Array<Hash> ] documents The preloaded documents.
+  # @param [ Hash | nil ] selected_fields Fields which were retrieved via #only.
+  #
+  # @return [ Array<Document> ] The built documents.
+  #
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/buildable.rb:41
+  def build_preloaded(documents, selected_fields); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/buildable.rb:48
   def query?(object); end
 end
 
@@ -7621,7 +7677,7 @@ class Mongoid::Association::Referenced::HasMany::Proxy < ::Mongoid::Association:
   #
   # @return [ Integer ] The number of documents deleted.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:595
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:597
   def remove_all_bounded(selector, method, limit); end
 
   # Remove all the documents in the proxy that do not have the provided
@@ -7632,7 +7688,7 @@ class Mongoid::Association::Referenced::HasMany::Proxy < ::Mongoid::Association:
   #
   # @param [ Array<Object> ] ids The ids.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:656
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:658
   def remove_not_in(ids); end
 
   # Save a persisted document immediately or delay a new document for
@@ -7646,7 +7702,7 @@ class Mongoid::Association::Referenced::HasMany::Proxy < ::Mongoid::Association:
   # @param [ Document ] doc The document.
   # @param [ Array<Document> ] inserts The inserts.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:693
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:695
   def save_or_delay(doc, docs, inserts); end
 
   # If the association is destructive, the matching documents will
@@ -7655,7 +7711,7 @@ class Mongoid::Association::Referenced::HasMany::Proxy < ::Mongoid::Association:
   # @param [ Criteria ] removed The criteria for the documents to
   #   remove.
   #
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:675
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_many/proxy.rb:677
   def update_or_delete_all(removed); end
 
   # Execute before/after add callbacks around the block unless the objects
@@ -8199,16 +8255,28 @@ module Mongoid::Association::Referenced::HasOne::Buildable
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:40
-  def clear_associated(object); end
-
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:61
-  def execute_query(object, base); end
-
-  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:65
-  def query?(object); end
+  # Builds the document from the documents a $lookup preloaded for this
+  # association. A has_one lookup returns an array with at most one
+  # document.
+  #
+  # @param [ Array<Hash> ] documents The preloaded documents.
+  # @param [ Hash | nil ] selected_fields Fields which were retrieved via #only.
+  #
+  # @return [ Document | nil ] The built document.
+  #
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:46
+  def build_preloaded(documents, selected_fields); end
 
   # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:54
+  def clear_associated(object); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:75
+  def execute_query(object, base); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:79
+  def query?(object); end
+
+  # pkg:gem/mongoid#lib/mongoid/association/referenced/has_one/buildable.rb:68
   def query_criteria(object, base); end
 end
 
@@ -9122,7 +9190,7 @@ Mongoid::Association::Relatable::SHARED_OPTIONS = T.let(T.unsafe(nil), Array)
 # Internal mapping used when :through option is present. Not exposed as
 # callable macros.
 #
-# pkg:gem/mongoid#lib/mongoid/association.rb:59
+# pkg:gem/mongoid#lib/mongoid/association.rb:74
 Mongoid::Association::THROUGH_MACRO_MAPPING = T.let(T.unsafe(nil), Hash)
 
 # This module contains the logic for supporting atomic operations against the
@@ -10635,13 +10703,13 @@ module Mongoid::Attributes::Readonly
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:36
+  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:54
   def _loaded?(name); end
 
-  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:29
+  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:47
   def as_writable_attribute!(name, value = T.unsafe(nil)); end
 
-  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:40
+  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:58
   def projected_field?(name); end
 
   module GeneratedClassMethods
@@ -10657,7 +10725,7 @@ module Mongoid::Attributes::Readonly
   end
 end
 
-# pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:45
+# pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:63
 module Mongoid::Attributes::Readonly::ClassMethods
   # Defines an attribute as readonly. This will ensure that the value for
   # the attribute is only set when the document is new or we are
@@ -10679,7 +10747,7 @@ module Mongoid::Attributes::Readonly::ClassMethods
   # parent's readonly attributes at the time of its creation.
   # Updating the parent does not propagate down to child classes after wards.
   #
-  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:65
+  # pkg:gem/mongoid#lib/mongoid/attributes/readonly.rb:83
   def attr_readonly(*names); end
 end
 
@@ -10763,7 +10831,7 @@ module Mongoid::Changeable
   #
   # @return [ Object ] Value of the attribute before the last save.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:150
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:151
   def attribute_before_last_save(attr); end
 
   # Get the changed attributes for the document.
@@ -10839,7 +10907,7 @@ module Mongoid::Changeable
   # @example Handle post persistence.
   #   document.post_persist
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:89
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:90
   def post_persist; end
 
   # Get the previous changes on the document.
@@ -10849,7 +10917,7 @@ module Mongoid::Changeable
   #
   # @return [ Hash<String, Array<Object, Object> ] The previous changes.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:101
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:102
   def previous_changes; end
 
   # Remove a change from the dirty attributes hash. Used by the single field
@@ -10860,7 +10928,7 @@ module Mongoid::Changeable
   #
   # @param [ Symbol | String ] name The name of the field.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:112
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:113
   def remove_change(name); end
 
   # Returns the change to an attribute during the last save.
@@ -10870,7 +10938,7 @@ module Mongoid::Changeable
   # @return [ Array<Object> | nil ] If the attribute was changed, returns
   #   an array containing the original value and the saved value, otherwise nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:161
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:162
   def saved_change_to_attribute(attr); end
 
   # Returns whether this attribute changed during the last save.
@@ -10884,7 +10952,7 @@ module Mongoid::Changeable
   #
   # @return [ true | false ] Whether the attribute has changed during the last save.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:176
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:177
   def saved_change_to_attribute?(attr, from: T.unsafe(nil), to: T.unsafe(nil)); end
 
   # Gets all the new values for each of the changed fields, to be passed to
@@ -10897,7 +10965,7 @@ module Mongoid::Changeable
   #
   # @return [ Hash ] A +Hash+ of atomic setters.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:125
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:126
   def setters; end
 
   # Returns whether this attribute change the next time we save.
@@ -10913,7 +10981,7 @@ module Mongoid::Changeable
   #
   # @return [ true | false ] Whether the attribute change the next time we save.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:199
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:200
   def will_save_change_to_attribute?(attr, **kwargs); end
 
   private
@@ -10927,7 +10995,7 @@ module Mongoid::Changeable
   #
   # @return [ Array<Object> ] The old and new values.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:228
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:229
   def attribute_change(attr); end
 
   # Determine if a specific attribute has changed.
@@ -10941,7 +11009,7 @@ module Mongoid::Changeable
   #
   # @return [ true | false ] Whether the attribute has changed.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:266
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:267
   def attribute_changed?(attr, from: T.unsafe(nil), to: T.unsafe(nil)); end
 
   # Get whether or not the field has a different value from the default.
@@ -10953,7 +11021,7 @@ module Mongoid::Changeable
   #
   # @return [ true | false ] If the attribute differs.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:284
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:292
   def attribute_changed_from_default?(attr); end
 
   # Get the previous attribute value that was changed
@@ -10967,7 +11035,7 @@ module Mongoid::Changeable
   # @return [ Object | nil ] Attribute value before the document was saved,
   #   or nil if the document has not been saved yet.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:311
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:319
   def attribute_previously_was(attr); end
 
   # Get the previous value for the attribute.
@@ -10977,7 +11045,7 @@ module Mongoid::Changeable
   #
   # @param [ String ] attr The attribute name.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:296
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:304
   def attribute_was(attr); end
 
   # Flag an attribute as going to change.
@@ -10989,20 +11057,20 @@ module Mongoid::Changeable
   #
   # @return [ Object ] The old value.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:328
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:336
   def attribute_will_change!(attr); end
 
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:216
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:217
   def attributes_before_last_save; end
 
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:212
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:213
   def changes_before_last_save; end
 
   # Get attributes of the document before the document was saved.
   #
   # @return [ Hash ] Previous attributes
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:208
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:209
   def previous_attributes; end
 
   # Set the attribute back to its old value.
@@ -11014,20 +11082,20 @@ module Mongoid::Changeable
   #
   # @return [ Object ] The old value.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:342
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:357
   def reset_attribute!(attr); end
 
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:347
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:365
   def reset_attribute_to_default!(attr); end
 
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:356
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:374
   def reset_attributes_before_type_cast; end
 end
 
 # a singleton object to represent an optional `to` or `from` value
 # that was not explicitly provided to #attribute_changed?
 #
-# pkg:gem/mongoid#lib/mongoid/changeable.rb:254
+# pkg:gem/mongoid#lib/mongoid/changeable.rb:255
 Mongoid::Changeable::ATTRIBUTE_UNCHANGED = T.let(T.unsafe(nil), Mongoid::Changeable::Anything)
 
 # A class for representing the default value that an attribute was changed
@@ -11035,7 +11103,7 @@ Mongoid::Changeable::ATTRIBUTE_UNCHANGED = T.let(T.unsafe(nil), Mongoid::Changea
 #
 # @api private
 #
-# pkg:gem/mongoid#lib/mongoid/changeable.rb:237
+# pkg:gem/mongoid#lib/mongoid/changeable.rb:238
 class Mongoid::Changeable::Anything
   # `Anything` objects are always equal to everything. This simplifies
   # the logic for asking whether an attribute has changed or not. If the
@@ -11047,13 +11115,13 @@ class Mongoid::Changeable::Anything
   #
   # @return [ true ] Always returns true.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:247
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:248
   def ==(_other); end
 end
 
 # Class-level methods for changeable objects.
 #
-# pkg:gem/mongoid#lib/mongoid/changeable.rb:361
+# pkg:gem/mongoid#lib/mongoid/changeable.rb:379
 module Mongoid::Changeable::ClassMethods
   private
 
@@ -11065,7 +11133,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:392
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:410
   def create_dirty_change_accessor(name, meth); end
 
   # Creates the dirty change check.
@@ -11076,7 +11144,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:407
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:425
   def create_dirty_change_check(name, meth); end
 
   # Creates the dirty change flag.
@@ -11087,7 +11155,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:467
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:485
   def create_dirty_change_flag(name, meth); end
 
   # Creates the dirty default change check.
@@ -11098,7 +11166,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:425
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:443
   def create_dirty_default_change_check(name, meth); end
 
   # Generate all the dirty methods needed for the attribute.
@@ -11111,7 +11179,7 @@ module Mongoid::Changeable::ClassMethods
   #
   # @return [ Module ] The fields module.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:373
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:391
   def create_dirty_methods(name, meth); end
 
   # Creates the dirty change accessor.
@@ -11122,7 +11190,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:527
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:545
   def create_dirty_previous_change(name, meth); end
 
   # Creates the dirty change previous value accessors.
@@ -11133,7 +11201,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:440
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:458
   def create_dirty_previous_value_accessor(name, meth); end
 
   # Creates the dirty change check.
@@ -11144,7 +11212,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:512
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:530
   def create_dirty_previously_changed?(name, meth); end
 
   # Creates the dirty change reset.
@@ -11155,7 +11223,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:482
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:500
   def create_dirty_reset(name, meth); end
 
   # Creates the dirty change reset to default.
@@ -11166,7 +11234,7 @@ module Mongoid::Changeable::ClassMethods
   # @param [ String ] name The attribute name.
   # @param [ String ] meth The name of the accessor.
   #
-  # pkg:gem/mongoid#lib/mongoid/changeable.rb:497
+  # pkg:gem/mongoid#lib/mongoid/changeable.rb:515
   def create_dirty_reset_to_default(name, meth); end
 end
 
@@ -12810,7 +12878,7 @@ module Mongoid::Config::Encryption
   #
   # @return [ String ] The algorithm.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:327
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:329
   def algorithm_for(field); end
 
   # Get the BSON type identifier for the provided field according to the
@@ -12820,7 +12888,7 @@ module Mongoid::Config::Encryption
   #
   # @return [ String ] The BSON type identifier.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:318
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:320
   def bson_type_for(field); end
 
   # Walk the schema properties and collect the path of every encrypted
@@ -12832,7 +12900,7 @@ module Mongoid::Config::Encryption
   #
   # @return [ Array<Array<String>> ] The property paths.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:225
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:227
   def collect_encrypted_paths(properties, path); end
 
   # Get the keyId encryption schema field for the base64 encrypted
@@ -12845,7 +12913,7 @@ module Mongoid::Config::Encryption
   #   JSON pointer to the field that contains keyAltName,
   #   or nil if both key_id_base64 and key_name_field are nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:345
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:347
   def key_id_for(key_id_base64, key_name_field); end
 
   # Merge two encryptMetadata objects.
@@ -12856,7 +12924,7 @@ module Mongoid::Config::Encryption
   #
   # @return [ Hash ] The merged encryptMetadata object.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:269
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:271
   def merge_encrypt_metadata(left, right, namespace); end
 
   # Merge two properties objects.
@@ -12867,7 +12935,7 @@ module Mongoid::Config::Encryption
   #
   # @return [ Hash ] The merged properties object.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:286
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:288
   def merge_properties(left, right, namespace); end
 
   # Merge two schema objects covering the same model or namespace.
@@ -12883,7 +12951,7 @@ module Mongoid::Config::Encryption
   #
   # @return [ Hash ] The merged schema.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:247
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:249
   def merge_schema_entries(left, right, namespace = T.unsafe(nil)); end
 
   # Generate the encryptMetadata object for the provided model.
@@ -12943,7 +13011,7 @@ module Mongoid::Config::Encryption
   #
   # @raise [ Errors::InvalidEncryptionSchema ] Always raised.
   #
-  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:308
+  # pkg:gem/mongoid#lib/mongoid/config/encryption.rb:310
   def raise_invalid_encryption_schema(namespace, path); end
 end
 
@@ -16120,7 +16188,7 @@ class Mongoid::Contextual::None
   #
   # @param [ Criteria ] criteria The criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:120
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:171
   def initialize(criteria); end
 
   # Check if the context is equal to the other object.
@@ -16138,6 +16206,35 @@ class Mongoid::Contextual::None
   # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:15
   def criteria; end
 
+  # Delete all documents in the database that match the selector. There
+  # are no documents in the null context, so nothing is deleted.
+  #
+  # @example Delete all the documents.
+  #   context.delete
+  #
+  # @return [ Integer ] Always zero.
+  #
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:36
+  def delete; end
+
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:39
+  def delete_all; end
+
+  # Destroy all documents in the database that match the selector. There
+  # are no documents in the null context, so nothing is destroyed and no
+  # callbacks are run.
+  #
+  # @example Destroy all the documents.
+  #   context.destroy
+  #
+  # @return [ Integer ] Always zero.
+  #
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:49
+  def destroy; end
+
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:52
+  def destroy_all; end
+
   # Get the distinct field values in null context.
   #
   # @example Get the distinct values in null context.
@@ -16147,7 +16244,7 @@ class Mongoid::Contextual::None
   #
   # @return [ Array ] An empty Array.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:37
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:62
   def distinct(_field); end
 
   # Iterate over the null context. There are no documents to iterate over
@@ -16160,7 +16257,7 @@ class Mongoid::Contextual::None
   #
   # @return [ Enumerator ] The enumerator.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:50
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:75
   def each(&block); end
 
   # Do any documents exist for the context.
@@ -16179,7 +16276,7 @@ class Mongoid::Contextual::None
   #
   # @return [ false ] Always false.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:74
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:99
   def exists?(_id_or_conditions = T.unsafe(nil)); end
 
   # Always returns nil.
@@ -16189,7 +16286,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:256
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:307
   def fifth; end
 
   # Always raises an error.
@@ -16199,10 +16296,10 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:266
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:317
   def fifth!; end
 
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:321
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:372
   def find_first(limit = T.unsafe(nil)); end
 
   # Always returns nil.
@@ -16214,7 +16311,7 @@ class Mongoid::Contextual::None
   #
   # @return [ [] | nil ] Empty array or nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:132
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:183
   def first(limit = T.unsafe(nil)); end
 
   # Always raises an error.
@@ -16224,7 +16321,7 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:142
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:193
   def first!; end
 
   # Always returns nil.
@@ -16234,7 +16331,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:236
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:287
   def fourth; end
 
   # Always raises an error.
@@ -16244,7 +16341,7 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:246
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:297
   def fourth!; end
 
   # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:15
@@ -16259,7 +16356,7 @@ class Mongoid::Contextual::None
   #
   # @return [ [] | nil ] Empty array or nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:154
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:205
   def last(limit = T.unsafe(nil)); end
 
   # Always raises an error.
@@ -16269,7 +16366,7 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:164
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:215
   def last!; end
 
   # Always returns zero.
@@ -16279,10 +16376,10 @@ class Mongoid::Contextual::None
   #
   # @return [ Integer ] Always zero.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:316
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:367
   def length; end
 
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:322
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:373
   def one(limit = T.unsafe(nil)); end
 
   # Pick the field values in null context.
@@ -16294,7 +16391,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always return nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:98
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:123
   def pick(*_fields); end
 
   # Pluck the field values in null context.
@@ -16306,7 +16403,7 @@ class Mongoid::Contextual::None
   #
   # @return [ Array ] An empty Array.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:86
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:111
   def pluck(*_fields); end
 
   # Always returns nil.
@@ -16316,7 +16413,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:196
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:247
   def second; end
 
   # Always raises an error.
@@ -16326,7 +16423,7 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:206
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:257
   def second!; end
 
   # Always returns nil.
@@ -16336,7 +16433,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:276
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:327
   def second_to_last; end
 
   # Always raises an error.
@@ -16346,10 +16443,10 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:286
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:337
   def second_to_last!; end
 
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:319
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:370
   def size; end
 
   # Returns nil or empty array.
@@ -16361,7 +16458,7 @@ class Mongoid::Contextual::None
   #
   # @return [ [] | nil ] Empty array or nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:176
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:227
   def take(limit = T.unsafe(nil)); end
 
   # Always raises an error.
@@ -16371,7 +16468,7 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:186
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:237
   def take!; end
 
   # Tally the field values in null context.
@@ -16383,7 +16480,7 @@ class Mongoid::Contextual::None
   #
   # @return [ Hash ] An empty Hash.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:110
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:135
   def tally(_field); end
 
   # Always returns nil.
@@ -16393,7 +16490,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:216
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:267
   def third; end
 
   # Always raises an error.
@@ -16403,7 +16500,7 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:226
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:277
   def third!; end
 
   # Always returns nil.
@@ -16413,7 +16510,7 @@ class Mongoid::Contextual::None
   #
   # @return [ nil ] Always nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:296
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:347
   def third_to_last; end
 
   # Always raises an error.
@@ -16423,12 +16520,38 @@ class Mongoid::Contextual::None
   #
   # @raise [ Mongoid::Errors::DocumentNotFound ] always raises.
   #
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:306
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:357
   def third_to_last!; end
+
+  # Update the first matching document atomically. There are no documents
+  # in the null context, so nothing is updated.
+  #
+  # @example Update the matching document.
+  #   context.update(name: "Smiths")
+  #
+  # @param [ Hash ] attributes The new attributes for the document.
+  #
+  # @return [ nil | false ] False if no attributes were provided.
+  #
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:148
+  def update(attributes = T.unsafe(nil), _opts = T.unsafe(nil)); end
+
+  # Update all the matching documents atomically. There are no documents
+  # in the null context, so nothing is updated.
+  #
+  # @example Update all the matching documents.
+  #   context.update_all(name: "Smiths")
+  #
+  # @param [ Hash ] attributes The new attributes for each document.
+  #
+  # @return [ nil | false ] False if no attributes were provided.
+  #
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:161
+  def update_all(attributes = T.unsafe(nil), _opts = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:326
+  # pkg:gem/mongoid#lib/mongoid/contextual/none.rb:377
   def raise_document_not_found_error; end
 end
 
@@ -16700,7 +16823,7 @@ class Mongoid::Criteria
   #
   # @return [ true | false ] If the criteria is a none.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:394
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:410
   def empty_and_chainable?; end
 
   # Extract a single id from the provided criteria. Could be in an $and
@@ -16797,7 +16920,7 @@ class Mongoid::Criteria
   #
   # @deprecated
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:553
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:569
   def for_js(*args, **, &block); end
 
   # When freezing a criteria we need to initialize the context first
@@ -16863,7 +16986,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The none criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:384
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:398
   def none; end
 
   # Overridden to include _type in the fields.
@@ -16875,7 +16998,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The cloned criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:406
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:422
   def only(*args); end
 
   # pkg:gem/mongoid#lib/mongoid/criteria.rb:100
@@ -16926,7 +17049,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The cloned criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:423
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:439
   def read(value = T.unsafe(nil)); end
 
   # Returns true if criteria responds to the given method.
@@ -16939,10 +17062,10 @@ class Mongoid::Criteria
   #
   # @return [ true | false ] If the criteria responds to the method.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:451
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:467
   def respond_to?(name, include_private = T.unsafe(nil)); end
 
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:455
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:471
   def to_ary(*_arg0); end
 
   # Convenience for objects that want to be merged into a criteria.
@@ -16953,7 +17076,7 @@ class Mongoid::Criteria
   # @return [ Criteria ] self.
   # @deprecated
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:464
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:480
   def to_criteria(*args, **, &block); end
 
   # Convert the criteria to a proc.
@@ -16963,7 +17086,7 @@ class Mongoid::Criteria
   #
   # @return [ Proc ] The wrapped criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:475
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:491
   def to_proc; end
 
   # Adds a criterion to the +Criteria+ that specifies a type or an Array of
@@ -16977,7 +17100,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The cloned criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:489
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:505
   def type(types); end
 
   # Predicate that answers the question: should the results returned by
@@ -17009,7 +17132,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The cloned selectable.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:510
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:526
   def where(*args); end
 
   # Overridden to exclude _id from the fields.
@@ -17021,7 +17144,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The cloned criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:437
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:453
   def without(*args); end
 
   # Get a version of this criteria without the options.
@@ -17031,7 +17154,7 @@ class Mongoid::Criteria
   #
   # @return [ Criteria ] The cloned criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:533
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:549
   def without_options; end
 
   private
@@ -17050,8 +17173,21 @@ class Mongoid::Criteria
   # @raise [ Errors::DocumentNotFound ] If none are found and raising an
   #   error.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:579
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:623
   def check_for_missing_documents!(result, ids); end
+
+  # Removes the none flag if it was set only by the default scope. An
+  # explicitly requested none is never removed.
+  #
+  # @api private
+  #
+  # @example Clear a default scope none.
+  #   criteria.send(:clear_default_scope_none)
+  #
+  # @return [ Criteria ] The criteria.
+  #
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:605
+  def clear_default_scope_none; end
 
   # Clone or dup the current +Criteria+. This will return a new criteria with
   # the selector, options, klass, embedded options, etc intact.
@@ -17068,7 +17204,7 @@ class Mongoid::Criteria
   #
   # @return [ nil ] nil.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:599
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:643
   def initialize_copy(other); end
 
   # For models where inheritance is at play we need to add the type
@@ -17079,11 +17215,25 @@ class Mongoid::Criteria
   #
   # @return [ true | false ] If type selection was added.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:638
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:682
   def merge_type_selection; end
 
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:619
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:663
   def method_missing(name, *args, **, &block); end
+
+  # The kind of none on this criteria, if any. An explicit none is +true+,
+  # a none coming only from the default scope is +:default+, and a criteria
+  # that is not none returns +nil+.
+  #
+  # @api private
+  #
+  # @example Get the none state.
+  #   criteria.send(:none_state)
+  #
+  # @return [ true | :default | nil ] The none state.
+  #
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:592
+  def none_state; end
 
   # Get a new selector with type selection in it.
   #
@@ -17094,7 +17244,7 @@ class Mongoid::Criteria
   #
   # @return [ Hash ] The selector.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:681
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:725
   def selector_with_type_selection; end
 
   # Is the criteria type selectable?
@@ -17106,7 +17256,7 @@ class Mongoid::Criteria
   #
   # @return [ true | false ] If type selection should be added.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:650
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:694
   def type_selectable?; end
 
   # Get the selector for type selection.
@@ -17118,7 +17268,7 @@ class Mongoid::Criteria
   #
   # @return [ Hash ] The type selection.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria.rb:664
+  # pkg:gem/mongoid#lib/mongoid/criteria.rb:708
   def type_selection; end
 
   class << self
@@ -21171,7 +21321,7 @@ module Mongoid::Criteria::Scopable
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:34
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:38
   def apply_scope(scope); end
 
   # Given another criteria, remove the other criteria's scoping from this
@@ -21184,7 +21334,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ Criteria ] The criteria with scoping removed.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:56
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:60
   def remove_scoping(other); end
 
   # Forces the criteria to be scoped, unless it's inside an unscoped block.
@@ -21196,7 +21346,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ Criteria ] The scoped criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:74
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:78
   def scoped(options = T.unsafe(nil)); end
 
   # Has the criteria had the default scope applied?
@@ -21206,7 +21356,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ true | false ] If the default scope is applied.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:87
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:91
   def scoped?; end
 
   # Get the criteria scoping options, as a pair (scoped, unscoped).
@@ -21216,7 +21366,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ Array ] Scoped, unscoped.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:123
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:128
   def scoping_options; end
 
   # Set the criteria scoping options, as a pair (scoped, unscoped).
@@ -21228,7 +21378,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ Array ] The new scoping options.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:135
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:140
   def scoping_options=(options); end
 
   # Clears all scoping from the criteria.
@@ -21238,7 +21388,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ Criteria ] The unscoped criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:97
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:101
   def unscoped; end
 
   # Is the criteria unscoped?
@@ -21248,7 +21398,7 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ true | false ] If the criteria is force unscoped.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:113
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:118
   def unscoped?; end
 
   # Get the criteria with the default scope applied, if the default scope
@@ -21261,12 +21411,12 @@ module Mongoid::Criteria::Scopable
   #
   # @return [ Criteria ] The criteria.
   #
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:148
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:153
   def with_default_scope; end
 
   private
 
-  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:156
+  # pkg:gem/mongoid#lib/mongoid/criteria/scopable.rb:161
   def reject_matching(other, *methods); end
 end
 
@@ -21521,7 +21671,7 @@ module Mongoid::Document
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:186
+  # pkg:gem/mongoid#lib/mongoid/document.rb:192
   def _handle_callbacks_after_instantiation(execute_callbacks); end
 
   # Return a hash of the entire document hierarchy from this document and
@@ -21637,7 +21787,7 @@ module Mongoid::Document
   # @param name [ String | Symbol ] the name of the relation to add
   # @param meta [ Mongoid::Assocation::Relatable ] the relation object
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:283
+  # pkg:gem/mongoid#lib/mongoid/document.rb:289
   def add_attributes_for_relation(name, meta); end
 
   # Returns a hash of the attributes.
@@ -21649,7 +21799,7 @@ module Mongoid::Document
   #
   # @return [ Hash ] The attributes hash.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:267
+  # pkg:gem/mongoid#lib/mongoid/document.rb:273
   def as_attributes; end
 
   # Does the construction of a document.
@@ -21669,7 +21819,7 @@ module Mongoid::Document
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:216
+  # pkg:gem/mongoid#lib/mongoid/document.rb:222
   def construct_document(attrs = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Constructs a hash representing the internal state of this object,
@@ -21677,14 +21827,14 @@ module Mongoid::Document
   #
   # @return [ Hash ] the map of internal state values
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:310
+  # pkg:gem/mongoid#lib/mongoid/document.rb:316
   def internal_state; end
 
   # Returns the logger
   #
   # @return [ Logger ] The configured logger or a default Logger instance.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:245
+  # pkg:gem/mongoid#lib/mongoid/document.rb:251
   def logger; end
 
   # Marks all embedded documents with the given "new_record" state.
@@ -21692,7 +21842,7 @@ module Mongoid::Document
   # @param [ true | false ] new_record  whether or not the embedded records
   #   should be flagged as new records or not.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:334
+  # pkg:gem/mongoid#lib/mongoid/document.rb:340
   def mark_persisted_state_for_embedded_documents(new_record); end
 
   # Get the name of the model used in caching.
@@ -21702,7 +21852,7 @@ module Mongoid::Document
   #
   # @return [ String ] The model key.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:255
+  # pkg:gem/mongoid#lib/mongoid/document.rb:261
   def model_key; end
 
   # Checks that the given argument is an instance of `Mongoid::Document`.
@@ -21712,13 +21862,13 @@ module Mongoid::Document
   # @raise [ ArgumentError ] if the class does not include
   #   Mongoid::Document.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:300
+  # pkg:gem/mongoid#lib/mongoid/document.rb:306
   def mongoid_document_check!(klass); end
 
   # Initializes the object state prior to attribute processing; this is
   # called only from #construct_document.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:235
+  # pkg:gem/mongoid#lib/mongoid/document.rb:241
   def prepare_to_process_attributes; end
 
   # Either executes or enqueues the post-construction callbacks.
@@ -21726,7 +21876,7 @@ module Mongoid::Document
   # @param [ true | false ] execute_callbacks whether the callbacks
   #   should be executed (true) or enqueued (false)
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:349
+  # pkg:gem/mongoid#lib/mongoid/document.rb:359
   def resolve_post_construction_callbacks(execute_callbacks); end
 
   # Updates the value of the discriminator_key for this object, setting its
@@ -21734,7 +21884,7 @@ module Mongoid::Document
   #
   # @param key_was [ String ] the previous value of the discriminator key.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:325
+  # pkg:gem/mongoid#lib/mongoid/document.rb:331
   def update_discriminator(key_was); end
 
   module GeneratedClassMethods
@@ -21881,7 +22031,7 @@ end
 
 # Class-level methods for Document objects.
 #
-# pkg:gem/mongoid#lib/mongoid/document.rb:360
+# pkg:gem/mongoid#lib/mongoid/document.rb:370
 module Mongoid::Document::ClassMethods
   # Clear the @_type cache. This is generally called when changing the discriminator
   # key/value on a class.
@@ -21891,7 +22041,7 @@ module Mongoid::Document::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:466
+  # pkg:gem/mongoid#lib/mongoid/document.rb:476
   def _mongoid_clear_types; end
 
   # Returns all types to query for when using this class as the base.
@@ -21901,7 +22051,7 @@ module Mongoid::Document::ClassMethods
   #
   # @return [ Array<Class> ] All subclasses of the current document.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:455
+  # pkg:gem/mongoid#lib/mongoid/document.rb:465
   def _types; end
 
   # Allocates and constructs a document.
@@ -21921,14 +22071,14 @@ module Mongoid::Document::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:444
+  # pkg:gem/mongoid#lib/mongoid/document.rb:454
   def construct_document(attrs = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Set the i18n scope to overwrite ActiveModel.
   #
   # @return [ Symbol ] :mongoid
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:474
+  # pkg:gem/mongoid#lib/mongoid/document.rb:484
   def i18n_scope; end
 
   # Instantiate a new object, only when loaded from the database or when
@@ -21943,7 +22093,7 @@ module Mongoid::Document::ClassMethods
   #
   # @return [ Document ] A new document.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:386
+  # pkg:gem/mongoid#lib/mongoid/document.rb:396
   def instantiate(attrs = T.unsafe(nil), selected_fields = T.unsafe(nil), &block); end
 
   # Instantiate the document.
@@ -21967,7 +22117,7 @@ module Mongoid::Document::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:410
+  # pkg:gem/mongoid#lib/mongoid/document.rb:420
   def instantiate_document(attrs = T.unsafe(nil), selected_fields = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # Returns the logger
@@ -21977,7 +22127,7 @@ module Mongoid::Document::ClassMethods
   #
   # @return [ Logger ] The configured logger or a default Logger instance.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:484
+  # pkg:gem/mongoid#lib/mongoid/document.rb:494
   def logger; end
 
   # Indicate whether callbacks should be invoked by default or not,
@@ -21987,7 +22137,7 @@ module Mongoid::Document::ClassMethods
   # @param [ true | false ] execute_callbacks Whether callbacks should be
   #   suppressed or not.
   #
-  # pkg:gem/mongoid#lib/mongoid/document.rb:367
+  # pkg:gem/mongoid#lib/mongoid/document.rb:377
   def with_callbacks(execute_callbacks); end
 end
 
@@ -22640,6 +22790,26 @@ end
 #
 # pkg:gem/mongoid#lib/mongoid/errors/invalid_elem_match_operator.rb:9
 Mongoid::Errors::InvalidElemMatchOperator::VALID_OPERATORS = T.let(T.unsafe(nil), Array)
+
+# This error is raised when an encrypted field is used as the foreign key
+# of a has_and_belongs_to_many association. Encryption protects an array
+# only as a whole, while the association queries and atomically updates
+# individual elements of it, so the association cannot manage the key.
+#
+# pkg:gem/mongoid#lib/mongoid/errors/invalid_encrypted_association.rb:9
+class Mongoid::Errors::InvalidEncryptedAssociation < ::Mongoid::Errors::MongoidError
+  # Create the new error.
+  #
+  # @example Create the error.
+  #   InvalidEncryptedAssociation.new(Person, :preferences, 'preference_ids')
+  #
+  # @param [ Class ] klass The model declaring the association.
+  # @param [ Symbol | String ] association The association name.
+  # @param [ String ] field The encrypted foreign key field.
+  #
+  # pkg:gem/mongoid#lib/mongoid/errors/invalid_encrypted_association.rb:18
+  def initialize(klass, association, field); end
+end
 
 # This error is raised when two models writing to the same namespace
 # describe a field, or the collection metadata, differently. The schema map
@@ -26059,7 +26229,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:721
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:756
   def create_accessors(name, meth, options = T.unsafe(nil)); end
 
   # Create the check method for the provided field.
@@ -26072,7 +26242,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:811
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:846
   def create_field_check(name, meth); end
 
   # Create the getter method for the provided field.
@@ -26086,7 +26256,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:746
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:781
   def create_field_getter(name, meth, field); end
 
   # Create the getter_before_type_cast method for the provided field. If
@@ -26101,7 +26271,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:770
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:805
   def create_field_getter_before_type_cast(name, meth); end
 
   # Create the setter method for the provided field.
@@ -26115,7 +26285,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:792
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:827
   def create_field_setter(name, meth, field); end
 
   # Create the translation getter method for the provided field.
@@ -26128,7 +26298,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:829
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:864
   def create_translations_getter(name, meth); end
 
   # Create the translation setter method for the provided field.
@@ -26142,8 +26312,33 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:849
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:884
   def create_translations_setter(name, meth, field); end
+
+  # Build the options to apply to a descendant when a belongs_to
+  # association declared on an ancestor generates its foreign key. A
+  # descendant may declare the field as encrypted before the association
+  # is declared on the parent. The encryption options and the declared
+  # type belong to the descendant and must survive the propagation, as
+  # must the foreign key behavior.
+  #
+  # When the descendant's encryption options differ from the ancestor's,
+  # the difference is preserved: the schema generation reports it instead
+  # of one declaration silently overriding the other.
+  #
+  # A field declared without an association is not covered: the ancestor's
+  # declaration keeps replacing the descendant's field as before.
+  #
+  # @api private
+  #
+  # @param [ Class ] subclass The descendant the field is propagated to.
+  # @param [ String ] name The field name.
+  # @param [ Hash ] options The options of the ancestor's declaration.
+  #
+  # @return [ Hash ] The options to apply to the descendant.
+  #
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:705
+  def descendant_field_options(subclass, name, options); end
 
   # Create a field for the given name and options.
   #
@@ -26154,7 +26349,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:900
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:935
   def field_for(name, options); end
 
   # Include the field methods as a module, so they can be overridden.
@@ -26166,7 +26361,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:870
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:905
   def generated_methods; end
 
   # Run through all custom options stored in Mongoid::Fields.options and
@@ -26185,7 +26380,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:699
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:734
   def process_options(field); end
 
   # Remove the default keys for the provided name.
@@ -26197,7 +26392,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:887
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:922
   def remove_defaults(name); end
 
   # Get the class for the given type.
@@ -26212,7 +26407,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:921
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:961
   def retrieve_and_validate_type(name, type); end
 
   # Returns the type of the field if the type was not in the TYPE_MAPPINGS
@@ -26224,7 +26419,7 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:946
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:986
   def unmapped_type(type); end
 
   # Queries whether or not the given type is permitted as a declared field
@@ -26236,33 +26431,57 @@ module Mongoid::Fields::ClassMethods
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields.rb:962
+  # pkg:gem/mongoid#lib/mongoid/fields.rb:1002
   def unsupported_type?(type); end
 end
 
 # Represents a field that should be encrypted.
 #
-# pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:6
+# pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:54
 class Mongoid::Fields::Encrypted < ::Mongoid::Fields::Standard
+  include ::Mongoid::Fields::EncryptionOptions
+end
+
+# Represents a foreign key field whose value is encrypted.
+#
+# A belongs_to association stores its key in a single value, so it can be
+# encrypted like any other field. The encryption options of the field
+# declared before the association are preserved here.
+#
+# pkg:gem/mongoid#lib/mongoid/fields/foreign_key.rb:196
+class Mongoid::Fields::EncryptedForeignKey < ::Mongoid::Fields::ForeignKey
+  include ::Mongoid::Fields::EncryptionOptions
+end
+
+# Behavior shared by the field types whose value is encrypted.
+#
+# pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:6
+module Mongoid::Fields::EncryptionOptions
   # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:7
   def initialize(name, options = T.unsafe(nil)); end
 
   # @return [ true | false | nil ] Whether the field should be encrypted using a
   #   deterministic encryption algorithm; if not specified, nil is returned.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:18
+  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:23
   def deterministic?; end
+
+  # @return [ true ] Always true: this field is encrypted.
+  #
+  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:17
+  def encrypted?; end
 
   # @return [ String | nil ] The key id to use for encryption; if not specified,
   #   nil is returned.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:24
+  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:29
   def key_id; end
 
   # @return [ String | nil ] The name of the field that contains the
-  #   key alt name to use for encryption; if not specified, nil is returned.
+  #   key alt name to use for encryption; if not specified, nil is
+  #   returned.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:30
+  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:36
   def key_name_field; end
 
   # Override the key_id for the field.
@@ -26274,7 +26493,7 @@ class Mongoid::Fields::Encrypted < ::Mongoid::Fields::Standard
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:42
+  # pkg:gem/mongoid#lib/mongoid/fields/encrypted.rb:48
   def set_key_id(key_id); end
 end
 
@@ -26539,7 +26758,7 @@ class Mongoid::Fields::Standard
   # @option options [ Object ] :default The default value for the field.
   # @option options [ String ] :label The field's label.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:69
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:79
   def initialize(name, options = T.unsafe(nil)); end
 
   # Adds the atomic changes for this type of resizable field.
@@ -26564,7 +26783,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ Metadata ] The association metadata.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:119
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:129
   def association; end
 
   # Defines the behavior for defined fields in the document.
@@ -26581,6 +26800,16 @@ class Mongoid::Fields::Standard
 
   # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:15
   def demongoize(*, **, &); end
+
+  # Is this field encrypted?
+  #
+  # @example Is the field encrypted?
+  #   field.encrypted?
+  #
+  # @return [ true | false ] If the field is encrypted.
+  #
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:65
+  def encrypted?; end
 
   # Evaluate the default value and return it. Will handle the
   # serialization, proc calls, and duplication if necessary.
@@ -26627,7 +26856,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ true | false ] If the field is lazy.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:89
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:99
   def lazy?; end
 
   # Is the localized field enforcing values to be present?
@@ -26637,7 +26866,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ true | false ] If the field enforces present.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:109
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:119
   def localize_present?; end
 
   # Is the field localized or not?
@@ -26647,7 +26876,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ true | false ] If the field is localized.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:99
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:109
   def localized?; end
 
   # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:15
@@ -26672,7 +26901,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ true | false ] If the field is a BSON::ObjectId.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:129
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:139
   def object_id_field?; end
 
   # Defines the behavior for defined fields in the document.
@@ -26694,7 +26923,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ true | false ] If the field's default is pre-processed.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:139
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:149
   def pre_processed?; end
 
   # Get the type of this field - inferred from the class name.
@@ -26704,7 +26933,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ Class ] The name of the class.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:150
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:160
   def type; end
 
   private
@@ -26718,7 +26947,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ String ] The method name.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:164
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:174
   def default_name; end
 
   # Define the method for getting the default on the document.
@@ -26733,7 +26962,7 @@ class Mongoid::Fields::Standard
   # @param [ Class | Module ] object The class or module the field is
   #   defined on.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:179
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:189
   def define_default_method(object); end
 
   # Evaluate the default proc. In some cases we need to instance exec,
@@ -26746,7 +26975,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ Object ] The called proc.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:224
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:234
   def evaluate_default_proc(doc); end
 
   # Get the evaluated default.
@@ -26758,7 +26987,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ Object ] The default value.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:207
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:217
   def evaluated_default(doc); end
 
   # Is the field included in the fields that were returned from the
@@ -26773,7 +27002,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ true | false ] If the field was included.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:194
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:204
   def included?(fields); end
 
   # This is used when default values need to be serialized. Most of the
@@ -26788,7 +27017,7 @@ class Mongoid::Fields::Standard
   #
   # @return [ Object ] The serialized default.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:239
+  # pkg:gem/mongoid#lib/mongoid/fields/standard.rb:249
   def serialize_default(object); end
 end
 
@@ -26840,7 +27069,7 @@ module Mongoid::Fields::Validators::Macro
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:64
+  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:65
   def validate_field_name(klass, name); end
 
   # Validate the association definition.
@@ -26852,10 +27081,28 @@ module Mongoid::Fields::Validators::Macro
   # @param [ Symbol ] name The field name.
   # @param [ Hash ] options The provided options.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:47
+  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:48
   def validate_relation(klass, name, _options = T.unsafe(nil)); end
 
   private
+
+  # Determine if an encrypted field is the foreign key of a
+  # has_and_belongs_to_many association. Defining the field after the
+  # association has to be rejected, and so does defining it on a parent
+  # of the class that declares the association: the field is propagated
+  # to the descendants and would replace their association key.
+  #
+  # @api private
+  #
+  # @param [ Class ] klass The model class.
+  # @param [ Symbol | String ] name The field name.
+  # @param [ Hash ] options The provided options.
+  #
+  # @raise [ Errors::InvalidEncryptedAssociation ] If the field is the
+  #   foreign key of a has_and_belongs_to_many association.
+  #
+  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:128
+  def validate_encrypted_association(klass, name, options); end
 
   # Determine if the field name is unique, if not raise an error.
   #
@@ -26870,7 +27117,7 @@ module Mongoid::Fields::Validators::Macro
   #
   # @api private
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:84
+  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:85
   def validate_name_uniqueness(klass, name, options); end
 
   # Validate that the field options are allowed.
@@ -26886,7 +27133,7 @@ module Mongoid::Fields::Validators::Macro
   #
   # @raise [ Errors::InvalidFieldOption ] If an option is invalid.
   #
-  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:103
+  # pkg:gem/mongoid#lib/mongoid/fields/validators/macro.rb:104
   def validate_options(klass, name, options); end
 end
 
@@ -32859,7 +33106,7 @@ module Mongoid::Reloadable
   #
   # @return [ Hash ] The reloaded attributes.
   #
-  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:79
+  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:80
   def _reload; end
 
   # Checks to see if the given attributes argument indicates that the object
@@ -32873,7 +33120,7 @@ module Mongoid::Reloadable
   #
   # @raise [ Errors::DocumentNotFound ] If the document was deleted.
   #
-  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:64
+  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:65
   def check_for_deleted_document!(attributes); end
 
   # Reload the embedded document.
@@ -32883,7 +33130,7 @@ module Mongoid::Reloadable
   #
   # @return [ Hash ] The reloaded attributes.
   #
-  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:99
+  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:100
   def reload_embedded_document; end
 
   # Reload the root document.
@@ -32893,7 +33140,7 @@ module Mongoid::Reloadable
   #
   # @return [ Hash ] The reloaded attributes.
   #
-  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:89
+  # pkg:gem/mongoid#lib/mongoid/reloadable.rb:90
   def reload_root_document; end
 
   # Resets the current object using the given attributes.

@@ -5,9 +5,44 @@
 # Please instead update this file by running `bin/tapioca gem redis`.
 
 
+# The module below is a direct, function-by-function port of xxHash's XXH3-64
+# (https://github.com/Cyan4973/xxHash, v0.8.3), reproducing its algorithm, constants,
+# and secret table. xxHash is distributed under the following license, reproduced here
+# per its "redistributions of source code must retain" requirement (see LICENSE for
+# this project's own MIT license, which covers everything else in this repository):
+#
+#   xxHash Library
+#   Copyright (c) 2012-2021 Yann Collet
+#   All rights reserved.
+#
+#   BSD 2-Clause License (https://www.opensource.org/licenses/bsd-license.php)
+#
+#   Redistribution and use in source and binary forms, with or without modification,
+#   are permitted provided that the following conditions are met:
+#
+#   * Redistributions of source code must retain the above copyright notice, this
+#     list of conditions and the following disclaimer.
+#
+#   * Redistributions in binary form must reproduce the above copyright notice, this
+#     list of conditions and the following disclaimer in the documentation and/or
+#     other materials provided with the distribution.
+#
+#   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+#   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+#   WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+#   DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+#   ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+#   (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+#   LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+#   ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+#   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+#   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
 # pkg:gem/redis#lib/redis/errors.rb:3
 class Redis
+  include ::Redis::Commands::Arrays
   include ::Redis::Commands::Bitmaps
+  include ::Redis::Commands::Bless
   include ::Redis::Commands::Cluster
   include ::Redis::Commands::Connection
   include ::Redis::Commands::Geo
@@ -25,6 +60,7 @@ class Redis
   include ::Redis::Commands::Streams
   include ::Redis::Commands::Strings
   include ::Redis::Commands::Transactions
+  include ::Redis::Commands::VectorSets
   include ::Redis::Commands
 
   # Create a new client instance
@@ -53,40 +89,45 @@ class Redis
   # @option options [Integer, Array<Integer, Float>] :reconnect_attempts Number of attempts trying to connect,
   #   or a list of sleep duration between attempts.
   # @option options [Boolean] :inherit_socket (false) Whether to use socket in forked process or not
+  # @option options [Boolean] :himport_auto_prepare (true) Whether to automatically re-prepare a
+  #   `HIMPORT` fieldset and retry the `himport_set` once when the server reports the fieldset was
+  #   lost (reconnect, failover, `RESET`). When `false`, the error is raised to the caller, who is
+  #   responsible for retaining the schema and calling `himport_prepare` again. See the README
+  #   "Bulk hash ingestion (HIMPORT)" section.
   # @option options [String] :name The name of the server group to connect to.
   # @option options [Array] :sentinels List of sentinels to contact
   #
   # @return [Redis] a new client instance
   #
-  # pkg:gem/redis#lib/redis.rb:71
+  # pkg:gem/redis#lib/redis.rb:76
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis.rb:119
+  # pkg:gem/redis#lib/redis.rb:124
   def _client; end
 
   # Disconnect the client as quickly and silently as possible.
   #
-  # pkg:gem/redis#lib/redis.rb:109
+  # pkg:gem/redis#lib/redis.rb:114
   def close; end
 
   # Test whether or not the client is connected
   #
-  # pkg:gem/redis#lib/redis.rb:104
+  # pkg:gem/redis#lib/redis.rb:109
   def connected?; end
 
-  # pkg:gem/redis#lib/redis.rb:146
+  # pkg:gem/redis#lib/redis.rb:158
   def connection; end
 
-  # pkg:gem/redis#lib/redis.rb:113
+  # pkg:gem/redis#lib/redis.rb:118
   def disconnect!; end
 
-  # pkg:gem/redis#lib/redis.rb:139
-  def dup; end
+  # pkg:gem/redis#lib/redis.rb:147
+  def dup(**option_overrides); end
 
-  # pkg:gem/redis#lib/redis.rb:193
+  # pkg:gem/redis#lib/redis.rb:208
   def himport_discard(fieldset_name); end
 
-  # pkg:gem/redis#lib/redis.rb:201
+  # pkg:gem/redis#lib/redis.rb:216
   def himport_discard_all; end
 
   # Each method holds @monitor across the server command AND its registry mutation: the two must
@@ -95,55 +136,71 @@ class Redis
   # resurrecting the fieldset the discard just removed. @monitor is reentrant, so the nested
   # send_command/himport_prepare calls re-enter it safely.
   #
-  # pkg:gem/redis#lib/redis.rb:171
+  # pkg:gem/redis#lib/redis.rb:185
   def himport_prepare(fieldset_name, *fields); end
 
-  # pkg:gem/redis#lib/redis.rb:180
+  # pkg:gem/redis#lib/redis.rb:195
   def himport_set(key, fieldset_name, *values); end
 
-  # pkg:gem/redis#lib/redis.rb:131
+  # pkg:gem/redis#lib/redis.rb:139
   def id; end
 
-  # pkg:gem/redis#lib/redis.rb:135
+  # pkg:gem/redis#lib/redis.rb:143
   def inspect; end
 
-  # pkg:gem/redis#lib/redis.rb:123
+  # Build a keyspace-notification manager. The manager owns a dedicated connection
+  # (duplicated from this client's options) and a background listener thread; the
+  # calling client remains fully usable for commands.
+  #
+  # @param error_handler [#call, nil] receives every background error (parse errors,
+  #   handler exceptions, connection loss); defaults to warning on $stderr
+  # @param reconnect_attempts [Integer, Array<Integer, Float>] number of attempts trying
+  #   to reconnect and re-subscribe after losing the connection (with no sleep in
+  #   between), or a list of sleep durations between attempts — the same semantics as
+  #   the `reconnect_attempts` client option. Defaults to an exponential
+  #   0.5s → 30s ladder of 10 attempts; the budget resets after every healthy session
+  # @return [KeyspaceNotifications::Manager]
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications.rb:45
+  def keyspace_notifications(error_handler: T.unsafe(nil), reconnect_attempts: T.unsafe(nil)); end
+
+  # pkg:gem/redis#lib/redis.rb:128
   def pipelined(exception: T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis.rb:115
+  # pkg:gem/redis#lib/redis.rb:120
   def with; end
 
   # Run code without the client reconnecting
   #
-  # pkg:gem/redis#lib/redis.rb:92
+  # pkg:gem/redis#lib/redis.rb:97
   def without_reconnect(&block); end
 
   private
 
-  # pkg:gem/redis#lib/redis.rb:292
+  # pkg:gem/redis#lib/redis.rb:307
   def _subscription(method, timeout, channels, block); end
 
   # Builds @client from @options and applies any instance-level settings (socket inheritance) that
   # live outside @options. Used both at construction and when the RESP3->RESP2 fallback rebuilds the
   # client, so those settings survive a protocol downgrade.
   #
-  # pkg:gem/redis#lib/redis.rb:214
+  # pkg:gem/redis#lib/redis.rb:229
   def build_client; end
 
-  # pkg:gem/redis#lib/redis.rb:220
+  # pkg:gem/redis#lib/redis.rb:235
   def initialize_client(options); end
 
-  # pkg:gem/redis#lib/redis.rb:251
+  # pkg:gem/redis#lib/redis.rb:266
   def send_blocking_command(command, timeout, &block); end
 
-  # pkg:gem/redis#lib/redis.rb:243
+  # pkg:gem/redis#lib/redis.rb:258
   def send_command(command, &block); end
 
   # All access to @client funnels through here: it serializes on @monitor and applies the RESP3
   # protocol fallback. Routing pipelined/multi/watch (which all call synchronize) through the same
   # path means they fall back to RESP2 against pre-HELLO servers just like single commands do.
   #
-  # pkg:gem/redis#lib/redis.rb:235
+  # pkg:gem/redis#lib/redis.rb:250
   def synchronize; end
 
   # We default to RESP3. Servers that don't support it reject the `HELLO 3` handshake (most
@@ -162,7 +219,7 @@ class Redis
   # callers must reference the rebuilt instance (via the synchronize block argument), not a cached
   # one.
   #
-  # pkg:gem/redis#lib/redis.rb:274
+  # pkg:gem/redis#lib/redis.rb:289
   def with_protocol_fallback; end
 
   class << self
@@ -203,7 +260,7 @@ class Redis::CannotConnectError < ::Redis::BaseConnectionError; end
 
 # pkg:gem/redis#lib/redis/client.rb:4
 class Redis::Client < ::RedisClient
-  # pkg:gem/redis#lib/redis/client.rb:128
+  # pkg:gem/redis#lib/redis/client.rb:132
   def blocking_call_v(timeout, command, &block); end
 
   # We default to RESP3. Servers that can't speak it reject the `HELLO 3` handshake (Redis < 6.0
@@ -212,46 +269,46 @@ class Redis::Client < ::RedisClient
   # the same path the sentinel and cluster clients already use. Everything else is translated to
   # the matching Redis::* error.
   #
-  # pkg:gem/redis#lib/redis/client.rb:120
+  # pkg:gem/redis#lib/redis/client.rb:124
   def call_v(command, &block); end
 
-  # pkg:gem/redis#lib/redis/client.rb:82
+  # pkg:gem/redis#lib/redis/client.rb:86
   def db; end
 
-  # pkg:gem/redis#lib/redis/client.rb:90
+  # pkg:gem/redis#lib/redis/client.rb:94
   def host; end
 
-  # pkg:gem/redis#lib/redis/client.rb:70
+  # pkg:gem/redis#lib/redis/client.rb:74
   def id; end
 
-  # pkg:gem/redis#lib/redis/client.rb:159
+  # pkg:gem/redis#lib/redis/client.rb:163
   def inherit_socket!; end
 
-  # pkg:gem/redis#lib/redis/client.rb:151
+  # pkg:gem/redis#lib/redis/client.rb:155
   def multi(watch: T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis/client.rb:106
+  # pkg:gem/redis#lib/redis/client.rb:110
   def password; end
 
-  # pkg:gem/redis#lib/redis/client.rb:98
+  # pkg:gem/redis#lib/redis/client.rb:102
   def path; end
 
-  # pkg:gem/redis#lib/redis/client.rb:143
+  # pkg:gem/redis#lib/redis/client.rb:147
   def pipelined(exception: T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis/client.rb:94
+  # pkg:gem/redis#lib/redis/client.rb:98
   def port; end
 
-  # pkg:gem/redis#lib/redis/client.rb:86
+  # pkg:gem/redis#lib/redis/client.rb:90
   def protocol; end
 
-  # pkg:gem/redis#lib/redis/client.rb:74
+  # pkg:gem/redis#lib/redis/client.rb:78
   def server_url; end
 
-  # pkg:gem/redis#lib/redis/client.rb:78
+  # pkg:gem/redis#lib/redis/client.rb:82
   def timeout; end
 
-  # pkg:gem/redis#lib/redis/client.rb:102
+  # pkg:gem/redis#lib/redis/client.rb:106
   def username; end
 
   class << self
@@ -273,7 +330,7 @@ class Redis::Client < ::RedisClient
 
     private
 
-    # pkg:gem/redis#lib/redis/client.rb:59
+    # pkg:gem/redis#lib/redis/client.rb:61
     def translate_error_class(error_class, mapping: T.unsafe(nil)); end
   end
 end
@@ -286,9 +343,11 @@ Redis::Client::ERROR_MAPPING = T.let(T.unsafe(nil), Hash)
 # pkg:gem/redis#lib/redis/errors.rb:20
 class Redis::CommandError < ::Redis::BaseError; end
 
-# pkg:gem/redis#lib/redis/commands/bitmaps.rb:4
+# pkg:gem/redis#lib/redis/commands/arrays.rb:4
 module Redis::Commands
+  include ::Redis::Commands::Arrays
   include ::Redis::Commands::Bitmaps
+  include ::Redis::Commands::Bless
   include ::Redis::Commands::Cluster
   include ::Redis::Commands::Connection
   include ::Redis::Commands::Geo
@@ -306,6 +365,7 @@ module Redis::Commands
   include ::Redis::Commands::Streams
   include ::Redis::Commands::Strings
   include ::Redis::Commands::Transactions
+  include ::Redis::Commands::VectorSets
 
   # Sends a command to Redis and returns its reply.
   #
@@ -316,7 +376,7 @@ module Redis::Commands
   #
   # Redis error replies are raised as Ruby exceptions.
   #
-  # pkg:gem/redis#lib/redis/commands.rb:219
+  # pkg:gem/redis#lib/redis/commands.rb:382
   def call(*command, &block); end
 
   # Interact with the sentinel command (masters, master, slaves, failover)
@@ -325,13 +385,324 @@ module Redis::Commands
   # @param [Array<String>] args depends on subcommand
   # @return [Array<String>, Hash<String, String>, String] depends on subcommand
   #
-  # pkg:gem/redis#lib/redis/commands.rb:228
+  # pkg:gem/redis#lib/redis/commands.rb:391
   def sentinel(subcommand, *args); end
 
   private
 
-  # pkg:gem/redis#lib/redis/commands.rb:255
+  # pkg:gem/redis#lib/redis/commands.rb:418
   def method_missing(*command); end
+end
+
+# pkg:gem/redis#lib/redis/commands/arrays.rb:5
+module Redis::Commands::Arrays
+  # Get the number of non-empty elements in an array.
+  #
+  # @param [String] key
+  # @return [Integer] the number of set elements, or 0 if the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:130
+  def arcount(key); end
+
+  # Delete elements at the specified indices in an array.
+  #
+  # Deleting an index that is not set counts as zero elements deleted and
+  # does not modify the array.
+  #
+  # @param [String] key
+  # @param [Integer, Array<Integer>] indices one or more zero-based indices to delete
+  # @return [Integer] the number of elements deleted
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:142
+  def ardel(key, *indices); end
+
+  # Delete elements in one or more inclusive index ranges.
+  #
+  # Ranges may overlap; each element is counted at most once. A range
+  # given with `start > stop` is processed in ascending order regardless.
+  #
+  # @example Delete two ranges
+  #   redis.ardelrange("foo", 0, 2, 5, 7)
+  #     # => 6
+  # @example Ranges as pairs
+  #   redis.ardelrange("foo", [0, 2], [5, 7])
+  #     # => 6
+  #
+  # @param [String] key
+  # @param [Integer, Array<Integer>] ranges one or more start/stop pairs,
+  #   as flat alternating integers or one array per range
+  # @return [Integer] the number of elements deleted
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:163
+  def ardelrange(key, *ranges); end
+
+  # Get the value at an index in an array.
+  #
+  # @example
+  #   redis.arget("foo", 0)
+  #     # => "a"
+  # @example A missing key, an empty slot or an index past the end
+  #   redis.arget("foo", 99)
+  #     # => nil
+  #
+  # @param [String] key
+  # @param [Integer] index zero-based index of the element to retrieve
+  # @return [String, nil] the value at the given index, or `nil` if the
+  #   key does not exist or the index holds no value
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:42
+  def arget(key, index); end
+
+  # Get values in a range of indices.
+  #
+  # Empty slots inside the range are returned as `nil`. When `start` is
+  # greater than `stop`, elements are returned in reverse index order.
+  #
+  # @example
+  #   redis.argetrange("foo", 0, 2)
+  #     # => ["a", nil, "c"]
+  # @example Reverse order
+  #   redis.argetrange("foo", 2, 0)
+  #     # => ["c", nil, "a"]
+  #
+  # @param [String] key
+  # @param [Integer] start zero-based index of the first element (inclusive)
+  # @param [Integer] stop zero-based index of the last element (inclusive)
+  # @return [Array<String, nil>] the values in traversal order
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:114
+  def argetrange(key, start, stop); end
+
+  # Search array elements within an inclusive index range using one or
+  # more textual predicates. Empty slots are skipped.
+  #
+  # Each predicate keyword accepts a single value or an array of values;
+  # multiple predicates are combined with `logic:` (`:or` by default).
+  #
+  # @example Substring search
+  #   redis.argrep("foo", 0, 9, match: "an")
+  #     # => [1, 2]
+  # @example Combined predicates with values
+  #   redis.argrep("foo", 0, 9, glob: "a*", exact: "cherry", logic: :or, with_values: true)
+  #     # => [[0, "apple"], [2, "cherry"]]
+  #
+  # @param [String] key
+  # @param [Integer, String] start zero-based start index (inclusive), or
+  #   `"-"` for the start of the array; iteration is reversed when greater
+  #   than `stop`
+  # @param [Integer, String] stop zero-based end index (inclusive), or
+  #   `"+"` for the end of the array
+  # @param [String, Array<String>] exact match by exact equality
+  # @param [String, Array<String>] match match by substring
+  # @param [String, Array<String>] glob match by glob-style pattern (`*`, `?`, `[...]`)
+  # @param [String, Array<String>] re match by regular expression
+  # @param [Symbol] logic `:and` or `:or` — how multiple predicates combine (server default is OR)
+  # @param [Integer] limit stop after this many matches
+  # @param [Boolean] with_values return `[index, value]` pairs instead of indices
+  # @param [Boolean] nocase case-insensitive comparison for all predicates
+  # @return [Array<Integer>, Array<Array(Integer, String)>] matching
+  #   indices in traversal order, or `[index, value]` pairs with `with_values`
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:278
+  def argrep(key, start, stop, exact: T.unsafe(nil), match: T.unsafe(nil), glob: T.unsafe(nil), re: T.unsafe(nil), logic: T.unsafe(nil), limit: T.unsafe(nil), with_values: T.unsafe(nil), nocase: T.unsafe(nil)); end
+
+  # Get metadata about an array.
+  #
+  # @param [String] key
+  # @param [Boolean] full include per-slice statistics
+  # @return [Hash{String => Integer, Float}] metadata fields such as
+  #   `count`, `len`, `next-insert-index` and `slices`; with `full:` the
+  #   `avg-*` slice statistics are returned as `Float`
+  # @raise [Redis::CommandError] when the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:342
+  def arinfo(key, full: T.unsafe(nil)); end
+
+  # Insert one or more values at consecutive indices, beginning at the
+  # array's insert cursor. The cursor advances by one for each value.
+  #
+  # @see #arnext inspect the current cursor position
+  # @see #arseek reposition the cursor
+  #
+  # @param [String] key
+  # @param [String] values one or more values to insert
+  # @return [Integer] the last index where a value was inserted
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:179
+  def arinsert(key, *values); end
+
+  # Get the most recently inserted elements.
+  #
+  # @param [String] key
+  # @param [Integer] count maximum number of elements to return; if the
+  #   array holds fewer elements, all of them are returned
+  # @param [Boolean] rev return elements most recent first instead of the
+  #   default oldest-first order
+  # @return [Array<String>] the most recently inserted elements
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:209
+  def arlastitems(key, count, rev: T.unsafe(nil)); end
+
+  # Get the length of an array (max index + 1).
+  #
+  # @param [String] key
+  # @return [Integer] the array length, or 0 if the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:122
+  def arlen(key); end
+
+  # Get values at multiple indices in an array.
+  #
+  # The reply preserves the order of the requested indices and contains
+  # `nil` for any index that is not set.
+  #
+  # @example
+  #   redis.armget("foo", 0, 1, 9)
+  #     # => ["a", "b", nil]
+  # @example With an array of indices
+  #   redis.armget("foo", [0, 1, 9])
+  #     # => ["a", "b", nil]
+  #
+  # @param [String] key
+  # @param [Integer, Array<Integer>] indices one or more zero-based indices
+  # @return [Array<String, nil>] the values at the requested indices
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:93
+  def armget(key, *indices); end
+
+  # Set multiple index-value pairs in an array.
+  #
+  # Pairs may be non-contiguous and given in any order, as a flat list or
+  # a Hash.
+  #
+  # @example With a flat list of pairs
+  #   redis.armset("foo", 0, "a", 5, "f")
+  #     # => 2
+  # @example With an array (flat, or one array per pair)
+  #   redis.armset("foo", [0, "a"], [5, "f"])
+  #     # => 2
+  # @example With a Hash
+  #   redis.armset("foo", { 0 => "a", 5 => "f" })
+  #     # => 2
+  #
+  # @param [String] key
+  # @param [Integer, String, Array<Integer, String>, Array<Array(Integer, String)>,
+  #   Hash{Integer => String}] pairs index-value pairs — as alternating
+  #   index/value arguments, a single flat array, one array per pair, or a Hash
+  # @return [Integer] the number of previously empty slots that were set
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:66
+  def armset(key, *pairs); end
+
+  # Get the next index {#arinsert} would use.
+  #
+  # @param [String] key
+  # @return [Integer, nil] the next insert index (0 for missing keys or
+  #   before any insert), or `nil` when the insertion cursor is exhausted
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:197
+  def arnext(key); end
+
+  # Perform an aggregate operation on the non-empty elements in a range.
+  #
+  # Supported operations: `:sum`, `:min`, `:max` (numeric, returned as
+  # Float), `:and`, `:or`, `:xor` (bitwise, floats truncated toward
+  # zero), `:match` (count of elements equal to `value`) and `:used`
+  # (count of non-empty elements).
+  #
+  # @example
+  #   redis.arop("foo", 0, 9, :sum)
+  #     # => 6.0
+  # @example Count elements equal to a value
+  #   redis.arop("foo", 0, 9, :match, value: "2")
+  #     # => 1
+  #
+  # @param [String] key
+  # @param [Integer] start zero-based index of the first element (inclusive);
+  #   the range is always scanned from the lower to the higher index
+  # @param [Integer] stop zero-based index of the last element (inclusive)
+  # @param [Symbol, String] operation one of `:sum`, `:min`, `:max`,
+  #   `:and`, `:or`, `:xor`, `:match`, `:used`
+  # @param [String] value the value to compare against (required for `:match`)
+  # @return [Float, Integer, nil] the aggregate result — a Float for
+  #   `:sum`/`:min`/`:max`, an Integer otherwise; `nil` when no elements
+  #   qualify
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:320
+  def arop(key, start, stop, operation, value: T.unsafe(nil)); end
+
+  # Insert one or more values into an array used as a fixed-size ring
+  # buffer. Each value is placed at the next position in the ring and the
+  # cursor advances, wrapping around to index 0 once the ring is full.
+  #
+  # @param [String] key
+  # @param [Integer] size the size of the ring buffer window
+  # @param [String] values one or more values to insert
+  # @return [Integer] the last index where a value was inserted
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:223
+  def arring(key, size, *values); end
+
+  # Iterate existing elements in an index range.
+  #
+  # Empty slots are excluded. When `start` is greater than `stop` the
+  # iteration is reversed.
+  #
+  # @example
+  #   redis.arscan("foo", 0, 9)
+  #     # => [[0, "a"], [3, "d"]]
+  #
+  # @param [String] key
+  # @param [Integer] start zero-based start index (inclusive)
+  # @param [Integer] stop zero-based end index (inclusive)
+  # @param [Integer] limit cap on the number of elements returned;
+  #   all populated elements in range are returned when omitted
+  # @return [Array<Array(Integer, String)>] `[index, value]` pairs in
+  #   traversal order; empty when the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:243
+  def arscan(key, start, stop, limit: T.unsafe(nil)); end
+
+  # Set the insert cursor of an array to a specific index.
+  #
+  # @param [String] key
+  # @param [Integer] index zero-based index for the new cursor position
+  # @return [Boolean] whether the cursor was set (`false` if the key does not exist)
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:188
+  def arseek(key, index); end
+
+  # Set one or more contiguous values starting at an index in an array.
+  #
+  # When multiple values are given they are stored at consecutive indices
+  # beginning at `index`. Writing past the current end of the array
+  # extends it; slots that are skipped over stay empty. Only non-negative
+  # indices are valid.
+  #
+  # @example Set two values at the head of the array
+  #   redis.arset("foo", 0, "a", "b")
+  #     # => 2
+  # @example Overwrite an existing slot (no new slot is filled)
+  #   redis.arset("foo", 1, "B")
+  #     # => 0
+  #
+  # @param [String] key
+  # @param [Integer] index zero-based index at which to start writing
+  # @param [String] values one or more values stored at consecutive
+  #   indices beginning at `index`
+  # @return [Integer] the number of previously empty slots that were set
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:25
+  def arset(key, index, *values); end
+
+  private
+
+  # ARGREP accepts "-" / "+" as full-range bounds — unlike the other AR*
+  # range commands, which take numeric indices only (verified on Redis
+  # 8.8). Anything else is coerced so typos still fail fast client-side.
+  #
+  # pkg:gem/redis#lib/redis/commands/arrays.rb:353
+  def argrep_bound(index); end
 end
 
 # pkg:gem/redis#lib/redis/commands/bitmaps.rb:5
@@ -372,6 +743,26 @@ module Redis::Commands::Bitmaps
   # pkg:gem/redis#lib/redis/commands/bitmaps.rb:62
   def bitpos(key, bit, start = T.unsafe(nil), stop = T.unsafe(nil), scale: T.unsafe(nil)); end
 
+  # Return the offsets of the set (or clear) bits in a range of the string value stored at key.
+  #
+  # @example Offsets of the set bits in the whole string
+  #   redis.bitrangeintarray("key", 0, -1) # => [1, 7, 9, 30]
+  # @example Clear bits in a bit range, at most two of them
+  #   redis.bitrangeintarray("key", 24, 31, scale: :bit, zeros: true, limit: 2) # => [24, 25]
+  #
+  # @param [String] key
+  # @param [Integer] start start index
+  # @param [Integer] stop stop index
+  # @param [String, Symbol] scale the scale of the offset range
+  #     e.g. 'BYTE' - interpreted as a range of bytes, 'BIT' - interpreted as a range of bits
+  # @param [Integer] limit return at most this many offsets; in byte scale the byte
+  #     holding the last match is completed, so a few more may be returned
+  # @param [Boolean] zeros return the offsets of the clear bits instead of the set bits
+  # @return [Array<Integer>] the matching bit offsets in ascending order
+  #
+  # pkg:gem/redis#lib/redis/commands/bitmaps.rb:88
+  def bitrangeintarray(key, start, stop, scale: T.unsafe(nil), limit: T.unsafe(nil), zeros: T.unsafe(nil)); end
+
   # Returns the bit value at offset in the string value stored at key.
   #
   # @param [String] key
@@ -392,14 +783,123 @@ module Redis::Commands::Bitmaps
   def setbit(key, offset, value); end
 end
 
+# The `BLESS` command family (Redis 8.12): per-key protection flags that
+# shield a key from memory-pressure actions. The only flag so far is
+# `NO-EVICT`, which excludes the key from the eviction policy.
+#
+# Flags are passed to the server verbatim: no client-side validation or
+# normalization is done, so spell them the way the server does
+# (`"NO-EVICT"`). An unknown flag is rejected by the server with a
+# {Redis::CommandError}.
+#
+# pkg:gem/redis#lib/redis/commands/bless.rb:13
+module Redis::Commands::Bless
+  # Remove a protection flag from a key.
+  #
+  # @example
+  #   redis.bless_clear("foo", "NO-EVICT")
+  #     # => true
+  #   redis.bless_clear("foo", "NO-EVICT")
+  #     # => false
+  #
+  # @param [String] key
+  # @param [String] flag the protection flag, e.g. `"NO-EVICT"`
+  # @return [Boolean] whether the key's flag set changed (`false` if the
+  #   flag was already clear)
+  #
+  # pkg:gem/redis#lib/redis/commands/bless.rb:57
+  def bless_clear(key, flag); end
+
+  # Return the active protection flags of a key.
+  #
+  # @example
+  #   redis.set("foo", "bar")
+  #   redis.bless_set("foo", "NO-EVICT")
+  #   redis.bless_get("foo")
+  #     # => ["NO-EVICT"]
+  #
+  # @param [String] key
+  # @return [Array<String>] the key's active flags (e.g. `"NO-EVICT"`);
+  #   empty when none are set
+  #
+  # pkg:gem/redis#lib/redis/commands/bless.rb:25
+  def bless_get(key); end
+
+  # Incrementally iterate the keys of the current database that carry the
+  # given protection flag. Like `SCAN`, a full iteration is complete when
+  # the returned cursor is `"0"`.
+  #
+  # @example Retrieve the first batch of keys blessed with NO-EVICT
+  #   redis.bless_scan(0, "NO-EVICT")
+  #     # => ["17", ["key:1", "key:2"]]
+  # @example Hint the batch size
+  #   redis.bless_scan(17, "NO-EVICT", count: 100)
+  #     # => ["0", ["key:3"]]
+  #
+  # @param [String, Integer] cursor the cursor of the iteration
+  # @param [String] flag the protection flag, e.g. `"NO-EVICT"`
+  # @param [Hash] options
+  # @option options [Integer] :count return about this many keys per call
+  # @return [Array(String, Array<String>)] the next cursor and the keys found
+  #
+  # @note On `Redis::Cluster` the driver walks the nodes one by one, as it
+  #   does for `SCAN`, encoding the node index into the returned cursor, so
+  #   a full iteration covers every shard. Inside `pipelined`/`multi` the
+  #   command is sent to a single node instead and only that node's keys
+  #   are returned.
+  #
+  # pkg:gem/redis#lib/redis/commands/bless.rb:83
+  def bless_scan(cursor, flag, count: T.unsafe(nil)); end
+
+  # Iterate every key of the current database that carries the given
+  # protection flag, driving {#bless_scan} until the cursor wraps around.
+  #
+  # @example Collect all keys blessed with NO-EVICT (with possible duplicates)
+  #   redis.bless_scan_each("NO-EVICT").to_a
+  #     # => ["key:1", "key:2", "key:3"]
+  # @example Execute a block for each blessed key
+  #   redis.bless_scan_each("NO-EVICT", count: 100) { |key| puts key }
+  #
+  # @param [String] flag the protection flag, e.g. `"NO-EVICT"`
+  # @param [Hash] options
+  # @option options [Integer] :count return about this many keys per call
+  # @return [Enumerator] an enumerator over all found keys when no block is given
+  #
+  # pkg:gem/redis#lib/redis/commands/bless.rb:103
+  def bless_scan_each(flag, **options, &block); end
+
+  # Add a protection flag to a key.
+  #
+  # @example
+  #   redis.bless_set("foo", "NO-EVICT")
+  #     # => true
+  #   redis.bless_set("foo", "NO-EVICT")
+  #     # => false
+  #
+  # @param [String] key
+  # @param [String] flag the protection flag, e.g. `"NO-EVICT"`
+  # @return [Boolean] whether the key's flag set changed (`false` if the
+  #   flag was already set)
+  #
+  # pkg:gem/redis#lib/redis/commands/bless.rb:41
+  def bless_set(key, flag); end
+end
+
 # Commands returning 1 for true and 0 for false may be executed in a pipeline
 # where the method call will return nil. Propagate the nil instead of falsely
 # returning false.
 #
-# pkg:gem/redis#lib/redis/commands.rb:46
+# pkg:gem/redis#lib/redis/commands.rb:52
 Redis::Commands::Boolify = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:50
+# For commands whose reply is an integer under RESP2 but a native boolean
+# under RESP3 (e.g. VADD): pass booleans through, boolify integers, and
+# propagate nil for pipelined calls.
+#
+# pkg:gem/redis#lib/redis/commands.rb:59
+Redis::Commands::BoolifyBoolean = T.let(T.unsafe(nil), Proc)
+
+# pkg:gem/redis#lib/redis/commands.rb:68
 Redis::Commands::BoolifySet = T.let(T.unsafe(nil), Proc)
 
 # pkg:gem/redis#lib/redis/commands/cluster.rb:5
@@ -410,7 +910,7 @@ module Redis::Commands::Cluster
   #
   # @return [String] `'OK'`
   #
-  # pkg:gem/redis#lib/redis/commands/cluster.rb:23
+  # pkg:gem/redis#lib/redis/commands/cluster.rb:30
   def asking; end
 
   # Sends `CLUSTER *` command to random node and returns its reply.
@@ -418,11 +918,17 @@ module Redis::Commands::Cluster
   # @see https://redis.io/commands#cluster Reference of cluster command
   #
   # @param subcommand [String, Symbol] the subcommand of cluster command
-  #   e.g. `:slots`, `:nodes`, `:slaves`, `:info`
+  #   e.g. `:slots`, `:nodes`, `:slaves`, `:info`, `:'slot-stats'`
+  #
+  # @example Per-slot usage stats for a range (Redis 8.2)
+  #   redis.cluster('slot-stats', 'SLOTSRANGE', 0, 100)
+  #     # => [[0, {"key-count" => 1}], [1, {"key-count" => 0}], ...]
+  # @example Top slots by key count (Redis 8.2)
+  #   redis.cluster('slot-stats', 'ORDERBY', 'key-count', 'LIMIT', 3, 'DESC')
   #
   # @return [Object] depends on the subcommand
   #
-  # pkg:gem/redis#lib/redis/commands/cluster.rb:14
+  # pkg:gem/redis#lib/redis/commands/cluster.rb:20
   def cluster(subcommand, *args); end
 end
 
@@ -470,16 +976,27 @@ module Redis::Commands::Connection
   def select(db); end
 end
 
-# pkg:gem/redis#lib/redis/commands.rb:127
+# pkg:gem/redis#lib/redis/commands.rb:223
 Redis::Commands::EMPTY_STREAM_RESPONSE = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/redis#lib/redis/commands.rb:81
+# RESP2 carries doubles as bulk strings, including the non-finite ones Redis 7.2 normalizes
+# to "inf", "-inf" and "nan"; RESP3 delivers native Floats, which pass through.
+#
+# pkg:gem/redis#lib/redis/commands.rb:101
 Redis::Commands::Floatify = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:94
+# Number arrays (e.g. the VEMB vector) arrive as native doubles under
+# RESP3 but as bulk strings under RESP2; converge on an array of Floats.
+#
+# pkg:gem/redis#lib/redis/commands.rb:118
+Redis::Commands::FloatifyArray = T.let(T.unsafe(nil), Proc)
+
+# A nil reply (e.g. ZRANK WITHSCORE on a missing member) stays nil instead of becoming [nil, nil].
+#
+# pkg:gem/redis#lib/redis/commands.rb:125
 Redis::Commands::FloatifyPair = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:98
+# pkg:gem/redis#lib/redis/commands.rb:132
 Redis::Commands::FloatifyPairs = T.let(T.unsafe(nil), Proc)
 
 # pkg:gem/redis#lib/redis/commands/geo.rb:5
@@ -627,7 +1144,7 @@ module Redis::Commands::Hashes
   # @param [String, Array<String>] field
   # @return [Integer] the number of fields that were removed from the hash
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:156
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:157
   def hdel(key, *fields); end
 
   # Determine if a hash field exists.
@@ -636,7 +1153,7 @@ module Redis::Commands::Hashes
   # @param [String] field
   # @return [Boolean] whether or not the field exists in the hash
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:166
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:267
   def hexists(key, field); end
 
   # Sets the time to live in seconds for one or more fields.
@@ -644,16 +1161,65 @@ module Redis::Commands::Hashes
   # @example
   #   redis.hset("hash", "f1", "v1")
   #   redis.hexpire("hash", 10, "f1", "f2") # => [1, -2]
+  #   redis.hexpire("hash", 10, "f1", "f2", nx: true) # => [0, -2]
   #
   # @param [String] key
   # @param [Integer] ttl
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the field has no expiry.
+  #   - `:xx => true`: Set expiry only when the field has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
   # @param [Array<String>] fields
   # @return [Array<Integer>] Feedback on if the fields have been updated.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
   #
   # See https://redis.io/docs/latest/commands/hexpire/#return-information for array reply.
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:277
-  def hexpire(key, ttl, *fields); end
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:385
+  def hexpire(key, ttl, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Sets the expiration for one or more fields as an absolute Unix
+  # timestamp in seconds. A timestamp in the past deletes the field
+  # immediately.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1")
+  #   redis.hexpireat("hash", Time.now.to_i + 10, "f1", "f2") # => [1, -2]
+  #   redis.hexpireat("hash", Time.now.to_i - 10, "f1") # => [2]
+  #
+  # @param [String] key
+  # @param [Integer] unix_time_seconds absolute expiration timestamp in seconds since epoch
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the field has no expiry.
+  #   - `:xx => true`: Set expiry only when the field has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] Feedback on if the fields have been updated.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
+  #
+  # See https://redis.io/docs/latest/commands/hexpireat/#return-information for array reply.
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:477
+  def hexpireat(key, unix_time_seconds, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Returns the expiration time of one or more fields as an absolute Unix
+  # timestamp in seconds.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1", "f2", "v2")
+  #   redis.hexpireat("hash", Time.now.to_i + 100, "f1")
+  #   redis.hexpiretime("hash", "f1", "f2", "f3") # => [<unix timestamp in seconds>, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] Expiration Unix timestamps of the fields in seconds.
+  #
+  # See https://redis.io/docs/latest/commands/hexpiretime/#return-information for array reply.
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:529
+  def hexpiretime(key, *fields); end
 
   # Get the value of a hash field.
   #
@@ -661,7 +1227,7 @@ module Redis::Commands::Hashes
   # @param [String] field
   # @return [String]
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:74
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:75
   def hget(key, field); end
 
   # Get all the fields and values in a hash.
@@ -669,8 +1235,48 @@ module Redis::Commands::Hashes
   # @param [String] key
   # @return [Hash<String, String>]
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:210
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:311
   def hgetall(key); end
+
+  # Get the value of one or more hash fields and delete them.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1", "f2", "v2")
+  #   redis.hgetdel("hash", "f1", "f2") # => ["v1", "v2"]
+  #   redis.hgetdel("hash", "f1", "f3") # => [nil, nil]
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<String, nil>] the value of each requested field, `nil` for fields that
+  #   did not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:173
+  def hgetdel(key, *fields); end
+
+  # Get the value of one or more hash fields and optionally set their expiration. HGETEX is
+  # similar to HMGET, but is a write command with additional options. When no options are
+  # provided, HGETEX behaves like HMGET.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1", "f2", "v2")
+  #   redis.hgetex("hash", "f1", "f2") # => ["v1", "v2"]
+  #   redis.hgetex("hash", "f1", ex: 60) # => ["v1"]
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @param [Hash] options
+  #   - `:ex => Integer`: Set the specified expire time on the fields, in seconds.
+  #   - `:px => Integer`: Set the specified expire time on the fields, in milliseconds.
+  #   - `:exat => Integer`: Set the specified Unix time at which the fields will expire, in
+  #      seconds.
+  #   - `:pxat => Integer`: Set the specified Unix time at which the fields will expire, in
+  #      milliseconds.
+  #   - `:persist => true`: Remove the time to live associated with the fields.
+  # @return [Array<String, nil>] the value of each requested field, `nil` for fields that
+  #   did not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:199
+  def hgetex(key, *fields, ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), persist: T.unsafe(nil)); end
 
   # Remove +fieldset_name+ from this connection's session. Keys already
   # written through the fieldset are not affected.
@@ -682,7 +1288,7 @@ module Redis::Commands::Hashes
   # @return [Integer] `1` if the fieldset was removed, `0` if it did not exist
   # @api experimental
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:406
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:634
   def himport_discard(fieldset_name); end
 
   # Remove all fieldsets from this connection's session.
@@ -693,7 +1299,7 @@ module Redis::Commands::Hashes
   # @return [Integer] number of fieldsets removed
   # @api experimental
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:417
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:645
   def himport_discard_all; end
 
   # Register an ordered list of hash field names under +fieldset_name+ for
@@ -718,7 +1324,7 @@ module Redis::Commands::Hashes
   # @return [String] `"OK"`
   # @api experimental
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:363
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:591
   def himport_prepare(fieldset_name, *fields); end
 
   # Create or fully replace the hash at +key+ using the field list
@@ -742,7 +1348,7 @@ module Redis::Commands::Hashes
   # @return [String] `"OK"`
   # @api experimental
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:390
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:618
   def himport_set(key, fieldset_name, *values); end
 
   # Increment the integer value of a hash field by the given integer number.
@@ -752,7 +1358,7 @@ module Redis::Commands::Hashes
   # @param [Integer] increment
   # @return [Integer] value of the field after incrementing it
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:176
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:277
   def hincrby(key, field, increment); end
 
   # Increment the numeric value of a hash field by the given float number.
@@ -762,7 +1368,7 @@ module Redis::Commands::Hashes
   # @param [Float] increment
   # @return [Float] value of the field after incrementing it
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:186
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:287
   def hincrbyfloat(key, field, increment); end
 
   # Get all the fields in a hash.
@@ -770,7 +1376,7 @@ module Redis::Commands::Hashes
   # @param [String] key
   # @return [Array<String>]
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:194
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:295
   def hkeys(key); end
 
   # Get the number of fields in a hash.
@@ -793,7 +1399,7 @@ module Redis::Commands::Hashes
   #
   # @see #mapped_hmget
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:89
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:90
   def hmget(key, *fields, &blk); end
 
   # Set one or more hash values.
@@ -808,8 +1414,25 @@ module Redis::Commands::Hashes
   #
   # @see #mapped_hmset
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:50
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:51
   def hmset(key, *attrs); end
+
+  # Removes the expiration from one or more fields, making them persistent.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1", "f2", "v2")
+  #   redis.hexpire("hash", 100, "f1")
+  #   redis.hpersist("hash", "f1", "f2", "f3") # => [1, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] `1` when the expiration was removed, `-1` when the
+  #   field has no expiration, `-2` when the field or key does not exist.
+  #
+  # See https://redis.io/docs/latest/commands/hpersist/#return-information for array reply.
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:565
+  def hpersist(key, *fields); end
 
   # Sets the time to live in milliseconds for one or more fields.
   #
@@ -827,11 +1450,54 @@ module Redis::Commands::Hashes
   #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
   # @param [Array<String>] fields
   # @return [Array<Integer>] Feedback on if the fields have been updated.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
   #
   # See https://redis.io/docs/latest/commands/hpexpire/#return-information for array reply.
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:315
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:430
   def hpexpire(key, ttl, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Sets the expiration for one or more fields as an absolute Unix
+  # timestamp in milliseconds. A timestamp in the past deletes the field
+  # immediately.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1")
+  #   redis.hpexpireat("hash", (Time.now.to_f * 1000).to_i + 500, "f1", "f2") # => [1, -2]
+  #   redis.hpexpireat("hash", (Time.now.to_f * 1000).to_i - 500, "f1") # => [2]
+  #
+  # @param [String] key
+  # @param [Integer] unix_time_milliseconds absolute expiration timestamp in milliseconds since epoch
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the field has no expiry.
+  #   - `:xx => true`: Set expiry only when the field has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] Feedback on if the fields have been updated.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
+  #
+  # See https://redis.io/docs/latest/commands/hpexpireat/#return-information for array reply.
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:507
+  def hpexpireat(key, unix_time_milliseconds, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Returns the expiration time of one or more fields as an absolute Unix
+  # timestamp in milliseconds.
+  #
+  # @example
+  #   redis.hset("hash", "f1", "v1", "f2", "v2")
+  #   redis.hpexpireat("hash", (Time.now.to_f * 1000).to_i + 100_000, "f1")
+  #   redis.hpexpiretime("hash", "f1", "f2", "f3") # => [<unix timestamp in milliseconds>, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] Expiration Unix timestamps of the fields in milliseconds.
+  #
+  # See https://redis.io/docs/latest/commands/hpexpiretime/#return-information for array reply.
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:547
+  def hpexpiretime(key, *fields); end
 
   # Returns the time to live in milliseconds for one or more fields.
   #
@@ -846,7 +1512,7 @@ module Redis::Commands::Hashes
   #
   # See https://redis.io/docs/latest/commands/hpttl/#return-information for array reply.
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:338
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:451
   def hpttl(key, *fields); end
 
   # Get one or more random fields from a hash.
@@ -872,7 +1538,7 @@ module Redis::Commands::Hashes
   #   - when `count` is specified and `:with_values` is not specified, an array of field names
   #   - when `:with_values` is specified, an array with `[field, value]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:138
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:139
   def hrandfield(key, count = T.unsafe(nil), withvalues: T.unsafe(nil), with_values: T.unsafe(nil)); end
 
   # Scan a hash
@@ -892,7 +1558,7 @@ module Redis::Commands::Hashes
   #
   # See the [Redis Server HSCAN documentation](https://redis.io/docs/latest/commands/hscan/) for further details
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:230
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:331
   def hscan(key, cursor, **options); end
 
   # Scan a hash
@@ -910,7 +1576,7 @@ module Redis::Commands::Hashes
   #
   # See the [Redis Server HSCAN documentation](https://redis.io/docs/latest/commands/hscan/) for further details
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:254
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:355
   def hscan_each(key, **options, &block); end
 
   # Set one or more hash values.
@@ -926,6 +1592,34 @@ module Redis::Commands::Hashes
   # pkg:gem/redis#lib/redis/commands/hashes.rb:23
   def hset(key, *attrs); end
 
+  # Set the value of one or more hash fields, and optionally their expiration. Existing
+  # values for the given fields are overwritten, and any previous TTL on those fields is
+  # discarded unless `:keepttl` is given.
+  #
+  # @example
+  #   redis.hsetex("hash", "f1", "v1", "f2", "v2") # => 1
+  #   redis.hsetex("hash", { "f1" => "v1", "f2" => "v2" }, ex: 60) # => 1
+  #
+  # @param [String] key
+  # @param [Array<String> | Hash<String, String>] attrs array or hash of fields and values
+  # @param [Hash] options
+  #   - `:fnx => true`: Only set the fields if none of them already exist. Mutually
+  #      exclusive with `:fxx`.
+  #   - `:fxx => true`: Only set the fields if all of them already exist. Mutually
+  #      exclusive with `:fnx`.
+  #   - `:ex => Integer`: Set the specified expire time on the fields, in seconds.
+  #   - `:px => Integer`: Set the specified expire time on the fields, in milliseconds.
+  #   - `:exat => Integer`: Set the specified Unix time at which the fields will expire, in
+  #      seconds.
+  #   - `:pxat => Integer`: Set the specified Unix time at which the fields will expire, in
+  #      milliseconds.
+  #   - `:keepttl => true`: Retain the time to live already associated with the fields.
+  # @return [Integer] `1` if all the fields were set, `0` if none were set (e.g. the
+  #   `:fnx`/`:fxx` condition was not met)
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:240
+  def hsetex(key, *attrs, fnx: T.unsafe(nil), fxx: T.unsafe(nil), ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), keepttl: T.unsafe(nil)); end
+
   # Set the value of a hash field, only if the field does not exist.
   #
   # @param [String] key
@@ -933,7 +1627,7 @@ module Redis::Commands::Hashes
   # @param [String] value
   # @return [Boolean] whether or not the field was **added** to the hash
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:35
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:36
   def hsetnx(key, field, value); end
 
   # Returns the time to live in seconds for one or more fields.
@@ -949,7 +1643,7 @@ module Redis::Commands::Hashes
   #
   # See https://redis.io/docs/latest/commands/httl/#return-information for array reply.
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:293
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:406
   def httl(key, *fields); end
 
   # Get all the values in a hash.
@@ -957,7 +1651,7 @@ module Redis::Commands::Hashes
   # @param [String] key
   # @return [Array<String>]
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:202
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:303
   def hvals(key); end
 
   # Get the values of all the given hash fields.
@@ -972,7 +1666,7 @@ module Redis::Commands::Hashes
   #
   # @see #hmget
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:105
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:106
   def mapped_hmget(key, *fields); end
 
   # Set one or more hash values.
@@ -987,45 +1681,115 @@ module Redis::Commands::Hashes
   #
   # @see #hmset
   #
-  # pkg:gem/redis#lib/redis/commands/hashes.rb:65
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:66
   def mapped_hmset(key, hash); end
+
+  private
+
+  # The HEXPIRE command family accepts a single optional condition token
+  # (`[NX | XX | GT | LT]`); the server rejects combinations, so fail fast in Ruby.
+  #
+  # pkg:gem/redis#lib/redis/commands/hashes.rb:653
+  def hash_field_expiration_condition(nx, xx, gt, lt); end
 end
 
-# pkg:gem/redis#lib/redis/commands.rb:61
+# pkg:gem/redis#lib/redis/commands.rb:79
 Redis::Commands::Hashify = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:172
+# ARINFO: the avg-* slice statistics arrive as native doubles under RESP3
+# but as bulk strings under RESP2; floatify them after hashifying so both
+# protocols return the same Ruby types.
+#
+# pkg:gem/redis#lib/redis/commands.rb:148
+Redis::Commands::HashifyArrayInfo = T.let(T.unsafe(nil), Proc)
+
+# pkg:gem/redis#lib/redis/commands.rb:273
 Redis::Commands::HashifyClusterNodeInfo = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:201
+# pkg:gem/redis#lib/redis/commands.rb:308
 Redis::Commands::HashifyClusterNodes = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:205
+# pkg:gem/redis#lib/redis/commands.rb:312
 Redis::Commands::HashifyClusterSlaves = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:187
+# CLUSTER SLOT-STATS: each element is a [slot, metrics] pair. RESP2 replies with the
+# per-slot metrics as a flat [metric, value, ...] array; RESP3 already maps them.
+# Converge on a Hash of metrics for every slot.
+#
+# pkg:gem/redis#lib/redis/commands.rb:319
+Redis::Commands::HashifyClusterSlotStats = T.let(T.unsafe(nil), Proc)
+
+# pkg:gem/redis#lib/redis/commands.rb:294
 Redis::Commands::HashifyClusterSlots = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:111
+# FUNCTION LIST: RESP2 replies with a flat [k, v, ...] array per library (and per
+# function within it); RESP3 already returns maps. Converge on nested Hashes.
+#
+# pkg:gem/redis#lib/redis/commands.rb:339
+Redis::Commands::HashifyFunctionList = T.let(T.unsafe(nil), Proc)
+
+# FUNCTION STATS: RESP2 replies with nested flat [k, v, ...] arrays; RESP3 with maps.
+#
+# pkg:gem/redis#lib/redis/commands.rb:350
+Redis::Commands::HashifyFunctionStats = T.let(T.unsafe(nil), Proc)
+
+# HOTKEYS GET: the server wraps the reply map (RESP3) or flat [field, value, ...] array (RESP2)
+# in a one-element array, and the `by-*` lists are flat [key, value, ...] under both protocols.
+#
+# pkg:gem/redis#lib/redis/commands.rb:327
+Redis::Commands::HashifyHotkeys = T.let(T.unsafe(nil), Proc)
+
+# pkg:gem/redis#lib/redis/commands.rb:207
 Redis::Commands::HashifyInfo = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:136
+# XAUTOCLAIM: Redis 7.0 appends the ids of entries that were deleted from the stream and
+# dropped from the PEL; 6.2 has no third element and reports them as nils inside entries.
+#
+# pkg:gem/redis#lib/redis/commands.rb:235
 Redis::Commands::HashifyStreamAutoclaim = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:145
+# pkg:gem/redis#lib/redis/commands.rb:245
 Redis::Commands::HashifyStreamAutoclaimJustId = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:130
+# XREADGROUP CLAIM appends idle-time and delivery-count to each claimed entry; keep them.
+#
+# pkg:gem/redis#lib/redis/commands.rb:227
 Redis::Commands::HashifyStreamEntries = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:161
+# pkg:gem/redis#lib/redis/commands.rb:262
 Redis::Commands::HashifyStreamPendingDetails = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:152
+# pkg:gem/redis#lib/redis/commands.rb:253
 Redis::Commands::HashifyStreamPendings = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:118
+# pkg:gem/redis#lib/redis/commands.rb:214
 Redis::Commands::HashifyStreams = T.let(T.unsafe(nil), Proc)
+
+# VEMB RAW: [quantization, blob, l2, (range, q8 only)] with the numeric
+# fields as bulk strings under RESP2 but doubles under RESP3.
+#
+# pkg:gem/redis#lib/redis/commands.rb:159
+Redis::Commands::HashifyVectorEmbeddingRaw = T.let(T.unsafe(nil), Proc)
+
+# VLINKS WITHSCORES: one name => score map per HNSW layer.
+#
+# pkg:gem/redis#lib/redis/commands.rb:201
+Redis::Commands::HashifyVectorLinksWithScores = T.let(T.unsafe(nil), Proc)
+
+# Element => score pairs (VSIM WITHSCORES, one VLINKS layer): a native map
+# with double scores under RESP3, a flat [name, score, ...] array of bulk
+# strings under RESP2; converge on a Hash of name => Float.
+#
+# pkg:gem/redis#lib/redis/commands.rb:174
+Redis::Commands::HashifyVectorScores = T.let(T.unsafe(nil), Proc)
+
+# VSIM WITHSCORES WITHATTRIBS: a native map of name => [double, attrs]
+# under RESP3, a flat [name, score, attrs, ...] triplet array under RESP2
+# (attrs is nil for elements without attributes); converge on a Hash of
+# name => [Float, attrs].
+#
+# pkg:gem/redis#lib/redis/commands.rb:189
+Redis::Commands::HashifyVectorScoresWithAttribs = T.let(T.unsafe(nil), Proc)
 
 # pkg:gem/redis#lib/redis/commands/hyper_log_log.rb:5
 module Redis::Commands::HyperLogLog
@@ -1088,7 +1852,7 @@ module Redis::Commands::Json
   # @return [Array<Integer>, Integer] the new array length(s); an Array for a JSONPath,
   #   a single Integer for a legacy path (nil for a match that is not an array)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:262
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:287
   def json_arrappend(key, path, *values, raw: T.unsafe(nil)); end
 
   # Return the index of the first occurrence of a scalar +value+ in the array at +path+. The
@@ -1106,7 +1870,7 @@ module Redis::Commands::Json
   # @param [Boolean] raw treat +value+ as an already-encoded JSON string
   # @return [Array<Integer>, Integer] the index/indices of the first match (-1 if not found)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:281
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:306
   def json_arrindex(key, path, value, start: T.unsafe(nil), stop: T.unsafe(nil), raw: T.unsafe(nil)); end
 
   # Insert one or more values into the array at +path+ before +index+ (existing elements at
@@ -1126,7 +1890,7 @@ module Redis::Commands::Json
   # @param [Boolean] raw treat each value as an already-encoded JSON string
   # @return [Array<Integer>, Integer] the new array length(s)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:307
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:332
   def json_arrinsert(key, path, index, *values, raw: T.unsafe(nil)); end
 
   # Return the length of the array at +path+. When +path+ is omitted it defaults to the root.
@@ -1140,7 +1904,7 @@ module Redis::Commands::Json
   # @return [Array<Integer>, Integer, nil] the array length(s); nil for a match that is not an
   #   array, or when the key/path does not exist
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:322
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:347
   def json_arrlen(key, path = T.unsafe(nil)); end
 
   # Remove and return an element from the array at +path+. When +path+ is omitted it defaults
@@ -1161,7 +1925,7 @@ module Redis::Commands::Json
   #   for a legacy path, nil for an empty array or a non-array match
   # @raise [ArgumentError] if +index+ is given without a +path+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:345
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:370
   def json_arrpop(key, path = T.unsafe(nil), index = T.unsafe(nil), raw: T.unsafe(nil)); end
 
   # Trim the array at +path+ so it keeps only the inclusive range of elements from +start+ to
@@ -1177,7 +1941,7 @@ module Redis::Commands::Json
   # @param [Integer] stop inclusive index of the last element to keep
   # @return [Array<Integer>, Integer] the new array length(s)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:377
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:402
   def json_arrtrim(key, path, start, stop); end
 
   # Clear the container and numeric value(s) at +path+: arrays and objects are emptied and
@@ -1192,7 +1956,7 @@ module Redis::Commands::Json
   # @param [String] path an optional JSONPath (defaults to the root "$")
   # @return [Integer] the number of values cleared
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:218
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:243
   def json_clear(key, path = T.unsafe(nil)); end
 
   # Report the size in bytes of the JSON value(s) at +path+ (the JSON.DEBUG MEMORY
@@ -1207,7 +1971,7 @@ module Redis::Commands::Json
   # @return [Array<Integer>, Integer] the size(s) in bytes: an Array for a JSONPath, a single
   #   integer for a legacy path or when no path is given (0 for a missing key)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:515
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:540
   def json_debug_memory(key, path = T.unsafe(nil)); end
 
   # Delete the value(s) at +path+ in the document stored under +key+. When +path+ is omitted
@@ -1221,7 +1985,7 @@ module Redis::Commands::Json
   # @param [String] path an optional JSONPath (defaults to the root "$")
   # @return [Integer] the number of values deleted
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:186
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:211
   def json_del(key, path = T.unsafe(nil)); end
 
   # Delete the value(s) at +path+ in the document stored under +key+. Alias of {#json_del}.
@@ -1234,7 +1998,7 @@ module Redis::Commands::Json
   # @param [String] path an optional JSONPath (defaults to the root "$")
   # @return [Integer] the number of values deleted
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:201
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:226
   def json_forget(key, path = T.unsafe(nil)); end
 
   # Get the JSON value(s) at one or more +paths+ in the document stored under +key+.
@@ -1257,7 +2021,7 @@ module Redis::Commands::Json
   # @return [Object, String, nil] the parsed JSON value (or the raw JSON string when +raw+
   #   is true), or nil if the key does not exist
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:116
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:141
   def json_get(key, *paths, raw: T.unsafe(nil)); end
 
   # Merge +value+ into the document stored under +key+ at +path+, following RFC 7396 (JSON
@@ -1279,7 +2043,7 @@ module Redis::Commands::Json
   # @param [Boolean] raw treat +value+ as an already-encoded JSON string and send it as-is
   # @return [String] the raw "OK" reply
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:242
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:267
   def json_merge(key, path, value, raw: T.unsafe(nil)); end
 
   # Get the values at a single +path+ from one or more +keys+.
@@ -1296,7 +2060,7 @@ module Redis::Commands::Json
   # @param [Boolean] raw return the unparsed JSON strings instead of parsed Ruby objects
   # @return [Array] one value per key (nil for a missing key/path)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:165
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:190
   def json_mget(*keys, path, raw: T.unsafe(nil)); end
 
   # Set one or more JSON values atomically, one per +key+/+path+/+value+ triplet. Either all
@@ -1315,7 +2079,7 @@ module Redis::Commands::Json
   # @return [String] the raw "OK" reply
   # @raise [ArgumentError] unless +args+ is a non-empty list of complete triplets
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:141
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:166
   def json_mset(*args, raw: T.unsafe(nil)); end
 
   # Increment the numeric value(s) at +path+ in the document stored under +key+ by +number+.
@@ -1330,7 +2094,7 @@ module Redis::Commands::Json
   # @return [Array<Numeric>, Numeric, nil] the new value(s): an Array for a JSONPath, a single
   #   number for a legacy path; nil (or nil element) for a non-numeric match
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:392
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:417
   def json_numincrby(key, path, number); end
 
   # Return the key names of the JSON object(s) at +path+. When +path+ is omitted it defaults
@@ -1345,7 +2109,7 @@ module Redis::Commands::Json
   # @return [Array] an array of key-name arrays (JSONPath) or a single array of key names
   #   (legacy path); nil for a non-object match
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:430
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:455
   def json_objkeys(key, path = T.unsafe(nil)); end
 
   # Return the number of keys in the JSON object(s) at +path+. When +path+ is omitted it
@@ -1360,7 +2124,7 @@ module Redis::Commands::Json
   # @return [Array<Integer>, Integer, nil] the key count(s): an Array for a JSONPath, a single
   #   integer for a legacy path; nil for a non-object match
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:447
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:472
   def json_objlen(key, path = T.unsafe(nil)); end
 
   # Set the JSON value at +path+ in the document stored under +key+.
@@ -1388,12 +2152,20 @@ module Redis::Commands::Json
   # @param [Boolean] nx only set when the path does not already exist
   # @param [Boolean] xx only set when the path already exists
   # @param [Boolean] raw treat +value+ as an already-encoded JSON string and send it as-is
+  # @param [String, Symbol] fpha store a numeric array as a Floating-Point
+  #   Homogeneous Array of the given precision — one of +:bf16+, +:fp16+,
+  #   +:fp32+, +:fp64+ (case-insensitive; Redis 8.8+). All values of the array
+  #   are forced into the fixed floating-point type: +:bf16+/+:fp16+ halve
+  #   memory at reduced precision, while +:fp32+/+:fp64+ keep higher precision.
   # @return [Boolean, String] when +nx+ or +xx+ is given, +true+ on success and +false+
   #   when the condition was not met; otherwise the raw +"OK"+ reply
-  # @raise [ArgumentError] if both +nx+ and +xx+ are given (they are mutually exclusive)
+  # @raise [ArgumentError] if both +nx+ and +xx+ are given (they are mutually exclusive),
+  #   or if +fpha+ is not one of the supported types
+  # @raise [Redis::CommandError] if a value in the array does not fit the chosen
+  #   +fpha+ type ("value out of range for ...")
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:82
-  def json_set(key, path, value, nx: T.unsafe(nil), xx: T.unsafe(nil), raw: T.unsafe(nil)); end
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:99
+  def json_set(key, path, value, nx: T.unsafe(nil), xx: T.unsafe(nil), raw: T.unsafe(nil), fpha: T.unsafe(nil)); end
 
   # Append +value+ to the JSON string(s) at +path+ in the document stored under +key+.
   #
@@ -1411,7 +2183,7 @@ module Redis::Commands::Json
   # @return [Array<Integer>, Integer, nil] the new string length(s): an Array for a JSONPath, a
   #   single integer for a legacy path; nil for a non-string match
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:485
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:510
   def json_strappend(key, path, value, raw: T.unsafe(nil)); end
 
   # Return the length of the JSON string(s) at +path+. When +path+ is omitted it defaults to
@@ -1426,7 +2198,7 @@ module Redis::Commands::Json
   # @return [Array<Integer>, Integer, nil] the string length(s): an Array for a JSONPath, a
   #   single integer for a legacy path; nil for a non-string match
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:464
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:489
   def json_strlen(key, path = T.unsafe(nil)); end
 
   # Toggle the boolean value(s) at +path+ in the document stored under +key+.
@@ -1440,7 +2212,7 @@ module Redis::Commands::Json
   # @return [Array, Object, nil] +1+/+0+ for the new true/false value(s): an Array for a
   #   JSONPath, a single value for a legacy path; nil for a non-boolean match
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:500
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:525
   def json_toggle(key, path); end
 
   # Return the type name of the value(s) at +path+ (e.g. "integer", "string", "object"). When
@@ -1455,7 +2227,7 @@ module Redis::Commands::Json
   # @return [Array<String>, String, nil] the type name(s): an Array for a JSONPath, a single
   #   string for a legacy path
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:410
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:435
   def json_type(key, path = T.unsafe(nil)); end
 
   private
@@ -1463,9 +2235,14 @@ module Redis::Commands::Json
   # RedisJSON distinguishes JSONPath expressions (which start with "$") from legacy paths.
   # JSONPath queries return an array of matches; legacy paths return a single value.
   #
-  # pkg:gem/redis#lib/redis/commands/modules/json.rb:525
+  # pkg:gem/redis#lib/redis/commands/modules/json.rb:550
   def json_path?(path); end
 end
+
+# Floating-point precisions accepted by JSON.SET's FPHA argument (Redis 8.8+).
+#
+# pkg:gem/redis#lib/redis/commands/modules/json.rb:18
+Redis::Commands::Json::JSON_SET_FPHA_TYPES = T.let(T.unsafe(nil), Array)
 
 # Normalize a JSON.NUMINCRBY reply to a protocol-independent value: an array of numbers for
 # a JSONPath, a single number for a legacy path. Under RESP2 the result arrives as a
@@ -1477,14 +2254,14 @@ end
 # non-numeric match ([nil, 4, 7, nil]). To stay RESP2-compatible we take the last non-nil
 # element of that array, not its first.
 #
-# pkg:gem/redis#lib/redis/commands/modules/json.rb:26
+# pkg:gem/redis#lib/redis/commands/modules/json.rb:30
 Redis::Commands::Json::NumincrbyNormalize = T.let(T.unsafe(nil), Proc)
 
 # Normalize a JSON.TYPE reply to a protocol-independent value: an array of type strings for
 # a JSONPath, a single type string for a legacy path. RESP2 returns ["integer"] / "integer";
 # RESP3 nests one level further as [["integer"]] / ["integer"]. Both map to the same value.
 #
-# pkg:gem/redis#lib/redis/commands/modules/json.rb:42
+# pkg:gem/redis#lib/redis/commands/modules/json.rb:46
 Redis::Commands::Json::TypeNormalize = T.let(T.unsafe(nil), Proc)
 
 # pkg:gem/redis#lib/redis/commands/keys.rb:5
@@ -1814,6 +2591,39 @@ module Redis::Commands::Keys
   # pkg:gem/redis#lib/redis/commands/keys.rb:414
   def sort(key, by: T.unsafe(nil), limit: T.unsafe(nil), get: T.unsafe(nil), order: T.unsafe(nil), store: T.unsafe(nil)); end
 
+  # Sort the elements in a list, set or sorted set without storing the result.
+  #
+  # Read-only variant of `sort`: it has no `STORE` option, so it is flagged read-only on the
+  # server and can be executed on read-only replicas (a cluster replica in `READONLY` mode
+  # redirects plain `SORT` to the master).
+  #
+  # @example Retrieve the first 2 elements from an alphabetically sorted "list"
+  #   redis.sort_ro("list", :order => "alpha", :limit => [0, 2])
+  #     # => ["a", "b"]
+  # @example Sort by an external key and fetch each element together with its weight
+  #   redis.sort_ro("list", :by => "weight_*", :get => ["#", "weight_*"])
+  #     # => [["c", "10"], ["b", "20"], ["a", "30"]]
+  #
+  # @param [String] key
+  # @param [Hash] options
+  #   - `:by => String`: use external key to sort elements by
+  #   - `:limit => [offset, count]`: skip `offset` elements, return a maximum
+  #   of `count` elements
+  #   - `:get => [String, Array<String>]`: single key or array of keys to
+  #   retrieve per element in the result
+  #   - `:order => String`: combination of `ASC`, `DESC` and optionally `ALPHA`
+  #
+  # @return [Array<String>, Array<Array<String>>]
+  #   - when `:get` is not specified, or holds a single element, an array of elements
+  #   - when `:get` is specified, and holds more than one element, an array of
+  #   elements where every element is an array with the result for every
+  #   element specified in `:get`
+  #
+  # @see #sort
+  #
+  # pkg:gem/redis#lib/redis/commands/keys.rb:447
+  def sort_ro(key, by: T.unsafe(nil), limit: T.unsafe(nil), get: T.unsafe(nil), order: T.unsafe(nil)); end
+
   # Get the time to live (in seconds) for a key.
   #
   # @param [String] key
@@ -1835,7 +2645,7 @@ module Redis::Commands::Keys
   # @param [String] key
   # @return [String] `string`, `list`, `set`, `zset`, `hash` or `none`
   #
-  # pkg:gem/redis#lib/redis/commands/keys.rb:444
+  # pkg:gem/redis#lib/redis/commands/keys.rb:455
   def type(key); end
 
   # Unlink one or more keys.
@@ -1848,8 +2658,11 @@ module Redis::Commands::Keys
 
   private
 
-  # pkg:gem/redis#lib/redis/commands/keys.rb:450
+  # pkg:gem/redis#lib/redis/commands/keys.rb:487
   def _scan(command, cursor, args, match: T.unsafe(nil), count: T.unsafe(nil), type: T.unsafe(nil), novalues: T.unsafe(nil), &block); end
+
+  # pkg:gem/redis#lib/redis/commands/keys.rb:461
+  def _sort(command, key, by:, limit:, get:, order:, store: T.unsafe(nil)); end
 end
 
 # pkg:gem/redis#lib/redis/commands/lists.rb:5
@@ -2210,10 +3023,10 @@ module Redis::Commands::Lists
   def _normalize_move_wheres(where_source, where_destination); end
 end
 
-# pkg:gem/redis#lib/redis/commands.rb:209
+# pkg:gem/redis#lib/redis/commands.rb:365
 Redis::Commands::Noop = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/redis#lib/redis/commands.rb:71
+# pkg:gem/redis#lib/redis/commands.rb:89
 Redis::Commands::Pairify = T.let(T.unsafe(nil), Proc)
 
 # pkg:gem/redis#lib/redis/commands/pubsub.rb:5
@@ -2344,6 +3157,95 @@ module Redis::Commands::Scripting
   # pkg:gem/redis#lib/redis/commands/scripting.rb:96
   def evalsha(*args); end
 
+  # Invoke a Redis Function loaded with FUNCTION LOAD.
+  #
+  # @example FCALL without keys nor arguments
+  #   redis.fcall("myfunc")
+  #     # => <depends on the function>
+  # @example FCALL with keys and arguments as array arguments
+  #   redis.fcall("myfunc", ["k1", "k2"], ["a1", "a2"])
+  #     # => <depends on the function>
+  # @example FCALL with keys and arguments in a hash argument
+  #   redis.fcall("myfunc", :keys => ["k1", "k2"], :argv => ["a1", "a2"])
+  #     # => <depends on the function>
+  #
+  # @param [Array<String>] keys optional array with keys to pass to the function
+  # @param [Array<String>] argv optional array with arguments to pass to the function
+  # @param [Hash] options
+  #   - `:keys => Array<String>`: optional array with keys to pass to the function
+  #   - `:argv => Array<String>`: optional array with arguments to pass to the function
+  # @return depends on the function
+  #
+  # @see #function
+  # @see #fcall_ro
+  #
+  # pkg:gem/redis#lib/redis/commands/scripting.rb:184
+  def fcall(*args); end
+
+  # Invoke a read-only Redis Function loaded with FUNCTION LOAD.
+  #
+  # The function must have been registered with the `no-writes` flag.
+  #
+  # @example FCALL_RO with a key
+  #   redis.fcall_ro("myfunc", ["k1"])
+  #     # => <depends on the function>
+  #
+  # @param [Array<String>] keys optional array with keys to pass to the function
+  # @param [Array<String>] argv optional array with arguments to pass to the function
+  # @param [Hash] options
+  #   - `:keys => Array<String>`: optional array with keys to pass to the function
+  #   - `:argv => Array<String>`: optional array with arguments to pass to the function
+  # @return depends on the function
+  #
+  # @see #function
+  # @see #fcall
+  #
+  # pkg:gem/redis#lib/redis/commands/scripting.rb:205
+  def fcall_ro(*args); end
+
+  # Manage Redis Functions libraries.
+  #
+  # @example Load a library
+  #   redis.function(:load, "#!lua name=mylib\n...")
+  #     # => "mylib"
+  # @example Replace an existing library
+  #   redis.function(:load, code, replace: true)
+  #     # => "mylib"
+  # @example List loaded libraries
+  #   redis.function(:list)
+  #     # => [{ "library_name" => "mylib", "engine" => "LUA", "functions" => [...] }]
+  # @example List one library including its source code
+  #   redis.function(:list, libraryname: "mylib", withcode: true)
+  # @example Delete a library
+  #   redis.function(:delete, "mylib")
+  #     # => "OK"
+  # @example Dump and restore all libraries
+  #   payload = redis.function(:dump)
+  #   redis.function(:restore, payload, policy: :replace)
+  #     # => "OK"
+  # @example Get engine and running-function statistics
+  #   redis.function(:stats)
+  #     # => { "running_script" => nil,
+  #     #      "engines" => { "LUA" => { "libraries_count" => 1, "functions_count" => 2 } } }
+  # @example Kill the currently running function
+  #   redis.function(:kill)
+  #     # => "OK"
+  #
+  # @param [String, Symbol] subcommand e.g. `load`, `delete`, `flush`, `list`, `dump`, `restore`, `stats`, `kill`
+  # @param [Array<String>] args depends on subcommand
+  # @param [Hash] options
+  #   - `:replace => true`: (`load`) overwrite an existing library of the same name
+  #   - `:libraryname => String`: (`list`) only list libraries matching this pattern
+  #   - `:withcode => true`: (`list`) include each library's source code in the reply
+  #   - `:policy => Symbol`: (`restore`) one of `:append` (default), `:flush`, `:replace`
+  # @return [String, Array<Hash>, Hash] depends on subcommand
+  #
+  # @see #fcall
+  # @see #fcall_ro
+  #
+  # pkg:gem/redis#lib/redis/commands/scripting.rb:139
+  def function(subcommand, *args, **options); end
+
   # Control remote script registry.
   #
   # @example Load a script
@@ -2374,7 +3276,7 @@ module Redis::Commands::Scripting
 
   private
 
-  # pkg:gem/redis#lib/redis/commands/scripting.rb:102
+  # pkg:gem/redis#lib/redis/commands/scripting.rb:211
   def _eval(cmd, args); end
 end
 
@@ -2434,7 +3336,7 @@ module Redis::Commands::Search
   # @param index_name [String] the index the alias points to
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:533
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:534
   def ft_aliasadd(alias_name, index_name); end
 
   # Remove an index alias.
@@ -2442,7 +3344,7 @@ module Redis::Commands::Search
   # @param alias_name [String] the alias
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:550
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:551
   def ft_aliasdel(alias_name); end
 
   # List all aliases associated with an index (Redis 8.10+).
@@ -2451,7 +3353,7 @@ module Redis::Commands::Search
   # @return [Array<String>] the aliases pointing to the index (empty when none)
   # @raise [Redis::CommandError] if the index does not exist
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:559
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:560
   def ft_aliaslist(index_name); end
 
   # Repoint an existing alias to a different index (or create it if absent).
@@ -2460,7 +3362,7 @@ module Redis::Commands::Search
   # @param index_name [String] the index the alias should point to
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:542
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:543
   def ft_aliasupdate(alias_name, index_name); end
 
   # Add a field to an existing index's schema (+FT.ALTER ... SCHEMA ADD+).
@@ -2479,7 +3381,7 @@ module Redis::Commands::Search
   # @param option [String] the option name, or +"*"+ for all options
   # @return [Hash] option name => value
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:602
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:603
   def ft_config_get(option); end
 
   # Set a runtime Query Engine configuration option.
@@ -2488,7 +3390,7 @@ module Redis::Commands::Search
   # @param value [String, Integer] the value
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:594
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:595
   def ft_config_set(option, value); end
 
   # Create a search index over HASH or JSON keys.
@@ -2545,7 +3447,7 @@ module Redis::Commands::Search
   # @param terms [Array<String>] the terms to add
   # @return [Integer] the number of new terms added
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:568
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:569
   def ft_dictadd(dict_name, *terms); end
 
   # Remove terms from a custom dictionary.
@@ -2554,7 +3456,7 @@ module Redis::Commands::Search
   # @param terms [Array<String>] the terms to remove
   # @return [Integer] the number of terms removed
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:577
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:578
   def ft_dictdel(dict_name, *terms); end
 
   # Dump all terms in a custom dictionary.
@@ -2562,7 +3464,7 @@ module Redis::Commands::Search
   # @param dict_name [String] the dictionary name
   # @return [Array<String>] the terms in the dictionary
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:585
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:586
   def ft_dictdump(dict_name); end
 
   # Drop an index.
@@ -2591,11 +3493,12 @@ module Redis::Commands::Search
   # @param post_processing [Search::HybridPostProcessingConfig, nil] a post-fusion pipeline
   # @param params_substitution [Hash, nil] query parameter substitutions (+PARAMS+)
   # @param timeout [Integer, nil] query timeout in milliseconds (+TIMEOUT+)
-  # @param cursor [Search::HybridCursorQuery, nil] cursor/pagination config (+WITHCURSOR+)
+  # @param cursor [Search::HybridCursorQuery, nil] cursor/pagination config (+WITHCURSOR+);
+  #   only honored by Redis 8.4 through 8.10, rejected by 8.11 and later
   # @return [Search::HybridResult] the fused result rows, total, warnings and execution time
   #   (or, for a WITHCURSOR query, the per-leg cursor ids)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:400
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:401
   def ft_hybrid_search(index_name, query:, combine_method: T.unsafe(nil), post_processing: T.unsafe(nil), params_substitution: T.unsafe(nil), timeout: T.unsafe(nil), cursor: T.unsafe(nil), **_options); end
 
   # Return information and statistics about an index.
@@ -2677,7 +3580,7 @@ module Redis::Commands::Search
   # @return [Hash{String=>Array<Hash>}] each misspelled term mapped to an array of
   #   +{ "suggestion" => String, "score" => Numeric }+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:487
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:488
   def ft_spellcheck(index_name, query, distance: T.unsafe(nil), include: T.unsafe(nil), exclude: T.unsafe(nil)); end
 
   # Add a suggestion string to an auto-complete dictionary.
@@ -2690,7 +3593,7 @@ module Redis::Commands::Search
   # @option options [String] :payload an opaque payload to store with the suggestion (+PAYLOAD+)
   # @return [Integer] the current size of the suggestion dictionary
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:431
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:432
   def ft_sugadd(key, string, score, options = T.unsafe(nil)); end
 
   # Delete a string from a suggestion dictionary.
@@ -2699,7 +3602,7 @@ module Redis::Commands::Search
   # @param string [String] the suggestion text to delete
   # @return [Integer] +1+ if the suggestion existed and was deleted, +0+ otherwise
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:470
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:471
   def ft_sugdel(key, string); end
 
   # Get auto-complete suggestions for a prefix.
@@ -2713,7 +3616,7 @@ module Redis::Commands::Search
   # @option options [Integer] :max maximum number of suggestions (+MAX+)
   # @return [Array<String>] the suggestions, interleaved with scores/payloads when requested
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:448
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:449
   def ft_sugget(key, prefix, options = T.unsafe(nil)); end
 
   # Get the number of entries in a suggestion dictionary.
@@ -2721,7 +3624,7 @@ module Redis::Commands::Search
   # @param key [String] the suggestion dictionary key
   # @return [Integer] the number of suggestions
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:461
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:462
   def ft_suglen(key); end
 
   # Dump the synonym groups of an index.
@@ -2729,7 +3632,7 @@ module Redis::Commands::Search
   # @param index_name [String] the index name
   # @return [Hash{String=>Array<String>}] each term mapped to the synonym group ids it belongs to
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:514
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:515
   def ft_syndump(index_name); end
 
   # Add or update a synonym group on an index.
@@ -2740,7 +3643,7 @@ module Redis::Commands::Search
   # @param skip_initial_scan [Boolean] do not re-scan existing documents (+SKIPINITIALSCAN+)
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:503
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:504
   def ft_synupdate(index_name, group_id, *terms, skip_initial_scan: T.unsafe(nil)); end
 
   # List the distinct values of a TAG field.
@@ -2750,7 +3653,7 @@ module Redis::Commands::Search
   # @return [Array<String>] the distinct tag values (normalized to lowercase unless the field is
   #   case-sensitive)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:524
+  # pkg:gem/redis#lib/redis/commands/modules/search/miscellaneous.rb:525
   def ft_tagvals(index_name, field_name); end
 end
 
@@ -2781,7 +3684,7 @@ class Redis::Commands::Search::AggregateRequest
   # @param add_scores [Boolean] whether to emit +ADDSCORES+
   # @return [self]
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:120
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:121
   def add_scores(add_scores: T.unsafe(nil)); end
 
   # Add one +APPLY+ step per expression.
@@ -2797,7 +3700,7 @@ class Redis::Commands::Search::AggregateRequest
   # @param dialect_version [Integer] the dialect version
   # @return [self]
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:129
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:130
   def dialect(dialect_version); end
 
   # Add a +FILTER+ step that keeps rows matching +expression+.
@@ -2850,7 +3753,7 @@ class Redis::Commands::Search::AggregateRequest
   #
   # @return [Array] the argument token array (query string first)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:139
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:140
   def to_redis_args; end
 end
 
@@ -2912,23 +3815,23 @@ end
 
 # Wraps a field name with an ascending (+ASC+) sort order for {AggregateRequest#sort_by}.
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:161
+# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:162
 class Redis::Commands::Search::Asc
   # @param name [String] the field name to sort ascending
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:167
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:168
   def initialize(name); end
 
   # @return [String] the field name
   # @return [String] the order keyword, always "ASC"
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:164
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:165
   def name; end
 
   # @return [String] the field name
   # @return [String] the order keyword, always "ASC"
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:164
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:165
   def order; end
 end
 
@@ -2985,42 +3888,42 @@ end
 
 # Represents an +FT.CURSOR+ read for paging through aggregation results.
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:396
+# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:397
 class Redis::Commands::Search::Cursor
   # @param cid [Integer] the cursor id returned by a prior aggregation
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:402
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:403
   def initialize(cid); end
 
   # Render the cursor arguments for +FT.CURSOR READ+.
   #
   # @return [Array<String>] the argument token array
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:410
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:411
   def build_args; end
 
   # @return [Integer] the cursor id
   # @return [Integer] the +COUNT+ (batch size, 0 to omit)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:399
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:400
   def cid; end
 
   # @return [Integer] the cursor id
   # @return [Integer] the +COUNT+ (batch size, 0 to omit)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:399
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:400
   def cid=(_arg0); end
 
   # @return [Integer] the cursor id
   # @return [Integer] the +COUNT+ (batch size, 0 to omit)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:399
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:400
   def count; end
 
   # @return [Integer] the cursor id
   # @return [Integer] the +COUNT+ (batch size, 0 to omit)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:399
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:400
   def count=(_arg0); end
 end
 
@@ -3035,23 +3938,23 @@ Redis::Commands::Search::DEFAULT_DIALECT = T.let(T.unsafe(nil), Integer)
 
 # Wraps a field name with a descending (+DESC+) sort order for {AggregateRequest#sort_by}.
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:174
+# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:175
 class Redis::Commands::Search::Desc
   # @param name [String] the field name to sort descending
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:180
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:181
   def initialize(name); end
 
   # @return [String] the field name
   # @return [String] the order keyword, always "DESC"
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:177
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:178
   def name; end
 
   # @return [String] the field name
   # @return [String] the order keyword, always "DESC"
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:177
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:178
   def order; end
 end
 
@@ -3241,19 +4144,22 @@ Redis::Commands::Search::GeoShapeField::SPHERICAL = T.let(T.unsafe(nil), String)
 
 # The +WITHCURSOR+ clause for paging through FT.HYBRID results.
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:327
+# @note Only honored by Redis 8.4 through 8.10. Redis 8.11 and later reject the clause with
+#   a command error, as it was never part of the documented FT.HYBRID surface.
+#
+# pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:330
 class Redis::Commands::Search::HybridCursorQuery
   # @param count [Integer] the cursor +COUNT+ (batch size, 0 to omit)
   # @param max_idle [Integer] the cursor +MAXIDLE+ in milliseconds (0 to omit)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:330
+  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:333
   def initialize(count: T.unsafe(nil), max_idle: T.unsafe(nil)); end
 
   # Render the cursor arguments.
   #
   # @return [Array<String>] the argument tokens, beginning with "WITHCURSOR"
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:338
+  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:341
   def build_args; end
 end
 
@@ -3623,7 +4529,7 @@ class Redis::Commands::Search::Index
   #   or a raw token array describing the field to add
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:294
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:295
   def alter(field_or_args); end
 
   # Drop the index (delegates to +FT.DROPINDEX+).
@@ -3639,7 +4545,7 @@ class Redis::Commands::Search::Index
   # @param query [String] the query string
   # @return [String] the query plan
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:285
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:286
   def explain(query); end
 
   # Run a hybrid (lexical + vector) search against this index (delegates to +FT.HYBRID+).
@@ -3649,10 +4555,11 @@ class Redis::Commands::Search::Index
   # @param post_processing [Search::HybridPostProcessingConfig, nil] a post-fusion pipeline
   # @param params_substitution [Hash, nil] query parameter substitutions (+PARAMS+)
   # @param timeout [Integer, nil] query timeout in milliseconds (+TIMEOUT+)
-  # @param cursor [Search::HybridCursorQuery, nil] cursor/pagination config (+WITHCURSOR+)
+  # @param cursor [Search::HybridCursorQuery, nil] cursor/pagination config (+WITHCURSOR+);
+  #   only honored by Redis 8.4 through 8.10, rejected by 8.11 and later
   # @return [Search::HybridResult] the fused results (or per-leg cursor ids for WITHCURSOR)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:272
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:273
   def hybrid_search(query:, combine_method: T.unsafe(nil), post_processing: T.unsafe(nil), params_substitution: T.unsafe(nil), timeout: T.unsafe(nil), cursor: T.unsafe(nil)); end
 
   # Return information and statistics about the index (delegates to +FT.INFO+).
@@ -3681,7 +4588,7 @@ class Redis::Commands::Search::Index
   # @param args [Array] the profile arguments
   # @return [Array] the raw profile reply
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:338
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:339
   def profile(*args); end
 
   # Search the index.
@@ -3730,14 +4637,14 @@ class Redis::Commands::Search::Index
   # @param exclude [String, nil] a custom dictionary to exclude terms from (+TERMS EXCLUDE+)
   # @return [Hash{String=>Array<Hash>}] misspelled terms mapped to suggestions
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:305
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:306
   def spellcheck(query, distance: T.unsafe(nil), include: T.unsafe(nil), exclude: T.unsafe(nil)); end
 
   # Dump the synonym groups of the index (delegates to +FT.SYNDUMP+).
   #
   # @return [Hash{String=>Array<String>}] each term mapped to its synonym group ids
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:322
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:323
   def syndump; end
 
   # Add or update a synonym group on the index (delegates to +FT.SYNUPDATE+).
@@ -3747,7 +4654,7 @@ class Redis::Commands::Search::Index
   # @param skip_initial_scan [Boolean] do not re-scan existing documents (+SKIPINITIALSCAN+)
   # @return [String] +"OK"+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:315
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:316
   def synupdate(group_id, *terms, skip_initial_scan: T.unsafe(nil)); end
 
   # List the distinct values of a TAG field (delegates to +FT.TAGVALS+).
@@ -3755,14 +4662,14 @@ class Redis::Commands::Search::Index
   # @param field_name [String] the TAG field name
   # @return [Array<String>] the distinct tag values
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:330
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:331
   def tagvals(field_name); end
 
   private
 
   # Whether this index is built over JSON documents (vs. HASH keys).
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:345
+  # pkg:gem/redis#lib/redis/commands/modules/search/index.rb:346
   def json?; end
 
   class << self
@@ -4516,27 +5423,27 @@ end
 # @example
 #   Redis::Commands::Search::Reducers.sum("@price", alias_name: "total")
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:193
+# pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:194
 class Redis::Commands::Search::Reducers
   # @param name [String] the reducer function name
   # @param args [Array] the reducer arguments
   # @param alias_name [String, nil] the result alias
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:379
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:380
   def initialize(name, *args, alias_name: T.unsafe(nil)); end
 
   # @return [String] the reducer function name
   # @return [Array] the reducer arguments
   # @return [String, nil] the result alias
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:374
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:375
   def alias_name; end
 
   # @return [String] the reducer function name
   # @return [Array] the reducer arguments
   # @return [String, nil] the result alias
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:374
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:375
   def args; end
 
   # Set the result alias (+AS+) for this reducer.
@@ -4544,14 +5451,14 @@ class Redis::Commands::Search::Reducers
   # @param alias_name [String] the result alias
   # @return [self]
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:389
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:390
   def as(alias_name); end
 
   # @return [String] the reducer function name
   # @return [Array] the reducer arguments
   # @return [String, nil] the result alias
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:374
+  # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:375
   def name; end
 
   class << self
@@ -4561,7 +5468,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:252
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:253
     def avg(property, alias_name: T.unsafe(nil)); end
 
     # Build a +COLLECT+ reducer, which gathers each group's rows, projects a chosen set of
@@ -4594,7 +5501,7 @@ class Redis::Commands::Search::Reducers
     # @return [Reducers]
     # @raise [ArgumentError] if +fields+ is an empty list and not +:all+
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:339
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:340
     def collect(fields:, distinct: T.unsafe(nil), sort_by: T.unsafe(nil), limit: T.unsafe(nil), alias_name: T.unsafe(nil)); end
 
     # Build a +COUNT+ reducer.
@@ -4602,7 +5509,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:198
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:199
     def count(alias_name: T.unsafe(nil)); end
 
     # Build a +COUNT_DISTINCT+ reducer.
@@ -4611,7 +5518,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:207
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:208
     def count_distinct(property, alias_name: T.unsafe(nil)); end
 
     # Build a +COUNT_DISTINCTISH+ (approximate distinct count) reducer.
@@ -4620,7 +5527,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:216
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:217
     def count_distinctish(property, alias_name: T.unsafe(nil)); end
 
     # Build a +FIRST_VALUE+ reducer, optionally ordered by another property.
@@ -4631,7 +5538,7 @@ class Redis::Commands::Search::Reducers
     # @param sort_order [Symbol, String, nil] the sort direction ("ASC"/"DESC", default "ASC")
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:291
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:292
     def first_value(property, alias_name: T.unsafe(nil), sort_by: T.unsafe(nil), sort_order: T.unsafe(nil)); end
 
     # Build a +MAX+ reducer.
@@ -4640,7 +5547,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:243
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:244
     def max(property, alias_name: T.unsafe(nil)); end
 
     # Build a +MIN+ reducer.
@@ -4649,7 +5556,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:234
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:235
     def min(property, alias_name: T.unsafe(nil)); end
 
     # Build a +QUANTILE+ reducer.
@@ -4659,7 +5566,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:271
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:272
     def quantile(property, quantile, alias_name: T.unsafe(nil)); end
 
     # Build a +RANDOM_SAMPLE+ reducer.
@@ -4669,7 +5576,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:306
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:307
     def random_sample(property, sample_size, alias_name: T.unsafe(nil)); end
 
     # Build a +STDDEV+ (standard deviation) reducer.
@@ -4678,7 +5585,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:261
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:262
     def stddev(property, alias_name: T.unsafe(nil)); end
 
     # Build a +SUM+ reducer.
@@ -4687,7 +5594,7 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:225
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:226
     def sum(property, alias_name: T.unsafe(nil)); end
 
     # Build a +TOLIST+ reducer (collects distinct values into a list).
@@ -4696,20 +5603,20 @@ class Redis::Commands::Search::Reducers
     # @param alias_name [String, nil] the result alias
     # @return [Reducers]
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:280
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:281
     def tolist(property, alias_name: T.unsafe(nil)); end
 
     private
 
     # Render the +FIELDS+ clause tokens for {collect}.
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:349
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:350
     def collect_fields_tokens(fields); end
 
     # Render the optional +SORTBY+ clause tokens for {collect}. Each Asc/Desc wrapper emits a
     # name and its direction (2 tokens); a plain String emits just the name (ASC is implicit).
     #
-    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:361
+    # pkg:gem/redis#lib/redis/commands/modules/search/aggregation.rb:362
     def collect_sortby_tokens(sort_by); end
   end
 end
@@ -5118,13 +6025,17 @@ class Redis::Commands::Search::SchemaDefinition
   # @example
   #   vector_field "embedding", "HNSW", type: "FLOAT32", dim: 4, distance_metric: "L2"
   #
+  # @example HNSW with SQ8 scalar quantization (Redis 8.12+)
+  #   vector_field "embedding", "HNSW", type: "FLOAT32", dim: 4, distance_metric: "L2",
+  #                                     compression: "SQ8", training_threshold: 4096
+  #
   # @param [String, Symbol] name the document attribute the field indexes
   # @param [String, Symbol] algorithm the indexing method (+FLAT+, +HNSW+, +SVS-VAMANA+)
   # @param [Hash] attributes vector attributes and field-level options
   # @yield an optional block evaluated in a {VectorFieldDefinition}
   # @return [Array<Field>] the updated field list
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:165
+  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:169
   def vector_field(name, algorithm, **attributes, &block); end
 end
 
@@ -5202,17 +6113,17 @@ end
 
 # A single field/direction pair for hybrid-search +SORTBY+.
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:347
+# pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:350
 class Redis::Commands::Search::SortbyField
   # @param field [String] the field to sort by
   # @param asc [Boolean] sort ascending when true, descending otherwise
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:353
+  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:356
   def initialize(field, asc: T.unsafe(nil)); end
 
   # @return [Array<String>] the argument tokens, +[field, "ASC"|"DESC"]+
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:349
+  # pkg:gem/redis#lib/redis/commands/modules/search/hybrid.rb:352
   def args; end
 end
 
@@ -5316,18 +6227,27 @@ class Redis::Commands::Search::VectorField < ::Redis::Commands::Search::Field
   # Build a +VECTOR+ field.
   #
   # @example
-  #   Redis::Commands::Search::Field::VectorField.new(
+  #   Redis::Commands::Search::VectorField.new(
   #     "embedding", "HNSW", { type: "FLOAT32", dim: 4, distance_metric: "L2" }
+  #   )
+  #
+  # @example HNSW with SQ8 scalar quantization (Redis 8.12+)
+  #   Redis::Commands::Search::VectorField.new(
+  #     "embedding", "HNSW",
+  #     { type: "FLOAT32", dim: 4, distance_metric: "L2", compression: "SQ8", training_threshold: 4096 }
   #   )
   #
   # @param [String, Symbol] name the document attribute the field indexes
   # @param [String, Symbol] algorithm the indexing method, one of +FLAT+, +HNSW+, +SVS-VAMANA+
-  # @param [Hash] attributes the vector attributes (e.g. +type+, +dim+, +distance_metric+)
+  # @param [Hash] attributes the vector attributes (e.g. +type+, +dim+, +distance_metric+).
+  #   Every pair is sent as-is, so algorithm-specific attributes such as +m+,
+  #   +ef_construction+, +compression+ or +training_threshold+ need no special handling;
+  #   an explicit +training_threshold: 0+ is sent (the server treats zero as meaningful).
   # @option options [String] :as an alias for the field, rendered as +AS <alias>+
   # @raise [ArgumentError] if +algorithm+ is not a supported indexing method
   # @raise [Redis::CommandError] if +:sortable+ or +:no_index+ is given
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:244
+  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:253
   def initialize(name, algorithm, attributes = T.unsafe(nil), **options); end
 
   # Set or override a single vector attribute.
@@ -5336,7 +6256,7 @@ class Redis::Commands::Search::VectorField < ::Redis::Commands::Search::Field
   # @param [Object] value the attribute value
   # @return [Object] the stored value
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:269
+  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:278
   def add_attribute(key, value); end
 
   # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:229
@@ -5346,7 +6266,7 @@ class Redis::Commands::Search::VectorField < ::Redis::Commands::Search::Field
   #
   # @return [Array] the +VECTOR+ clause tokens (without name/alias)
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:288
+  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:297
   def args; end
 
   # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:229
@@ -5356,21 +6276,21 @@ class Redis::Commands::Search::VectorField < ::Redis::Commands::Search::Field
   #
   # @return [Array] the schema tokens for this field, including the +VECTOR+ clause
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:278
+  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:287
   def to_args; end
 
   private
 
-  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:294
+  # pkg:gem/redis#lib/redis/commands/modules/search/field.rb:303
   def field_args; end
 end
 
 # The block DSL used by {SchemaDefinition#vector_field} to declare the
 # attributes of a {VectorField}.
 #
-# pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:180
+# pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:184
 class Redis::Commands::Search::VectorFieldDefinition
-  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:181
+  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:185
   def initialize(field); end
 
   # Set the vector dimensionality attribute.
@@ -5378,7 +6298,7 @@ class Redis::Commands::Search::VectorFieldDefinition
   # @param [Object] value the +DIM+ attribute value
   # @return [Object] the stored value
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:197
+  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:201
   def dim(value); end
 
   # Set the distance metric attribute (e.g. +L2+, +COSINE+).
@@ -5386,7 +6306,7 @@ class Redis::Commands::Search::VectorFieldDefinition
   # @param [Object] value the +DISTANCE_METRIC+ attribute value
   # @return [Object] the stored value
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:205
+  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:209
   def distance_metric(value); end
 
   # Set the vector element type attribute (e.g. +FLOAT32+).
@@ -5394,7 +6314,7 @@ class Redis::Commands::Search::VectorFieldDefinition
   # @param [Object] value the +TYPE+ attribute value
   # @return [Object] the stored value
   #
-  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:189
+  # pkg:gem/redis#lib/redis/commands/modules/search/schema.rb:193
   def type(value); end
 end
 
@@ -5453,7 +6373,7 @@ module Redis::Commands::Server
   # pkg:gem/redis#lib/redis/commands/server.rb:55
   def dbsize; end
 
-  # pkg:gem/redis#lib/redis/commands/server.rb:183
+  # pkg:gem/redis#lib/redis/commands/server.rb:334
   def debug(*args); end
 
   # Remove all keys from all databases.
@@ -5474,19 +6394,98 @@ module Redis::Commands::Server
   # pkg:gem/redis#lib/redis/commands/server.rb:77
   def flushdb(options = T.unsafe(nil)); end
 
+  # Return the results of the running or most recent hot-key tracking session (Redis 8.6).
+  #
+  # @example
+  #   redis.hotkeys_get
+  #     # => { "tracking-active" => 1, "sample-ratio" => 1, "selected-slots" => [[0, 16383]],
+  #     #      "all-commands-all-slots-us" => 73, "net-bytes-all-commands-all-slots" => 311,
+  #     #      "collection-start-time-unix-ms" => 1793782936885, "collection-duration-ms" => 4,
+  #     #      "total-cpu-time-user-ms" => 0, "total-cpu-time-sys-ms" => 0, "total-net-bytes" => 311,
+  #     #      "by-cpu-time-us" => [["product:1", 69], ["product:2", 4]],
+  #     #      "by-net-bytes" => [["product:1", 285], ["product:2", 26]] }
+  #
+  # @return [Hash{String => Object}] the reply fields, keyed by the server's names. Always
+  #   present: `tracking-active` (`1` or `0`), `sample-ratio`, `selected-slots` (`[first, last]`
+  #   slot ranges), `all-commands-all-slots-us`, `net-bytes-all-commands-all-slots`,
+  #   `collection-start-time-unix-ms` and `collection-duration-ms`. With the `:cpu` metric:
+  #   `total-cpu-time-user-ms`, `total-cpu-time-sys-ms` and `by-cpu-time-us`; with `:net`:
+  #   `total-net-bytes` and `by-net-bytes`. The `by-*` lists are `[key, Integer]` pairs,
+  #   hottest first, with at most `count` entries (possibly none). When `slots:` was given to
+  #   #hotkeys_start the per-slot counters `all-commands-selected-slots-us`,
+  #   `net-bytes-all-commands-selected-slots` and, with sampling,
+  #   `sampled-commands-selected-slots-us`, `net-bytes-sampled-commands-selected-slots` are added.
+  # @return [nil] when no session was started, or after #hotkeys_reset
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:243
+  def hotkeys_get; end
+
+  # Release the resources of a stopped hot-key tracking session (Redis 8.6).
+  #
+  # @return [String] `"OK"`
+  # @raise [Redis::CommandError] while a session is active; call #hotkeys_stop first
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:259
+  def hotkeys_reset; end
+
+  # Start a hot-key tracking session (Redis 8.6).
+  #
+  # Keys are ranked by the share of CPU time and/or network bytes they consume while the
+  # session runs. The session is server-wide state shared by every connection, and only one
+  # can run at a time, so the command family is only available on a single-node client:
+  # `Redis::Cluster` and `Redis::Distributed` raise `NotImplementedError`.
+  #
+  # @example Track the top 10 keys by CPU time and network bytes
+  #   redis.hotkeys_start(metrics: [:cpu, :net], count: 10)
+  #     # => "OK"
+  # @example Track CPU time for one minute, sampling one command in five
+  #   redis.hotkeys_start(metrics: :cpu, duration: 60, sample: 5)
+  #     # => "OK"
+  #
+  # @param [Symbol, String, Array<Symbol, String>] metrics one or both of `:cpu` and `:net`
+  # @param [Integer, nil] count keys to report per metric, `1` to `64` (server default `10`)
+  # @param [Integer, nil] duration stop the session after this many seconds, `1` to `1_000_000`;
+  #   without it the session runs until #hotkeys_stop
+  # @param [Integer, nil] sample track one command in `sample` (server default `1`: every command)
+  # @param [Array<Integer>, nil] slots cluster mode only: hash slots to track, all of them owned
+  #   by the receiving node; the server rejects the option outside cluster mode
+  # @return [String] `"OK"`
+  # @raise [Redis::CommandError] when a session is already in progress or a value is out of range
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:208
+  def hotkeys_start(metrics:, count: T.unsafe(nil), duration: T.unsafe(nil), sample: T.unsafe(nil), slots: T.unsafe(nil)); end
+
+  # Stop the running hot-key tracking session, keeping its results for #hotkeys_get (Redis 8.6).
+  #
+  # @return [String] `"OK"`
+  # @return [nil] when no session is active
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:251
+  def hotkeys_stop; end
+
   # Get information and statistics about the server.
   #
-  # @param [String, Symbol] cmd e.g. "commandstats"
-  # @return [Hash<String, String>]
+  # @example Default sections
+  #   redis.info
+  # @example One section
+  #   redis.info(:commandstats)
+  #     # => { "get" => { "calls" => "2", ... }, ... }
+  # @example Several sections at once (Redis 7.0)
+  #   redis.info(:server, :clients)
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:89
-  def info(cmd = T.unsafe(nil)); end
+  # @param [Array<String, Symbol>] sections zero or more sections, e.g. `server`, `clients`,
+  #   `commandstats`, `all`, `everything`. Passing more than one section requires Redis 7.0.
+  # @return [Hash<String, String>] the parsed `INFO` output. When `commandstats` is the only
+  #   section, the reply is nested per command instead: `{ "get" => { "calls" => "2", ... } }`.
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:99
+  def info(*sections); end
 
   # Get the UNIX time stamp of the last successful save to disk.
   #
   # @return [Integer]
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:110
+  # pkg:gem/redis#lib/redis/commands/server.rb:122
   def lastsave; end
 
   # Listen for all requests received by the server in real time.
@@ -5496,24 +6495,43 @@ module Redis::Commands::Server
   # @yield a block to be called for every line of output
   # @yieldparam [String] line timestamp and command that was executed
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:120
+  # pkg:gem/redis#lib/redis/commands/server.rb:132
   def monitor; end
 
   # Synchronously save the dataset to disk.
   #
   # @return [String]
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:133
+  # pkg:gem/redis#lib/redis/commands/server.rb:145
   def save; end
 
   # Synchronously save the dataset to disk and then shut down the server.
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:138
-  def shutdown; end
+  # @example Default: save if a save point is configured, then exit
+  #   redis.shutdown
+  #     # => nil
+  # @example Skip the RDB save and don't wait for lagging replicas (Redis 7.0)
+  #   redis.shutdown(save: false, now: true)
+  # @example Cancel an in-progress shutdown (Redis 7.0)
+  #   redis.shutdown(abort: true)
+  #     # => "OK"
+  #
+  # @param [Boolean, nil] save `true` forces an RDB save (`SAVE`), `false` skips it
+  #   (`NOSAVE`); `nil` leaves the decision to the server's save points
+  # @param [Boolean] now skip waiting for lagging replicas (Redis 7.0)
+  # @param [Boolean] force ignore errors that would normally prevent the shutdown, such as a
+  #   failed RDB or AOF write (Redis 7.0)
+  # @param [Boolean] abort cancel a shutdown that is waiting for replicas (Redis 7.0)
+  #
+  # @return [nil] when the server shut down (the connection is closed without a reply)
+  # @return [String] `OK` when `abort:` cancelled a pending shutdown
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:283
+  def shutdown(save: T.unsafe(nil), now: T.unsafe(nil), force: T.unsafe(nil), abort: T.unsafe(nil)); end
 
   # Make the server a slave of another instance, or promote it as master.
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:150
+  # pkg:gem/redis#lib/redis/commands/server.rb:301
   def slaveof(host, port); end
 
   # Interact with the slowlog (get, len, reset)
@@ -5522,12 +6540,12 @@ module Redis::Commands::Server
   # @param [Integer] length maximum number of entries to return
   # @return [Array<String>, Integer, String] depends on subcommand
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:159
+  # pkg:gem/redis#lib/redis/commands/server.rb:310
   def slowlog(subcommand, length = T.unsafe(nil)); end
 
   # Internal command used for replication.
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:166
+  # pkg:gem/redis#lib/redis/commands/server.rb:317
   def sync; end
 
   # Return the server time.
@@ -5538,8 +6556,42 @@ module Redis::Commands::Server
   # @return [Array<Integer>] tuple of seconds since UNIX epoch and
   #   microseconds in the current second
   #
-  # pkg:gem/redis#lib/redis/commands/server.rb:177
+  # pkg:gem/redis#lib/redis/commands/server.rb:328
   def time; end
+
+  # Block until the write commands previously sent on this connection have been fsynced to
+  # the append-only file of the local server and/or of the given number of replicas.
+  #
+  # The reply always reports how many local servers and replicas had fsynced the writes when
+  # the command returned, whether or not the requested levels were reached, so compare it
+  # against what you asked for. Inside `multi` the command does not block.
+  #
+  # On `Redis::Cluster` the command is sent to every primary and each count is the minimum
+  # across them (the server's `agg_min` policy): `local` is `1` only if every primary
+  # fsynced, and `replicas` is the fewest acks any shard received. This per-connection
+  # guarantee does not hold inside `pipelined`/`multi` on cluster: `WAITAOF` carries no
+  # `write` flag, so the driver routes it to an arbitrary node (a random primary, or a
+  # replica when `replica: true`) rather than the node(s) that carried the pipeline's
+  # writes, so the reply is shape-correct but unrelated to those writes.
+  #
+  # @example Wait for the local AOF fsync
+  #   redis.set("foo", "bar")
+  #   redis.waitaof(1, 0, 0)
+  #     # => [1, 0]
+  # @example Wait at most one second for one replica
+  #   redis.waitaof(0, 1, 1000)
+  #     # => [1, 0]
+  #
+  # @param [Integer] numlocal `1` to wait for the local AOF fsync, `0` to skip it. Requires
+  #   `appendonly yes` on the server when set.
+  # @param [Integer] numreplicas number of replicas that must acknowledge the fsync
+  # @param [Integer] timeout maximum time to wait in milliseconds, `0` blocks indefinitely
+  #
+  # @return [Array<Integer>] `[local, replicas]`: the number of local servers (`0` or `1`) and
+  #   replicas that had fsynced the writes
+  #
+  # pkg:gem/redis#lib/redis/commands/server.rb:179
+  def waitaof(numlocal, numreplicas, timeout); end
 end
 
 # pkg:gem/redis#lib/redis/commands/sets.rb:5
@@ -5561,6 +6613,35 @@ module Redis::Commands::Sets
   #
   # pkg:gem/redis#lib/redis/commands/sets.rb:29
   def sadd?(key, *members); end
+
+  # Adds one or more members to a set and optionally sets their expiration.
+  # Without an expiration option, an existing member's TTL is cleared
+  # unless `:keepttl` is given.
+  #
+  # @example
+  #   redis.saddex("set", "m1", "m2", ex: 60) # => 1
+  #   redis.saddex("set", ["m1", "m3"], mnx: true, ex: 60) # => 0
+  #
+  # @param [String] key
+  # @param [Array<String>] members
+  # @param [Hash] options
+  #   - `:mnx => true`: Only apply if none of the members already exist. Mutually
+  #      exclusive with `:mxx`.
+  #   - `:mxx => true`: Only apply if all of the members already exist. Mutually
+  #      exclusive with `:mnx`.
+  #   - `:ex => Integer`: Set the specified expire time on the members, in seconds.
+  #   - `:px => Integer`: Set the specified expire time on the members, in milliseconds.
+  #   - `:exat => Integer`: Set the specified Unix time at which the members will expire, in
+  #      seconds.
+  #   - `:pxat => Integer`: Set the specified Unix time at which the members will expire, in
+  #      milliseconds.
+  #   - `:keepttl => true`: Retain the time to live already associated with the members.
+  # @return [Integer] `1` if the members were added/updated, `0` if the `:mnx`/`:mxx`
+  #   condition was not met
+  # @raise [ArgumentError] when mutually exclusive options are combined
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:507
+  def saddex(key, *members, mnx: T.unsafe(nil), mxx: T.unsafe(nil), ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), keepttl: T.unsafe(nil)); end
 
   # Get the number of members in a set.
   #
@@ -5604,6 +6685,71 @@ module Redis::Commands::Sets
   # pkg:gem/redis#lib/redis/commands/sets.rb:133
   def sdiffstore(destination, *keys); end
 
+  # Sets the time to live in seconds for one or more set members. An
+  # expired member is removed from the set; a TTL of `0` removes it
+  # immediately.
+  #
+  # @example
+  #   redis.sadd("set", "m1")
+  #   redis.sexpire("set", 10, "m1", "m2") # => [1, -2]
+  #   redis.sexpire("set", 10, "m1", "m2", nx: true) # => [0, -2]
+  #
+  # @param [String] key
+  # @param [Integer] ttl
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the member has no expiry.
+  #   - `:xx => true`: Set expiry only when the member has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: `1` set, `0` condition not met,
+  #   `2` deleted (TTL `0`), `-2` no such member or key.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:300
+  def sexpire(key, ttl, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Sets the expiration for one or more set members as an absolute Unix
+  # timestamp in seconds. A timestamp in the past removes the member
+  # immediately.
+  #
+  # @example
+  #   redis.sadd("set", "m1")
+  #   redis.sexpireat("set", Time.now.to_i + 10, "m1", "m2") # => [1, -2]
+  #   redis.sexpireat("set", Time.now.to_i - 10, "m1") # => [2]
+  #
+  # @param [String] key
+  # @param [Integer] unix_time_seconds absolute expiration timestamp in seconds since epoch
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the member has no expiry.
+  #   - `:xx => true`: Set expiry only when the member has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: `1` set, `0` condition not met,
+  #   `2` deleted (past timestamp), `-2` no such member or key.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:358
+  def sexpireat(key, unix_time_seconds, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Returns the expiration time of one or more set members as an absolute
+  # Unix timestamp in seconds.
+  #
+  # @example
+  #   redis.sadd("set", "m1", "m2")
+  #   redis.sexpireat("set", Time.now.to_i + 100, "m1")
+  #   redis.sexpiretime("set", "m1", "m2", "m3") # => [<unix timestamp in seconds>, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: the expiration Unix timestamp in
+  #   seconds, `-1` when the member has no expiry, `-2` when the member or
+  #   key does not exist.
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:441
+  def sexpiretime(key, *members); end
+
   # Intersect multiple sets.
   #
   # @param [String, Array<String>] keys keys pointing to sets to intersect
@@ -5612,13 +6758,32 @@ module Redis::Commands::Sets
   # pkg:gem/redis#lib/redis/commands/sets.rb:162
   def sinter(*keys); end
 
+  # Get the number of members in the intersection of multiple sets.
+  #
+  # @example
+  #   redis.sadd("foo", ["s1", "s2", "s3"])
+  #   redis.sadd("bar", ["s2", "s3", "s4"])
+  #   redis.sintercard("foo", "bar")
+  #     # => 2
+  # @example Stop counting once the intersection reaches 1 member
+  #   redis.sintercard("foo", "bar", limit: 1)
+  #     # => 1
+  #
+  # @param [String, Array<String>] keys keys pointing to sets to intersect
+  # @param [Integer] limit stop counting once the intersection reaches `limit`
+  #   members (`0` means unlimited)
+  # @return [Integer] number of members in the intersection
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:182
+  def sintercard(*keys, limit: T.unsafe(nil)); end
+
   # Intersect multiple sets and store the resulting set in a key.
   #
   # @param [String] destination destination key
   # @param [String, Array<String>] keys keys pointing to sets to intersect
   # @return [Integer] number of elements in the resulting set
   #
-  # pkg:gem/redis#lib/redis/commands/sets.rb:172
+  # pkg:gem/redis#lib/redis/commands/sets.rb:194
   def sinterstore(destination, *keys); end
 
   # Determine if a given value is a member of a set.
@@ -5657,6 +6822,88 @@ module Redis::Commands::Sets
   # pkg:gem/redis#lib/redis/commands/sets.rb:86
   def smove(source, destination, member); end
 
+  # Removes the expiration from one or more set members, making them
+  # persistent.
+  #
+  # @example
+  #   redis.sadd("set", "m1", "m2")
+  #   redis.sexpire("set", 100, "m1")
+  #   redis.spersist("set", "m1", "m2", "m3") # => [1, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: `1` when the expiration was
+  #   removed, `-1` when the member has no expiry, `-2` when the member or
+  #   key does not exist.
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:477
+  def spersist(key, *members); end
+
+  # Sets the time to live in milliseconds for one or more set members. An
+  # expired member is removed from the set; a TTL of `0` removes it
+  # immediately.
+  #
+  # @example
+  #   redis.sadd("set", "m1")
+  #   redis.spexpire("set", 500, "m1", "m2") # => [1, -2]
+  #   redis.spexpire("set", 500, "m1", "m2", nx: true) # => [0, -2]
+  #
+  # @param [String] key
+  # @param [Integer] ttl
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the member has no expiry.
+  #   - `:xx => true`: Set expiry only when the member has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: `1` set, `0` condition not met,
+  #   `2` deleted (TTL `0`), `-2` no such member or key.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:329
+  def spexpire(key, ttl, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Sets the expiration for one or more set members as an absolute Unix
+  # timestamp in milliseconds. A timestamp in the past removes the member
+  # immediately.
+  #
+  # @example
+  #   redis.sadd("set", "m1")
+  #   redis.spexpireat("set", (Time.now.to_f * 1000).to_i + 500, "m1", "m2") # => [1, -2]
+  #   redis.spexpireat("set", (Time.now.to_f * 1000).to_i - 500, "m1") # => [2]
+  #
+  # @param [String] key
+  # @param [Integer] unix_time_milliseconds absolute expiration timestamp in milliseconds since epoch
+  # @param [Hash] options
+  #   - `:nx => true`: Set expiry only when the member has no expiry.
+  #   - `:xx => true`: Set expiry only when the member has an existing expiry.
+  #   - `:gt => true`: Set expiry only when the new expiry is greater than current one.
+  #   - `:lt => true`: Set expiry only when the new expiry is less than current one.
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: `1` set, `0` condition not met,
+  #   `2` deleted (past timestamp), `-2` no such member or key.
+  # @raise [ArgumentError] when more than one of `:nx`, `:xx`, `:gt`, `:lt` is given
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:387
+  def spexpireat(key, unix_time_milliseconds, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Returns the expiration time of one or more set members as an absolute
+  # Unix timestamp in milliseconds.
+  #
+  # @example
+  #   redis.sadd("set", "m1", "m2")
+  #   redis.spexpireat("set", (Time.now.to_f * 1000).to_i + 100_000, "m1")
+  #   redis.spexpiretime("set", "m1", "m2", "m3") # => [<unix timestamp in milliseconds>, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: the expiration Unix timestamp in
+  #   milliseconds, `-1` when the member has no expiry, `-2` when the member
+  #   or key does not exist.
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:459
+  def spexpiretime(key, *members); end
+
   # Remove and return one or more random member from a set.
   #
   # @param [String] key
@@ -5665,6 +6912,21 @@ module Redis::Commands::Sets
   #
   # pkg:gem/redis#lib/redis/commands/sets.rb:59
   def spop(key, count = T.unsafe(nil)); end
+
+  # Returns the time to live in milliseconds for one or more set members.
+  #
+  # @example
+  #   redis.sadd("set", "m1", "m2")
+  #   redis.spexpire("set", 500, "m1") # => [1]
+  #   redis.spttl("set", "m1", "m2", "m3") # => [500, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: the TTL in milliseconds, `-1` when
+  #   the member has no expiry, `-2` when the member or key does not exist.
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:423
+  def spttl(key, *members); end
 
   # Get one or more random members from a set.
   #
@@ -5707,7 +6969,7 @@ module Redis::Commands::Sets
   #
   # See the [Redis Server SSCAN documentation](https://redis.io/docs/latest/commands/sscan/) for further details
   #
-  # pkg:gem/redis#lib/redis/commands/sets.rb:230
+  # pkg:gem/redis#lib/redis/commands/sets.rb:252
   def sscan(key, cursor, **options); end
 
   # Scan a set
@@ -5724,15 +6986,30 @@ module Redis::Commands::Sets
   #
   # See the [Redis Server SSCAN documentation](https://redis.io/docs/latest/commands/sscan/) for further details
   #
-  # pkg:gem/redis#lib/redis/commands/sets.rb:247
+  # pkg:gem/redis#lib/redis/commands/sets.rb:269
   def sscan_each(key, **options, &block); end
+
+  # Returns the time to live in seconds for one or more set members.
+  #
+  # @example
+  #   redis.sadd("set", "m1", "m2")
+  #   redis.sexpire("set", 10, "m1") # => [1]
+  #   redis.sttl("set", "m1", "m2", "m3") # => [10, -1, -2]
+  #
+  # @param [String] key
+  # @param [Array<String>] members
+  # @return [Array<Integer>] per member: the TTL in seconds, `-1` when the
+  #   member has no expiry, `-2` when the member or key does not exist.
+  #
+  # pkg:gem/redis#lib/redis/commands/sets.rb:407
+  def sttl(key, *members); end
 
   # Add multiple sets.
   #
   # @param [String, Array<String>] keys keys pointing to sets to unify
   # @return [Array<String>] members in the union
   #
-  # pkg:gem/redis#lib/redis/commands/sets.rb:181
+  # pkg:gem/redis#lib/redis/commands/sets.rb:203
   def sunion(*keys); end
 
   # Get the number of distinct members in the union of multiple sets.
@@ -5749,7 +7026,7 @@ module Redis::Commands::Sets
   #   members (`0` means unlimited)
   # @return [Integer] number of distinct members in the union
   #
-  # pkg:gem/redis#lib/redis/commands/sets.rb:209
+  # pkg:gem/redis#lib/redis/commands/sets.rb:231
   def sunioncard(*keys, approx: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Add multiple sets and store the resulting set in a key.
@@ -5758,12 +7035,36 @@ module Redis::Commands::Sets
   # @param [String, Array<String>] keys keys pointing to sets to unify
   # @return [Integer] number of elements in the resulting set
   #
-  # pkg:gem/redis#lib/redis/commands/sets.rb:191
+  # pkg:gem/redis#lib/redis/commands/sets.rb:213
   def sunionstore(destination, *keys); end
 end
 
 # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:5
 module Redis::Commands::SortedSets
+  # Atomically move the lowest- or highest-scoring members from one sorted set to
+  # another, preserving their scores; or block until a member is available or the
+  # timeout expires.
+  #
+  # @example With timeout
+  #   redis.bzmove('src', 'dst', timeout: 1)
+  #   #=> [['a', 1.0]], or nil on timeout
+  # @example Move up to 3 of the highest-scoring members as soon as any is available
+  #   redis.bzmove('src', 'dst', modifier: 'MAX', count: 3)
+  #
+  # @param [String] source source key
+  # @param [String] destination destination key
+  # @param [Float, Integer] timeout seconds to block, 0 blocks indefinitely
+  # @param [String] modifier which members to move, `"MIN"` (default) or `"MAX"`
+  # @param [Integer] count move at most `count` members once at least one is available
+  #
+  # @return [nil, Array<Array<String, Float>>] the moved `[member, score]` pairs, or nil
+  #     when the timeout expired and nothing was moved
+  #
+  # @see #zmove
+  #
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:297
+  def bzmove(source, destination, timeout: T.unsafe(nil), modifier: T.unsafe(nil), count: T.unsafe(nil)); end
+
   # Removes and returns up to count members with scores in the sorted set stored at key.
   #
   # @example Popping a member
@@ -5802,7 +7103,7 @@ module Redis::Commands::SortedSets
   # @return [Array<String, String, Float>] a touple of key, member and score
   # @return [nil] when no element could be popped and the timeout expired
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:251
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:352
   def bzpopmax(*args); end
 
   # Removes and returns up to count members with the lowest scores in the sorted set stored at keys,
@@ -5821,7 +7122,7 @@ module Redis::Commands::SortedSets
   # @return [Array<String, String, Float>] a touple of key, member and score
   # @return [nil] when no element could be popped and the timeout expired
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:272
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:373
   def bzpopmin(*args); end
 
   # Add one or more members to a sorted set, or update the score for members
@@ -5893,7 +7194,7 @@ module Redis::Commands::SortedSets
   #   - exclusive maximum score is specified by prefixing `(`
   # @return [Integer] number of members in within the specified range
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:711
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:814
   def zcount(key, min, max); end
 
   # Return the difference between the first and all successive input sorted sets
@@ -5917,7 +7218,7 @@ module Redis::Commands::SortedSets
   #   - when `:with_scores` is not specified, an array of members
   #   - when `:with_scores` is specified, an array with `[member, score]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:820
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:945
   def zdiff(*keys, with_scores: T.unsafe(nil)); end
 
   # Compute the difference between the first and all successive input sorted sets
@@ -5933,7 +7234,7 @@ module Redis::Commands::SortedSets
   # @param [Array<String>] keys source keys
   # @return [Integer] number of elements in the resulting sorted set
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:836
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:961
   def zdiffstore(*args, **); end
 
   # Increment the score of a member in a sorted set.
@@ -5963,15 +7264,34 @@ module Redis::Commands::SortedSets
   # @param [Hash] options
   #   - `:weights => [Float, Float, ...]`: weights to associate with source
   #   sorted sets
-  #   - `:aggregate => String`: aggregate function to use (sum, min, max, ...)
+  #   - `:aggregate => String`: aggregate function to use (sum, min, max; count since Redis 8.8)
   #   - `:with_scores => true`: include scores in output
   #
   # @return [Array<String>, Array<[String, Float]>]
   #   - when `:with_scores` is not specified, an array of members
   #   - when `:with_scores` is specified, an array with `[member, score]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:734
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:837
   def zinter(*args, **); end
+
+  # Get the number of members in the intersection of multiple sorted sets.
+  #
+  # @example
+  #   redis.zadd("zsetA", [[1, "v1"], [2, "v2"], [3, "v3"]])
+  #   redis.zadd("zsetB", [[1, "v2"], [2, "v3"], [3, "v4"]])
+  #   redis.zintercard("zsetA", "zsetB")
+  #     # => 2
+  # @example Stop counting once the intersection reaches 1 member
+  #   redis.zintercard("zsetA", "zsetB", limit: 1)
+  #     # => 1
+  #
+  # @param [String, Array<String>] keys one or more keys to intersect
+  # @param [Integer] limit stop counting once the intersection reaches `limit`
+  #   members (`0` means unlimited)
+  # @return [Integer] number of members in the intersection
+  #
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:857
+  def zintercard(*keys, limit: T.unsafe(nil)); end
 
   # Intersect multiple sorted sets and store the resulting sorted set in a new
   # key.
@@ -5985,10 +7305,10 @@ module Redis::Commands::SortedSets
   # @param [Hash] options
   #   - `:weights => [Array<Float>]`: weights to associate with source
   #   sorted sets
-  #   - `:aggregate => String`: aggregate function to use (sum, min, max)
+  #   - `:aggregate => String`: aggregate function to use (sum, min, max; count since Redis 8.8)
   # @return [Integer] number of elements in the resulting sorted set
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:753
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:878
   def zinterstore(*args, **); end
 
   # Count the members, with the same score in a sorted set, within the given lexicographical range.
@@ -6010,8 +7330,57 @@ module Redis::Commands::SortedSets
   #
   # @return [Integer] number of members within the specified lexicographical range
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:542
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:645
   def zlexcount(key, min, max); end
+
+  # Atomically move members from one sorted set to another, preserving their scores.
+  #
+  # @example Move the lowest-scoring member
+  #   redis.zmove('src', 'dst')
+  #   #=> [['a', 1.0]]
+  # @example Move the two highest-scoring members
+  #   redis.zmove('src', 'dst', modifier: 'MAX', count: 2)
+  #   #=> [['d', 4.0], ['c', 3.0]]
+  # @example Move every member with a score in (1, 3]
+  #   redis.zmove('src', 'dst', byscore: ['(1', 3])
+  #   #=> [['b', 2.0], ['c', 3.0]]
+  #
+  # @param [String] source source key
+  # @param [String] destination destination key
+  # @param [String] modifier which members to move, `"MIN"` (default) or `"MAX"`;
+  #     not allowed together with `byscore`
+  # @param [Array<String, Numeric>] byscore `[min, max]` score range to move, lowest score first;
+  #     bounds are inclusive unless prefixed with `(`, and `-inf`/`+inf` are accepted
+  # @param [Integer] count move at most `count` members; without it `MIN`/`MAX` move one
+  #     member and `byscore` moves the whole range
+  #
+  # @return [nil, Array<Array<String, Float>>] the moved `[member, score]` pairs, or nil
+  #     when nothing was moved (missing source, empty range, same source and destination)
+  #
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:259
+  def zmove(source, destination, modifier: T.unsafe(nil), byscore: T.unsafe(nil), count: T.unsafe(nil)); end
+
+  # Atomically move the given members from one sorted set to another, preserving
+  # their scores.
+  #
+  # @example Move two members
+  #   redis.zmovemember('src', 'dst', %w[a b])
+  #   #=> [['a', 1.0], ['b', 2.0]]
+  # @example Move a member only when the destination does not have it yet
+  #   redis.zmovemember('src', 'dst', 'a', nx: true)
+  #
+  # @param [String] source source key
+  # @param [String] destination destination key
+  # @param [String, Array<String>] members one or more members, processed in the given order;
+  #     members missing from the source are skipped, duplicates are moved once
+  # @param [Boolean] nx only move members the destination does not have
+  # @param [Boolean] xx only move members the destination already has (their score is overwritten)
+  #
+  # @return [nil, Array<Array<String, Float>>] the moved `[member, score]` pairs in the given
+  #     order, or nil when nothing was moved
+  #
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:324
+  def zmovemember(source, destination, members, nx: T.unsafe(nil), xx: T.unsafe(nil)); end
 
   # Removes and returns up to count members with scores in the sorted set stored at key.
   #
@@ -6043,7 +7412,7 @@ module Redis::Commands::SortedSets
   # @param [String, Array<String>] members
   # @return [Array<Float>] scores of the members
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:300
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:401
   def zmscore(key, *members); end
 
   # Removes and returns up to count members with the highest scores in the sorted set stored at key.
@@ -6105,7 +7474,7 @@ module Redis::Commands::SortedSets
   #   - when `count` is specified and `:with_scores` is not specified, an array of members
   #   - when `:with_scores` is specified, an array with `[member, score]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:328
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:429
   def zrandmember(key, count = T.unsafe(nil), withscores: T.unsafe(nil), with_scores: T.unsafe(nil)); end
 
   # Return a range of members in a sorted set, by index, score or lexicographical ordering.
@@ -6132,7 +7501,7 @@ module Redis::Commands::SortedSets
   #   - when `:with_scores` is not specified, an array of members
   #   - when `:with_scores` is specified, an array with `[member, score]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:367
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:468
   def zrange(key, start, stop, byscore: T.unsafe(nil), by_score: T.unsafe(nil), bylex: T.unsafe(nil), by_lex: T.unsafe(nil), rev: T.unsafe(nil), limit: T.unsafe(nil), withscores: T.unsafe(nil), with_scores: T.unsafe(nil)); end
 
   # Return a range of members with the same score in a sorted set, by lexicographical ordering
@@ -6157,7 +7526,7 @@ module Redis::Commands::SortedSets
   #
   # @return [Array<String>, Array<[String, Float]>]
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:567
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:670
   def zrangebylex(key, min, max, limit: T.unsafe(nil)); end
 
   # Return a range of members in a sorted set, by score.
@@ -6188,7 +7557,7 @@ module Redis::Commands::SortedSets
   #   - when `:with_scores` is not specified, an array of members
   #   - when `:with_scores` is specified, an array with `[member, score]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:627
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:730
   def zrangebyscore(key, min, max, withscores: T.unsafe(nil), with_scores: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Select a range of members in a sorted set, by index, score or lexicographical ordering
@@ -6204,7 +7573,7 @@ module Redis::Commands::SortedSets
   # @return [Integer] the number of elements in the resulting sorted set
   # @see #zrange
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:408
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:509
   def zrangestore(dest_key, src_key, start, stop, byscore: T.unsafe(nil), by_score: T.unsafe(nil), bylex: T.unsafe(nil), by_lex: T.unsafe(nil), rev: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Determine the index of a member in a sorted set.
@@ -6219,11 +7588,12 @@ module Redis::Commands::SortedSets
   # @param [String] key
   # @param [String] member
   #
-  # @return [Integer, [Integer, Float]]
+  # @return [Integer, [Integer, Float], nil]
   #   - when `:with_score` is not specified, an Integer
   #   - when `:with_score` is specified, a `[rank, score]` pair
+  #   - `nil` when the key or the member does not exist
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:469
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:571
   def zrank(key, member, withscore: T.unsafe(nil), with_score: T.unsafe(nil)); end
 
   # Remove one or more members from a sorted set.
@@ -6261,7 +7631,7 @@ module Redis::Commands::SortedSets
   # @param [Integer] stop stop index
   # @return [Integer] number of members that were removed
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:520
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:623
   def zremrangebyrank(key, start, stop); end
 
   # Remove all members in a sorted set within the given scores.
@@ -6282,7 +7652,7 @@ module Redis::Commands::SortedSets
   #   - exclusive maximum score is specified by prefixing `(`
   # @return [Integer] number of members that were removed
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:690
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:793
   def zremrangebyscore(key, min, max); end
 
   # Return a range of members in a sorted set, by index, with scores ordered
@@ -6297,7 +7667,7 @@ module Redis::Commands::SortedSets
   #
   # @see #zrange
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:443
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:544
   def zrevrange(key, start, stop, withscores: T.unsafe(nil), with_scores: T.unsafe(nil)); end
 
   # Return a range of members with the same score in a sorted set, by reversed lexicographical ordering.
@@ -6312,7 +7682,7 @@ module Redis::Commands::SortedSets
   #
   # @see #zrangebylex
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:589
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:692
   def zrevrangebylex(key, max, min, limit: T.unsafe(nil)); end
 
   # Return a range of members in a sorted set, by score, with scores ordered
@@ -6330,7 +7700,7 @@ module Redis::Commands::SortedSets
   #
   # @see #zrangebyscore
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:657
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:760
   def zrevrangebyscore(key, max, min, withscores: T.unsafe(nil), with_scores: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Determine the index of a member in a sorted set, with scores ordered from
@@ -6346,11 +7716,12 @@ module Redis::Commands::SortedSets
   # @param [String] key
   # @param [String] member
   #
-  # @return [Integer, [Integer, Float]]
+  # @return [Integer, [Integer, Float], nil]
   #   - when `:with_score` is not specified, an Integer
   #   - when `:with_score` is specified, a `[rank, score]` pair
+  #   - `nil` when the key or the member does not exist
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:496
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:599
   def zrevrank(key, member, withscore: T.unsafe(nil), with_score: T.unsafe(nil)); end
 
   # Scan a sorted set
@@ -6368,7 +7739,7 @@ module Redis::Commands::SortedSets
   #
   # See the [Redis Server ZSCAN documentation](https://redis.io/docs/latest/commands/zscan/) for further details
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:855
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:980
   def zscan(key, cursor, **options); end
 
   # Scan a sorted set
@@ -6385,7 +7756,7 @@ module Redis::Commands::SortedSets
   #
   # See the [Redis Server ZSCAN documentation](https://redis.io/docs/latest/commands/zscan/) for further details
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:874
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:999
   def zscan_each(key, **options, &block); end
 
   # Get the score associated with the given member in a sorted set.
@@ -6398,7 +7769,7 @@ module Redis::Commands::SortedSets
   # @param [String] member
   # @return [Float] score of the member
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:287
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:388
   def zscore(key, member); end
 
   # Return the union of multiple sorted sets
@@ -6414,14 +7785,14 @@ module Redis::Commands::SortedSets
   # @param [Hash] options
   #   - `:weights => [Array<Float>]`: weights to associate with source
   #   sorted sets
-  #   - `:aggregate => String`: aggregate function to use (sum, min, max)
+  #   - `:aggregate => String`: aggregate function to use (sum, min, max; count since Redis 8.8)
   #   - `:with_scores => true`: include scores in output
   #
   # @return [Array<String>, Array<[String, Float]>]
   #   - when `:with_scores` is not specified, an array of members
   #   - when `:with_scores` is specified, an array with `[member, score]` pairs
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:777
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:902
   def zunion(*args, **); end
 
   # Add multiple sorted sets and store the resulting sorted set in a new key.
@@ -6435,18 +7806,18 @@ module Redis::Commands::SortedSets
   # @param [Hash] options
   #   - `:weights => [Float, Float, ...]`: weights to associate with source
   #   sorted sets
-  #   - `:aggregate => String`: aggregate function to use (sum, min, max, ...)
+  #   - `:aggregate => String`: aggregate function to use (sum, min, max; count since Redis 8.8)
   # @return [Integer] number of elements in the resulting sorted set
   #
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:795
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:920
   def zunionstore(*args, **); end
 
   private
 
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:887
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:1012
   def _zsets_operation(cmd, *keys, weights: T.unsafe(nil), aggregate: T.unsafe(nil), with_scores: T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:906
+  # pkg:gem/redis#lib/redis/commands/sorted_sets.rb:1031
   def _zsets_operation_store(cmd, destination, keys, weights: T.unsafe(nil), aggregate: T.unsafe(nil)); end
 end
 
@@ -6467,8 +7838,40 @@ module Redis::Commands::Streams
   #
   # @return [Integer] the number of entries successfully acknowledged
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:293
+  # pkg:gem/redis#lib/redis/commands/streams.rb:419
   def xack(key, group, *ids); end
+
+  # Acknowledges and conditionally deletes one or more entries for a stream consumer
+  # group, in a single atomic operation. XACKDEL combines XACK and XDELEX.
+  #
+  # @example With splatted entry ids, keeping consumer group references (the default)
+  #   redis.xackdel('mystream', 'mygroup', '0-1', '0-2')
+  # @example With arrayed entry ids
+  #   redis.xackdel('mystream', 'mygroup', ['0-1', '0-2'])
+  # @example Also drop dangling consumer group references
+  #   redis.xackdel('mystream', 'mygroup', '0-1', delref: true)
+  # @example Only delete entries acknowledged by every consumer group
+  #   redis.xackdel('mystream', 'mygroup', '0-1', acked: true)
+  #
+  # @param key   [String]        the stream key
+  # @param group [String]        the consumer group name
+  # @param ids   [Array<String>] one or multiple entry ids
+  # @param keepref [Boolean] acknowledge and delete the entries but keep existing consumer
+  #   group PEL references (the server's default). Mutually exclusive with `:delref` and
+  #   `:acked`.
+  # @param delref [Boolean] acknowledge and delete the entries and remove all consumer
+  #   group PEL references to them, including dangling ones. Mutually exclusive with
+  #   `:keepref` and `:acked`.
+  # @param acked [Boolean] acknowledge the entries but only delete those already
+  #   acknowledged by every consumer group. Mutually exclusive with `:keepref` and
+  #   `:delref`.
+  #
+  # @return [Array<Integer>] one entry per requested id, in order: `-1` if the key or that
+  #   id does not exist, `1` if the entry was acknowledged and deleted, `2` if it was
+  #   acknowledged but not deleted because references still exist (`:acked`)
+  #
+  # pkg:gem/redis#lib/redis/commands/streams.rb:452
+  def xackdel(key, group, *ids, keepref: T.unsafe(nil), delref: T.unsafe(nil), acked: T.unsafe(nil)); end
 
   # Add new entry to the stream.
   #
@@ -6476,6 +7879,9 @@ module Redis::Commands::Streams
   #   redis.xadd('mystream', f1: 'v1', f2: 'v2')
   # @example With options
   #   redis.xadd('mystream', { f1: 'v1', f2: 'v2' }, id: '0-0', maxlen: 1000, approximate: true, nomkstream: true)
+  # @example Idempotent production (Redis 8.6)
+  #   redis.xadd('mystream', { f1: 'v1' }, idmp: ['producer-1', 'msg-42'])
+  #   redis.xadd('mystream', { f1: 'v1' }, idmpauto: 'producer-1')
   #
   # @param key   [String] the stream key
   # @param entry [Hash]   one or multiple field-value pairs
@@ -6487,20 +7893,29 @@ module Redis::Commands::Streams
   # @option opts [Boolean] :approximate whether to add `~` modifier of maxlen/minid or not
   # @option opts [Integer] :limit       maximum count of entries to be evicted, requires approximate trimming
   # @option opts [Boolean] :nomkstream  whether to add NOMKSTREAM, default is not to add
+  # @option opts [Symbol, String] :policy (Redis 8.2) how trimming (`:maxlen`/`:minid`)
+  #   handles consumer group PEL references to the evicted entries: `:keepref` (the
+  #   server's default) keeps them, `:delref` also removes them, `:acked` only evicts
+  #   entries already acknowledged by every consumer group. No effect without trimming.
+  # @option opts [Array(String, String)] :idmp (Redis 8.6) `[producer_id, idempotent_id]` for
+  #   idempotent production: resending the same pair returns the original entry's id instead
+  #   of appending a duplicate. Retention is configured per stream with {#xcfgset}.
+  # @option opts [String] :idmpauto (Redis 8.6) producer id; the server derives the idempotent
+  #   id from the entry's field-value pairs. Mutually exclusive with `:idmp`.
   #
   # @return [String] the entry id
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:51
-  def xadd(key, entry, approximate: T.unsafe(nil), maxlen: T.unsafe(nil), minid: T.unsafe(nil), limit: T.unsafe(nil), nomkstream: T.unsafe(nil), id: T.unsafe(nil)); end
+  # pkg:gem/redis#lib/redis/commands/streams.rb:63
+  def xadd(key, entry, approximate: T.unsafe(nil), maxlen: T.unsafe(nil), minid: T.unsafe(nil), limit: T.unsafe(nil), nomkstream: T.unsafe(nil), id: T.unsafe(nil), policy: T.unsafe(nil), idmp: T.unsafe(nil), idmpauto: T.unsafe(nil)); end
 
   # Transfers ownership of pending stream entries that match the specified criteria.
   #
   # @example Claim next pending message stuck > 5 minutes  and mark as retry
   #   redis.xautoclaim('mystream', 'mygroup', 'consumer1', 3600000, '0-0')
   # @example Claim 50 next pending messages stuck > 5 minutes  and mark as retry
-  #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, '0-0', count: 50)
+  #   redis.xautoclaim('mystream', 'mygroup', 'consumer1', 3600000, '0-0', count: 50)
   # @example Claim next pending message stuck > 5 minutes and don't mark as retry
-  #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, '0-0', justid: true)
+  #   redis.xautoclaim('mystream', 'mygroup', 'consumer1', 3600000, '0-0', justid: true)
   # @example Claim next pending message after this id stuck > 5 minutes  and mark as retry
   #   redis.xautoclaim('mystream', 'mygroup', 'consumer1', 3600000, '1641321233-0')
   #
@@ -6509,50 +7924,99 @@ module Redis::Commands::Streams
   # @param consumer      [String]        the consumer name
   # @param min_idle_time [Integer]       the number of milliseconds
   # @param start         [String]        entry id to start scanning from or 0-0 for everything
-  # @param count         [Integer]       number of messages to claim (default 1)
+  # @param count         [Integer]       number of messages to claim (default 100)
   # @param justid        [Boolean]       whether to fetch just an array of entry ids or not.
   #                                      Does not increment retry count when true
   #
-  # @return [Hash{String => Hash}] the entries successfully claimed
-  # @return [Array<String>]        the entry ids successfully claimed if justid option is `true`
+  # @return [Hash] with the keys
+  #   * `'next'`    [String] the entry id to pass as `start` on the next call, `0-0` when done
+  #   * `'entries'` [Array<[String, Hash]>] the claimed entries as `[id, fields]` pairs, or just
+  #     the ids when `justid` is `true`
+  #   * `'deleted'` [Array<String>] ids that were deleted from the stream and dropped from the
+  #     PEL (Redis 7.0); always `[]` on Redis 6.2
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:363
+  # pkg:gem/redis#lib/redis/commands/streams.rb:605
   def xautoclaim(key, group, consumer, min_idle_time, start, count: T.unsafe(nil), justid: T.unsafe(nil)); end
 
-  # Changes the ownership of a pending entry
+  # Configures idempotent-producer (IDMP) tracking for an existing stream (Redis 8.6).
+  # Changing either value clears the stream's tracked producer/idempotent-id pairs.
+  #
+  # @example
+  #   redis.xcfgset('mystream', duration: 300, maxsize: 1000)
+  #
+  # @param key      [String]  the stream key, must exist
+  # @param duration [Integer] seconds an idempotent id is retained (1..86400, server default 100)
+  # @param maxsize  [Integer] most recent idempotent ids kept per producer (1..10000, server default 100)
+  #
+  # @return [String] `OK`
+  #
+  # pkg:gem/redis#lib/redis/commands/streams.rb:344
+  def xcfgset(key, duration: T.unsafe(nil), maxsize: T.unsafe(nil)); end
+
+  # Changes the ownership of pending stream entries, as if they had just been delivered to `consumer`.
+  #
+  # A claim rewrites the entries' Pending Entries List (PEL) attributes instead of filtering on them:
+  # the idle time is reset to 0 and the delivery counter is incremented. Only `min_idle_time` filters.
+  # That reset is what makes a positive `min_idle_time` behave like a lock: a claimed entry is idle
+  # for 0ms, so a rival claiming with the same positive threshold gets nothing back. It is not a lock
+  # when `min_idle_time` is 0, because then the check is skipped and every caller succeeds.
+  #
+  # Entries that are not pending in the group are skipped silently, and so are entries that were
+  # deleted from the stream (those are also dropped from the PEL on Redis 7.0+). The reply can
+  # therefore be shorter than `ids`, or empty.
   #
   # @example With splatted entry ids
   #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, '0-1', '0-2')
   # @example With arrayed entry ids
   #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2])
-  # @example With idle option
-  #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2], idle: 1000)
-  # @example With time option
+  # @example Claim every pending entry, however recently it was delivered
+  #   redis.xclaim('mystream', 'mygroup', 'consumer1', 0, %w[0-1 0-2])
+  # @example Keep an hour of idle time on the claimed entries instead of resetting it
+  #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2], idle: 3600000)
+  # @example Record an absolute Unix time as the last delivery
   #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2], time: 1542866959000)
-  # @example With retrycount option
+  # @example Pin the delivery counter instead of incrementing it
   #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2], retrycount: 10)
-  # @example With force option
+  # @example Claim entries that no consumer has read yet
   #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2], force: true)
-  # @example With justid option
+  # @example Get the claimed ids back without incrementing the delivery counter
   #   redis.xclaim('mystream', 'mygroup', 'consumer1', 3600000, %w[0-1 0-2], justid: true)
   #
   # @param key           [String]        the stream key
   # @param group         [String]        the consumer group name
-  # @param consumer      [String]        the consumer name
-  # @param min_idle_time [Integer]       the number of milliseconds
+  # @param consumer      [String]        the consumer that takes ownership
+  # @param min_idle_time [Integer]       the only filter: claim an entry only if it has been idle for
+  #   at least this many milliseconds. `0` disables the check and claims every entry in `ids` that is
+  #   still pending; a negative value is treated as `0`
   # @param ids           [Array<String>] one or multiple entry ids
-  # @param opts          [Hash]          several options for `XCLAIM` command
+  # @param opts          [Hash]          several options for the `XCLAIM` command. Apart from `:justid`
+  #   they overwrite the claimed entries' PEL attributes rather than select which entries are claimed,
+  #   and exist mainly so the AOF file and replicas can replay a claim exactly; application code
+  #   usually needs nothing beyond `min_idle_time` and `:justid`
   #
-  # @option opts [Integer] :idle       the number of milliseconds as last time it was delivered of the entry
-  # @option opts [Integer] :time       the number of milliseconds as a specific Unix Epoch time
-  # @option opts [Integer] :retrycount the number of retry counter
-  # @option opts [Boolean] :force      whether to create the pending entry to the pending entries list or not
-  # @option opts [Boolean] :justid     whether to fetch just an array of entry ids or not
+  # @option opts [Integer] :idle       the idle time in milliseconds to record on the claimed entries,
+  #   that is the write side of `min_idle_time` rather than a second filter: `min_idle_time` decides
+  #   which entries are claimed, `:idle` decides what their idle time is afterwards. Omitting it
+  #   records 0, as does an out-of-range value (one that would place the last delivery before the
+  #   Unix epoch or in the future)
+  # @option opts [Integer] :time       same as `:idle`, including the out-of-range handling, but as an
+  #   absolute Unix time in milliseconds. Given both, `:time` wins because the client always sends
+  #   `IDLE` before `TIME`
+  # @option opts [Integer] :retrycount the delivery counter to record on the claimed entries, instead of
+  #   incrementing it. `0` resets the counter
+  # @option opts [Boolean] :force      also claim ids that are not in the group PEL yet, creating their
+  #   pending entries from scratch. The id must still exist in the stream, and `min_idle_time` is
+  #   ignored for entries created this way
+  # @option opts [Boolean] :justid     return only the claimed ids and skip the delivery counter's
+  #   automatic increment. An explicit `:retrycount` still overwrites the counter, and the entries are
+  #   still claimed - their idle time is still reset unless `:idle` or `:time` says otherwise
   #
-  # @return [Hash{String => Hash}] the entries successfully claimed
+  # @return [Hash{String => Hash}] the entries successfully claimed, keyed by entry id
   # @return [Array<String>]        the entry ids successfully claimed if justid option is `true`
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:330
+  # See the [Redis Server XCLAIM documentation](https://redis.io/docs/latest/commands/xclaim/) for details.
+  #
+  # pkg:gem/redis#lib/redis/commands/streams.rb:568
   def xclaim(key, group, consumer, min_idle_time, *ids, **opts); end
 
   # Delete entries by entry ids.
@@ -6567,8 +8031,36 @@ module Redis::Commands::Streams
   #
   # @return [Integer] the number of entries actually deleted
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:115
+  # pkg:gem/redis#lib/redis/commands/streams.rb:144
   def xdel(key, *ids); end
+
+  # Delete entries by entry ids, with control over consumer group PEL references. XDELEX
+  # is an extension of XDEL.
+  #
+  # @example With splatted entry ids, keeping consumer group references (the default)
+  #   redis.xdelex('mystream', '0-1', '0-2')
+  # @example With arrayed entry ids
+  #   redis.xdelex('mystream', ['0-1', '0-2'])
+  # @example Also drop dangling consumer group references
+  #   redis.xdelex('mystream', '0-1', delref: true)
+  # @example Only delete entries acknowledged by every consumer group
+  #   redis.xdelex('mystream', '0-1', acked: true)
+  #
+  # @param key [String]        the stream key
+  # @param ids [Array<String>] one or multiple entry ids
+  # @param keepref [Boolean] delete the entries but keep existing consumer group PEL
+  #   references (the server's default). Mutually exclusive with `:delref` and `:acked`.
+  # @param delref [Boolean] delete the entries and remove all consumer group PEL references
+  #   to them, including dangling ones. Mutually exclusive with `:keepref` and `:acked`.
+  # @param acked [Boolean] only delete entries already acknowledged by every consumer group.
+  #   Mutually exclusive with `:keepref` and `:delref`.
+  #
+  # @return [Array<Integer>] one entry per requested id, in order: `-1` if the key or that
+  #   id does not exist, `1` if the entry was deleted, `2` if it was not deleted because
+  #   references still exist (`:acked`) or the stream has no consumer groups
+  #
+  # pkg:gem/redis#lib/redis/commands/streams.rb:173
+  def xdelex(key, *ids, keepref: T.unsafe(nil), delref: T.unsafe(nil), acked: T.unsafe(nil)); end
 
   # Manages the consumer group of the stream.
   #
@@ -6580,20 +8072,24 @@ module Redis::Commands::Streams
   #   redis.xgroup(:destroy, 'mystream', 'mygroup')
   # @example With `delconsumer` subcommand
   #   redis.xgroup(:delconsumer, 'mystream', 'mygroup', 'consumer1')
+  # @example With `create` subcommand and the group's entries-read counter (Redis 7.0)
+  #   redis.xgroup(:create, 'mystream', 'mygroup', '$', mkstream: true, entriesread: 10)
   #
-  # @param subcommand     [String] `create` `setid` `destroy` `delconsumer`
+  # @param subcommand     [String] `create` `setid` `destroy` `delconsumer` `createconsumer`
   # @param key            [String] the stream key
   # @param group          [String] the consumer group name
   # @param id_or_consumer [String]
   #   * the entry id or `$`, required if subcommand is `create` or `setid`
-  #   * the consumer name, required if subcommand is `delconsumer`
-  # @param mkstream [Boolean] whether to create an empty stream automatically or not
+  #   * the consumer name, required if subcommand is `delconsumer` or `createconsumer`
+  # @param mkstream    [Boolean] (`create`) create an empty stream automatically if it does not exist
+  # @param entriesread [Integer] (`create`, `setid`) the number of entries the group has read, used by
+  #   the server to compute the group's lag (Redis 7.0)
   #
   # @return [String] `OK` if subcommand is `create` or `setid`
-  # @return [Integer] effected count if subcommand is `destroy` or `delconsumer`
+  # @return [Integer] effected count if subcommand is `destroy`, `delconsumer` or `createconsumer`
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:233
-  def xgroup(subcommand, key, group, id_or_consumer = T.unsafe(nil), mkstream: T.unsafe(nil)); end
+  # pkg:gem/redis#lib/redis/commands/streams.rb:305
+  def xgroup(subcommand, key, group, id_or_consumer = T.unsafe(nil), mkstream: T.unsafe(nil), entriesread: T.unsafe(nil)); end
 
   # Returns the stream information each subcommand.
   #
@@ -6624,8 +8120,40 @@ module Redis::Commands::Streams
   #
   # @return [Integer] the number of entries
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:174
+  # pkg:gem/redis#lib/redis/commands/streams.rb:242
   def xlen(key); end
+
+  # Releases pending entries back to the consumer group's Pending Entries
+  # List without acknowledging them. Released entries become unowned, are
+  # placed at the head of the PEL and are immediately available for
+  # re-delivery via `xreadgroup` CLAIM, `xclaim` or `xautoclaim`,
+  # bypassing the usual idle-timeout delay.
+  #
+  # @example Let another consumer retry two entries
+  #   redis.xnack('mystream', 'mygroup', 'FAIL', '0-1', '0-2')
+  # @example Graceful shutdown with arrayed entry ids
+  #   redis.xnack('mystream', 'mygroup', :silent, %w[0-1 0-2])
+  # @example Mark a poison message as permanently failed
+  #   redis.xnack('mystream', 'mygroup', 'FATAL', '0-1')
+  #
+  # @param key   [String]         the stream key
+  # @param group [String]         the consumer group name
+  # @param mode  [String, Symbol] how the entry's delivery counter is
+  #   adjusted: `SILENT` decrements it by one (the delivery "didn't
+  #   count"), `FAIL` keeps it unchanged, `FATAL` sets it to the maximum,
+  #   marking the entry permanently failed
+  # @param ids   [Array<String>]  one or multiple entry ids
+  # @param retrycount [Integer]   set the delivery counter to an explicit
+  #   value, overriding the mode adjustment (internal, rarely needed)
+  # @param force [Boolean]        create unowned PEL entries for ids that
+  #   are not currently pending; each must exist in the stream (internal,
+  #   rarely needed)
+  #
+  # @return [Integer] the number of entries released back to the group
+  #   PEL; ids that are not pending are ignored and not counted
+  #
+  # pkg:gem/redis#lib/redis/commands/streams.rb:495
+  def xnack(key, group, mode, *ids, retrycount: T.unsafe(nil), force: T.unsafe(nil)); end
 
   # Fetches not acknowledging pending entries
   #
@@ -6650,7 +8178,7 @@ module Redis::Commands::Streams
   # @return [Hash]        the summary of pending entries
   # @return [Array<Hash>] the pending entries details if options were specified
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:395
+  # pkg:gem/redis#lib/redis/commands/streams.rb:637
   def xpending(key, group, *args, idle: T.unsafe(nil)); end
 
   # Fetches entries of the stream in ascending order.
@@ -6671,7 +8199,7 @@ module Redis::Commands::Streams
   #
   # @return [Array<Array<String, Hash>>] the ids and entries pairs
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:137
+  # pkg:gem/redis#lib/redis/commands/streams.rb:205
   def xrange(key, start = T.unsafe(nil), range_end = T.unsafe(nil), count: T.unsafe(nil)); end
 
   # Fetches entries from one or multiple streams. Optionally blocking.
@@ -6700,7 +8228,7 @@ module Redis::Commands::Streams
   #
   # @return [Hash{String => Hash{String => Hash}}] the entries
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:203
+  # pkg:gem/redis#lib/redis/commands/streams.rb:271
   def xread(keys, ids, count: T.unsafe(nil), max_count: T.unsafe(nil), max_size: T.unsafe(nil), block: T.unsafe(nil)); end
 
   # Fetches a subset of the entries from one or multiple streams related with the consumer group.
@@ -6716,6 +8244,9 @@ module Redis::Commands::Streams
   #   redis.xreadgroup('mygroup', 'consumer1', 'mystream', '>', block: 1000)
   # @example With noack option
   #   redis.xreadgroup('mygroup', 'consumer1', 'mystream', '>', noack: true)
+  # @example Also claim entries pending for over a minute on other consumers (Redis 8.4+)
+  #   redis.xreadgroup('mygroup', 'consumer1', 'mystream', '>', claim: 60_000)
+  #   # => { 'mystream' => [['0-1', { 'f' => 'v' }, 75_000, 2], ['0-2', { 'f' => 'v' }, 0, 0]] }
   #
   # @param group    [String]        the consumer group name
   # @param consumer [String]        the consumer name
@@ -6731,12 +8262,18 @@ module Redis::Commands::Streams
   #   streams combined, measured on the serialized server reply including protocol overhead;
   #   a single oversized first entry can still be returned (Redis 8.10+). Defaults to unlimited.
   # @option opts [Integer] :block the number of milliseconds as blocking timeout
+  # @option opts [Integer] :claim before reading new entries, also claim entries pending for at
+  #   least this many milliseconds on any consumer of the group (Redis 8.4+). Only applies to
+  #   `>` ids. Claimed entries come first, and every entry carries two extra elements, the
+  #   idle time in milliseconds and the prior delivery count (both `0` for new entries), so
+  #   each entry is `[id, fields, idle, deliveries]` instead of `[id, fields]`. `NOACK` does
+  #   not apply to claimed entries.
   # @option opts [Boolean] :noack whether message loss is acceptable or not
   #
-  # @return [Hash{String => Hash{String => Hash}}] the entries
+  # @return [Hash{String => Array<Array>}] the entries per stream, each `[id, fields]`
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:269
-  def xreadgroup(group, consumer, keys, ids, count: T.unsafe(nil), max_count: T.unsafe(nil), max_size: T.unsafe(nil), block: T.unsafe(nil), noack: T.unsafe(nil)); end
+  # pkg:gem/redis#lib/redis/commands/streams.rb:393
+  def xreadgroup(group, consumer, keys, ids, count: T.unsafe(nil), max_count: T.unsafe(nil), max_size: T.unsafe(nil), block: T.unsafe(nil), claim: T.unsafe(nil), noack: T.unsafe(nil)); end
 
   # Fetches entries of the stream in descending order.
   #
@@ -6756,8 +8293,26 @@ module Redis::Commands::Streams
   #
   # @return [Array<Array<String, Hash>>] the ids and entries pairs
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:160
+  # pkg:gem/redis#lib/redis/commands/streams.rb:228
   def xrevrange(key, range_end = T.unsafe(nil), start = T.unsafe(nil), count: T.unsafe(nil)); end
+
+  # Set the last entry id of the stream, and optionally its entries-added counter and
+  # maximal deleted entry id.
+  #
+  # @example Set the last id
+  #   redis.xsetid('mystream', '1526919030474-55')
+  # @example Also set the counters used for lag tracking (Redis 7.0)
+  #   redis.xsetid('mystream', '1526919030474-55', entriesadded: 100, maxdeletedid: '1526919030474-10')
+  #
+  # @param key          [String]  the stream key
+  # @param id           [String]  the new last entry id, must not be smaller than the current one
+  # @param entriesadded [Integer] the number of entries added to the stream over its lifetime (Redis 7.0)
+  # @param maxdeletedid [String]  the maximal entry id that was deleted from the stream (Redis 7.0)
+  #
+  # @return [String] `OK`
+  #
+  # pkg:gem/redis#lib/redis/commands/streams.rb:326
+  def xsetid(key, id, entriesadded: T.unsafe(nil), maxdeletedid: T.unsafe(nil)); end
 
   # Trims older entries of the stream if needed.
   #
@@ -6780,16 +8335,23 @@ module Redis::Commands::Streams
   #   @param strategy    [String]  the limit strategy, must be MINID
   #   @param approximate [Boolean] whether to add `~` modifier of minid or not
   #   @param limit       [Integer] maximum count of entries to be evicted
+  #   @param policy      [Symbol, String] (Redis 8.2) how trimming handles consumer group
+  #     PEL references to the evicted entries: `:keepref` (the server's default) keeps
+  #     them, `:delref` also removes them, `:acked` only evicts entries already
+  #     acknowledged by every consumer group
   #
   # @return [Integer] the number of entries actually deleted
   #
-  # pkg:gem/redis#lib/redis/commands/streams.rb:94
-  def xtrim(key, len_or_id, strategy: T.unsafe(nil), approximate: T.unsafe(nil), limit: T.unsafe(nil)); end
+  # pkg:gem/redis#lib/redis/commands/streams.rb:122
+  def xtrim(key, len_or_id, strategy: T.unsafe(nil), approximate: T.unsafe(nil), limit: T.unsafe(nil), policy: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/redis#lib/redis/commands/streams.rb:412
+  # pkg:gem/redis#lib/redis/commands/streams.rb:663
   def _xread(args, keys, ids, blocking_timeout_msec); end
+
+  # pkg:gem/redis#lib/redis/commands/streams.rb:654
+  def xstream_ref_policy_token(policy); end
 end
 
 # pkg:gem/redis#lib/redis/commands/strings.rb:5
@@ -6800,7 +8362,7 @@ module Redis::Commands::Strings
   # @param [String] value value to append
   # @return [Integer] length of the string after appending
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:255
+  # pkg:gem/redis#lib/redis/commands/strings.rb:408
   def append(key, value); end
 
   # Decrement the integer value of a key by one.
@@ -6828,12 +8390,54 @@ module Redis::Commands::Strings
   # pkg:gem/redis#lib/redis/commands/strings.rb:27
   def decrby(key, decrement); end
 
+  # Delete a key, optionally only if its current value or value digest matches a condition.
+  #
+  # @example Without options
+  #   redis.delex("foo")
+  #     # => 1
+  # @example With IFEQ
+  #   redis.delex("foo", ifeq: "bar")
+  #     # => 1 (if the current value of "foo" was "bar"), 0 otherwise
+  #
+  # @param [String] key
+  # @param [Hash] options
+  #   - `:ifeq => String`: Only delete the key if its current value equals the given value.
+  #      Mutually exclusive with `:ifne`, `:ifdeq`, and `:ifdne`.
+  #   - `:ifne => String`: Only delete the key if its current value does not equal the given
+  #      value. Mutually exclusive with `:ifeq`, `:ifdeq`, and `:ifdne`.
+  #   - `:ifdeq => String`: Only delete the key if the digest of its current value (see
+  #      #digest) equals the given digest. Mutually exclusive with `:ifeq`, `:ifne`, and
+  #      `:ifdne`.
+  #   - `:ifdne => String`: Only delete the key if the digest of its current value does not
+  #      equal the given digest. Mutually exclusive with `:ifeq`, `:ifne`, and `:ifdeq`.
+  # @return [Integer] `1` if the key was deleted, `0` if it did not exist or the condition
+  #   was not met
+  #
+  # pkg:gem/redis#lib/redis/commands/strings.rb:238
+  def delex(key, ifeq: T.unsafe(nil), ifne: T.unsafe(nil), ifdeq: T.unsafe(nil), ifdne: T.unsafe(nil)); end
+
+  # Compute a digest of the string value stored at a key, suitable for later comparison
+  # via SET's `:ifdeq`/`:ifdne` or DELEX's `:ifdeq`/`:ifdne` options without transmitting
+  # the full value.
+  #
+  # @example
+  #   redis.set("foo", "bar")
+  #   redis.digest("foo")
+  #     # => "<hex digest>"
+  #
+  # @param [String] key
+  # @return [String, nil] the digest of the value stored at key, as a 16-character
+  #   lowercase hex String, or `nil` if the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/strings.rb:469
+  def digest(key); end
+
   # Get the value of a key.
   #
   # @param [String] key
   # @return [String]
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:190
+  # pkg:gem/redis#lib/redis/commands/strings.rb:343
   def get(key); end
 
   # Get the value of key and delete the key. This command is similar to GET,
@@ -6843,7 +8447,7 @@ module Redis::Commands::Strings
   # @return [String] the old value stored in the key, or `nil` if the key
   #   did not exist
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:275
+  # pkg:gem/redis#lib/redis/commands/strings.rb:428
   def getdel(key); end
 
   # Get the value of key and optionally set its expiration. GETEX is similar to
@@ -6861,7 +8465,7 @@ module Redis::Commands::Strings
   #   - `:persist => true`: Remove the time to live associated with the key.
   # @return [String] The value of key, or nil when key does not exist.
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:293
+  # pkg:gem/redis#lib/redis/commands/strings.rb:446
   def getex(key, ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), persist: T.unsafe(nil)); end
 
   # Get a substring of the string stored at a key.
@@ -6872,7 +8476,7 @@ module Redis::Commands::Strings
   #   the end of the string
   # @return [Integer] `0` or `1`
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:246
+  # pkg:gem/redis#lib/redis/commands/strings.rb:399
   def getrange(key, start, stop); end
 
   # Set the string value of a key and return its old value.
@@ -6882,7 +8486,7 @@ module Redis::Commands::Strings
   # @return [String] the old value stored in the key, or `nil` if the key
   #   did not exist
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:265
+  # pkg:gem/redis#lib/redis/commands/strings.rb:418
   def getset(key, value); end
 
   # Increment the integer value of a key by one.
@@ -6923,6 +8527,93 @@ module Redis::Commands::Strings
   # pkg:gem/redis#lib/redis/commands/strings.rb:65
   def incrbyfloat(key, increment); end
 
+  # Increment the numeric value of a key atomically, with optional bounds
+  # and expiration control. Uses 0 as the initial value if the key does
+  # not exist.
+  #
+  # Unlike `incr`/`incrby`, the reply is a two-element array of the new
+  # value and the increment that was actually applied. When the result
+  # would fall outside `lbound:`/`ubound:` (or the type limits) the
+  # operation is skipped and the reply is `[current_value, 0]`; with
+  # `saturate: true` the result is capped at the bound instead and the
+  # second element reflects the saturated delta.
+  #
+  # @example Increment by 1 (integer mode default)
+  #   redis.increx("counter")
+  #     # => [1, 1]
+  # @example Window counter rate limiter: cap at 100, TTL only on window creation
+  #   value, applied = redis.increx("ratelimit:#{user_id}", by: 1, ubound: 100, ex: 60, enx: true)
+  #   reject_request if applied == 0
+  # @example Float mode — selected by the Ruby type of `by:`
+  #   redis.increx("temp", by: 0.25)
+  #     # => [1.75, 0.25]
+  #
+  # @param [String] key
+  # @param [Integer, Float] by the increment (may be negative). The Ruby
+  #   type selects the mode: an `Integer` is sent as `BYINT` (requires an
+  #   integer-typed stored value, replies with Integers), a `Float` as
+  #   `BYFLOAT` (stored value may be integer or float, replies with
+  #   Floats) — so `by: 5` and `by: 5.0` behave differently. Other types
+  #   raise `TypeError`. Without `by:`, increments by 1 in integer mode.
+  # @param [Integer, Float] lbound lower bound for the result. In float
+  #   mode any numeric is accepted; in integer mode it must be an
+  #   `Integer` (a `Float` raises `TypeError` rather than silently
+  #   truncating, since bounds decide whether the increment applies)
+  # @param [Integer, Float] ubound upper bound for the result, with the
+  #   same typing rules as `lbound`
+  # @param [Boolean] saturate cap/floor an out-of-bounds result at the
+  #   bound instead of skipping the operation
+  # @param [Integer] ex expiration in seconds
+  # @param [Integer] px expiration in milliseconds
+  # @param [Integer] exat expiration as a Unix timestamp in seconds
+  # @param [Integer] pxat expiration as a Unix timestamp in milliseconds
+  # @param [Boolean] persist remove the key's expiration
+  # @param [Boolean] enx only set the expiration when the key has no TTL
+  #   (the increment is applied regardless); requires one of
+  #   `ex`/`px`/`exat`/`pxat`
+  # @return [Array(Integer, Integer), Array(Float, Float)]
+  #   `[new_value, applied_increment]` — Integers in integer mode, Floats
+  #   in float mode (under RESP2 and RESP3 alike); `applied_increment`
+  #   is 0 when the operation was skipped as out of bounds
+  #
+  # pkg:gem/redis#lib/redis/commands/strings.rb:117
+  def increx(key, by: T.unsafe(nil), lbound: T.unsafe(nil), ubound: T.unsafe(nil), saturate: T.unsafe(nil), ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), persist: T.unsafe(nil), enx: T.unsafe(nil)); end
+
+  # Find the longest common subsequence of the strings stored at two keys.
+  #
+  # Matching characters need not be contiguous: the LCS of "foo" and "fao" is "fo".
+  # Runs in O(N*M) on the server, so keep the strings small.
+  #
+  # @example Get the subsequence
+  #   redis.mset("key1", "ohmytext", "key2", "mynewtext")
+  #   redis.lcs("key1", "key2")
+  #     # => "mytext"
+  # @example Get only its length
+  #   redis.lcs("key1", "key2", len: true)
+  #     # => 6
+  # @example Get the match positions, last match first
+  #   redis.lcs("key1", "key2", idx: true)
+  #     # => { "matches" => [[[4, 7], [5, 8]], [[2, 3], [0, 1]]], "len" => 6 }
+  # @example Only matches of at least 4 characters, each with its length
+  #   redis.lcs("key1", "key2", idx: true, minmatchlen: 4, withmatchlen: true)
+  #     # => { "matches" => [[[4, 7], [5, 8], 4]], "len" => 6 }
+  #
+  # @param [String] key1
+  # @param [String] key2
+  # @param [Hash] options
+  #   - `:len => true`: return the length of the subsequence instead of the subsequence
+  #   - `:idx => true`: return the match positions instead of the subsequence
+  #   - `:minmatchlen => Integer`: (`idx`) only report matches at least this long
+  #   - `:withmatchlen => true`: (`idx`) append each match's length to its entry
+  #
+  # @return [String, Integer, Hash]
+  #   - by default, the subsequence (`""` when there is none)
+  #   - with `:len`, its length
+  #   - with `:idx`, `{ "matches" => [[[start1, end1], [start2, end2], (len)], ...], "len" => Integer }`
+  #
+  # pkg:gem/redis#lib/redis/commands/strings.rb:513
+  def lcs(key1, key2, len: T.unsafe(nil), idx: T.unsafe(nil), minmatchlen: T.unsafe(nil), withmatchlen: T.unsafe(nil)); end
+
   # Get the values of all the given keys.
   #
   # @example
@@ -6934,7 +8625,7 @@ module Redis::Commands::Strings
   #
   # @see #mget
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:219
+  # pkg:gem/redis#lib/redis/commands/strings.rb:372
   def mapped_mget(*keys); end
 
   # Set one or more values.
@@ -6948,7 +8639,7 @@ module Redis::Commands::Strings
   #
   # @see #mset
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:154
+  # pkg:gem/redis#lib/redis/commands/strings.rb:307
   def mapped_mset(hash); end
 
   # Set one or more values, only if none of the keys exist.
@@ -6962,7 +8653,7 @@ module Redis::Commands::Strings
   #
   # @see #msetnx
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:182
+  # pkg:gem/redis#lib/redis/commands/strings.rb:335
   def mapped_msetnx(hash); end
 
   # Get the values of all the given keys.
@@ -6976,7 +8667,7 @@ module Redis::Commands::Strings
   #
   # @see #mapped_mget
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:204
+  # pkg:gem/redis#lib/redis/commands/strings.rb:357
   def mget(*keys, &blk); end
 
   # Set one or more values.
@@ -6990,7 +8681,7 @@ module Redis::Commands::Strings
   #
   # @see #mapped_mset
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:140
+  # pkg:gem/redis#lib/redis/commands/strings.rb:293
   def mset(*args); end
 
   # Set one or more values, only if none of the keys exist.
@@ -7004,7 +8695,7 @@ module Redis::Commands::Strings
   #
   # @see #mapped_msetnx
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:168
+  # pkg:gem/redis#lib/redis/commands/strings.rb:321
   def msetnx(*args); end
 
   # Set the time to live in milliseconds of a key.
@@ -7014,7 +8705,7 @@ module Redis::Commands::Strings
   # @param [String] value
   # @return [String] `"OK"`
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:117
+  # pkg:gem/redis#lib/redis/commands/strings.rb:270
   def psetex(key, ttl, value); end
 
   # Set the string value of a key.
@@ -7026,14 +8717,28 @@ module Redis::Commands::Strings
   #   - `:px => Integer`: Set the specified expire time, in milliseconds.
   #   - `:exat => Integer` : Set the specified Unix time at which the key will expire, in seconds.
   #   - `:pxat => Integer` : Set the specified Unix time at which the key will expire, in milliseconds.
-  #   - `:nx => true`: Only set the key if it does not already exist.
-  #   - `:xx => true`: Only set the key if it already exist.
+  #   - `:nx => true`: Only set the key if it does not already exist. Mutually exclusive with
+  #      `:xx`, `:ifeq`, `:ifne`, `:ifdeq`, and `:ifdne`.
+  #   - `:xx => true`: Only set the key if it already exist. Mutually exclusive with `:nx`,
+  #      `:ifeq`, `:ifne`, `:ifdeq`, and `:ifdne`.
+  #   - `:ifeq => String`: Only set the key if its current value equals the given value.
+  #      Mutually exclusive with `:nx`, `:xx`, `:ifne`, `:ifdeq`, and `:ifdne`.
+  #   - `:ifne => String`: Only set the key if its current value does not equal the given
+  #      value. Mutually exclusive with `:nx`, `:xx`, `:ifeq`, `:ifdeq`, and `:ifdne`.
+  #   - `:ifdeq => String`: Only set the key if the digest of its current value (see #digest)
+  #      equals the given digest. Mutually exclusive with `:nx`, `:xx`, `:ifeq`, `:ifne`, and
+  #      `:ifdne`.
+  #   - `:ifdne => String`: Only set the key if the digest of its current value does not
+  #      equal the given digest. Mutually exclusive with `:nx`, `:xx`, `:ifeq`, `:ifne`, and
+  #      `:ifdeq`.
   #   - `:keepttl => true`: Retain the time to live associated with the key.
-  #   - `:get => true`: Return the old string stored at key, or nil if key did not exist.
-  # @return [String, Boolean] `"OK"` or true, false if `:nx => true` or `:xx => true`
+  #   - `:get => true`: Return the old string stored at key, or nil if key did not exist,
+  #      regardless of whether `:nx`/`:xx`/`:ifeq`/`:ifne`/`:ifdeq`/`:ifdne` was satisfied.
+  # @return [String, Boolean] `"OK"`, or true/false if `:nx`, `:xx`, `:ifeq`, `:ifne`,
+  #   `:ifdeq`, or `:ifdne` is given without `:get`
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:83
-  def set(key, value, ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), nx: T.unsafe(nil), xx: T.unsafe(nil), keepttl: T.unsafe(nil), get: T.unsafe(nil)); end
+  # pkg:gem/redis#lib/redis/commands/strings.rb:182
+  def set(key, value, ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), nx: T.unsafe(nil), xx: T.unsafe(nil), ifeq: T.unsafe(nil), ifne: T.unsafe(nil), ifdeq: T.unsafe(nil), ifdne: T.unsafe(nil), keepttl: T.unsafe(nil), get: T.unsafe(nil)); end
 
   # Set the time to live in seconds of a key.
   #
@@ -7042,7 +8747,7 @@ module Redis::Commands::Strings
   # @param [String] value
   # @return [String] `"OK"`
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:107
+  # pkg:gem/redis#lib/redis/commands/strings.rb:260
   def setex(key, ttl, value); end
 
   # Set the value of a key, only if the key does not exist.
@@ -7051,7 +8756,7 @@ module Redis::Commands::Strings
   # @param [String] value
   # @return [Boolean] whether the key was set or not
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:126
+  # pkg:gem/redis#lib/redis/commands/strings.rb:279
   def setnx(key, value); end
 
   # Overwrite part of a string at key starting at the specified offset.
@@ -7061,7 +8766,7 @@ module Redis::Commands::Strings
   # @param [String] value
   # @return [Integer] length of the string after it was modified
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:235
+  # pkg:gem/redis#lib/redis/commands/strings.rb:388
   def setrange(key, offset, value); end
 
   # Get the length of the value stored in a key.
@@ -7070,8 +8775,17 @@ module Redis::Commands::Strings
   # @return [Integer] the length of the value stored in the key, or 0
   #   if the key does not exist
   #
-  # pkg:gem/redis#lib/redis/commands/strings.rb:309
+  # pkg:gem/redis#lib/redis/commands/strings.rb:478
   def strlen(key); end
+
+  private
+
+  # INCREX bounds decide whether the increment is applied at all, so a
+  # Float bound in integer mode must raise rather than silently truncate
+  # (`Integer(2.9)` => 2) — mirroring how `by:` selects the mode strictly.
+  #
+  # pkg:gem/redis#lib/redis/commands/strings.rb:532
+  def increx_bound(name, value, float_mode); end
 end
 
 # pkg:gem/redis#lib/redis/commands/transactions.rb:5
@@ -7083,7 +8797,7 @@ module Redis::Commands::Transactions
   # @see #multi
   # @see #exec
   #
-  # pkg:gem/redis#lib/redis/commands/transactions.rb:110
+  # pkg:gem/redis#lib/redis/commands/transactions.rb:115
   def discard; end
 
   # Execute all commands issued after MULTI.
@@ -7097,7 +8811,7 @@ module Redis::Commands::Transactions
   # @see #multi
   # @see #discard
   #
-  # pkg:gem/redis#lib/redis/commands/transactions.rb:100
+  # pkg:gem/redis#lib/redis/commands/transactions.rb:105
   def exec; end
 
   # Mark the start of a transaction block.
@@ -7128,7 +8842,7 @@ module Redis::Commands::Transactions
   # @see #watch
   # @see #multi
   #
-  # pkg:gem/redis#lib/redis/commands/transactions.rb:86
+  # pkg:gem/redis#lib/redis/commands/transactions.rb:91
   def unwatch; end
 
   # Watch the given keys to determine execution of the MULTI/EXEC block.
@@ -7162,8 +8876,307 @@ module Redis::Commands::Transactions
   # @see #unwatch
   # @see #multi
   #
-  # pkg:gem/redis#lib/redis/commands/transactions.rb:61
+  # pkg:gem/redis#lib/redis/commands/transactions.rb:64
   def watch(*keys); end
+end
+
+# pkg:gem/redis#lib/redis/commands/vector_sets.rb:7
+module Redis::Commands::VectorSets
+  # Add a new element into a vector set, or update its vector if it
+  # already exists.
+  #
+  # The vector can be given as an Array of numbers (sent as `VALUES`), or
+  # as a String holding a little-endian FP32 blob (sent as `FP32`), e.g.
+  # `values.pack("e*")`.
+  #
+  # @example Add an element with an array of values
+  #   redis.vadd("mykey", [0.1, 1.2, 0.5], "my-element")
+  #     # => true
+  # @example Add an element with an FP32 blob
+  #   redis.vadd("mykey", [0.1, 1.2, 0.5].pack("e*"), "my-element")
+  #     # => true
+  # @example Reduce dimensionality and attach attributes
+  #   redis.vadd("mykey", [0.1, 1.2, 0.5], "my-element", reduce: 2, attributes: { size: "large" })
+  #     # => true
+  #
+  # @param [String] key
+  # @param [Array<Numeric>, String] vector the vector as an array of
+  #   numbers, or a little-endian FP32 blob
+  # @param [String] element name of the element being added
+  # @param [Hash] options
+  # @option options [Integer] :reduce project the vector down to this
+  #   number of dimensions
+  # @option options [Boolean] :cas collect neighbor candidates in a
+  #   background thread, check-and-set style
+  # @option options [Symbol, String] :quantization one of `:noquant`,
+  #   `:q8` (the default) or `:bin`
+  # @option options [Integer] :ef build-time exploration factor (default 200)
+  # @option options [Hash, String] :attributes attributes associated with
+  #   the element, as an object serialized to JSON or a pre-encoded JSON string
+  # @option options [Integer] :m maximum number of connections per graph
+  #   node (default 16)
+  # @return [Boolean] whether the element was added
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:42
+  def vadd(key, vector, element, reduce: T.unsafe(nil), cas: T.unsafe(nil), quantization: T.unsafe(nil), ef: T.unsafe(nil), attributes: T.unsafe(nil), m: T.unsafe(nil)); end
+
+  # Return the number of elements in a vector set.
+  #
+  # @example
+  #   redis.vcard("mykey")
+  #     # => 2
+  #
+  # @param [String] key
+  # @return [Integer] the number of elements in the vector set, or 0 if
+  #   the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:85
+  def vcard(key); end
+
+  # Return the number of dimensions of the vectors in a vector set.
+  #
+  # For a vector set created with the `REDUCE` option this reports the
+  # reduced dimension, although full-size vectors must still be used when
+  # querying with VSIM.
+  #
+  # @example
+  #   redis.vdim("mykey")
+  #     # => 3
+  #
+  # @param [String] key
+  # @return [Integer] the dimension of the vectors in the set
+  # @raise [Redis::CommandError] if the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:102
+  def vdim(key); end
+
+  # Return the approximate vector associated with an element in a vector
+  # set. The round trip is approximate because vectors are normalized and
+  # (by default) quantized on insertion.
+  #
+  # @example
+  #   redis.vemb("mykey", "my-element")
+  #     # => [0.1004752591252327, 1.2000000476837158, 0.5023762512207031]
+  # @example Raw internal representation
+  #   redis.vemb("mykey", "my-element", raw: true)
+  #     # => { "quantization" => "int8", "raw" => "\x0b\x7f5", "l2" => 1.3038404, "range" => 0.009448819 }
+  #
+  # @param [String] key
+  # @param [String] element name of the element whose vector to retrieve
+  # @param [Boolean] raw return the raw internal representation instead
+  # @return [Array<Float>, Hash, nil] the vector as an array of Floats; with
+  #   `raw: true` a Hash with `"quantization"`, `"raw"` (blob), `"l2"` and,
+  #   for q8 sets, `"range"` keys; nil if the key or element does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:123
+  def vemb(key, element, raw: T.unsafe(nil)); end
+
+  # Return the JSON attributes associated with an element in a vector set.
+  #
+  # By default the reply is parsed with JSON.parse; pass +raw: true+ to get
+  # the JSON string as stored.
+  #
+  # @example
+  #   redis.vgetattr("mykey", "my-element")
+  #     # => { "size" => "large" }
+  # @example Raw JSON string
+  #   redis.vgetattr("mykey", "my-element", raw: true)
+  #     # => "{\"size\": \"large\"}"
+  #
+  # @param [String] key
+  # @param [String] element name of the element whose attributes to retrieve
+  # @param [Boolean] raw return the JSON string without parsing it
+  # @return [Object, String, nil] the parsed attributes (or the JSON string
+  #   with +raw: true+); nil if the key or element does not exist or has no
+  #   attributes
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:396
+  def vgetattr(key, element, raw: T.unsafe(nil)); end
+
+  # Return metadata and internal details about a vector set, including
+  # size, dimensions, quantization type, and graph structure.
+  #
+  # @example
+  #   redis.vinfo("mykey")
+  #     # => { "quant-type" => "int8", "vector-dim" => 3, "size" => 1, ... }
+  #
+  # @param [String] key
+  # @return [Hash, nil] the vector set metadata, or nil if the key does
+  #   not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:347
+  def vinfo(key); end
+
+  # Check if an element exists in a vector set.
+  #
+  # @example
+  #   redis.vismember("mykey", "my-element")
+  #     # => true
+  #
+  # @param [String] key
+  # @param [String] element name of the element to check for membership
+  # @return [Boolean] whether the element exists in the vector set; false
+  #   if the key does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:274
+  def vismember(key, element); end
+
+  # Return the neighbors of an element in a vector set, one entry per
+  # layer of the HNSW graph.
+  #
+  # @example
+  #   redis.vlinks("mykey", "elem-1")
+  #     # => [["elem-2"]]
+  # @example With similarity scores
+  #   redis.vlinks("mykey", "elem-1", with_scores: true)
+  #     # => [{ "elem-2" => 0.9989262223243713 }]
+  #
+  # @param [String] key
+  # @param [String] element name of the element whose neighbors to inspect
+  # @param [Boolean] with_scores include similarity scores for each neighbor
+  # @return [Array<Array<String>>, Array<Hash>, nil] one array of neighbor
+  #   names per layer; with scores, one `{ name => Float }` Hash per layer;
+  #   nil if the key or element does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:147
+  def vlinks(key, element, withscores: T.unsafe(nil), with_scores: T.unsafe(nil)); end
+
+  # Return one or more random elements from a vector set.
+  #
+  # Behaves like SRANDMEMBER: a positive count returns up to that many
+  # distinct elements, a negative count returns exactly that many elements
+  # possibly with duplicates, and a count exceeding the set size returns
+  # the whole set.
+  #
+  # @example
+  #   redis.vrandmember("mykey")
+  #     # => "elem-2"
+  # @example With a count
+  #   redis.vrandmember("mykey", 2)
+  #     # => ["elem-1", "elem-3"]
+  #
+  # @param [String] key
+  # @param [Integer] count number of elements to return; positive for
+  #   distinct elements, negative to allow duplicates
+  # @return [String, Array<String>, nil] a single element (or nil for a
+  #   missing key) without count; an array of elements (empty for a
+  #   missing key) with count
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:298
+  def vrandmember(key, count = T.unsafe(nil)); end
+
+  # Return the elements of a vector set within a lexicographical range,
+  # in lexicographical (byte-by-byte) order.
+  #
+  # Boundaries follow the ZRANGEBYLEX syntax: `"[elem"` inclusive,
+  # `"(elem"` exclusive, `"-"` minimum, `"+"` maximum. A negative count
+  # returns all elements in the range. VRANGE is a stateless iterator: to
+  # paginate, pass the last returned element as an exclusive start on the
+  # next call.
+  #
+  # @example All elements
+  #   redis.vrange("mykey", "-", "+")
+  #     # => ["elem-1", "elem-2", "elem-3"]
+  # @example Paginate, two at a time
+  #   redis.vrange("mykey", "-", "+", 2)
+  #     # => ["elem-1", "elem-2"]
+  #   redis.vrange("mykey", "(elem-2", "+", 2)
+  #     # => ["elem-3"]
+  #
+  # @param [String] key
+  # @param [String] start range start: `"[elem"`, `"(elem"` or `"-"`
+  # @param [String] stop range end: `"[elem"`, `"(elem"` or `"+"`
+  # @param [Integer] count maximum number of elements to return; negative
+  #   returns the whole range
+  # @return [Array<String>] the elements in the range, empty if the key
+  #   does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:331
+  def vrange(key, start, stop, count = T.unsafe(nil)); end
+
+  # Remove an element from a vector set. Memory is reclaimed immediately.
+  #
+  # @example
+  #   redis.vrem("mykey", "my-element")
+  #     # => true
+  #
+  # @param [String] key
+  # @param [String] element name of the element to remove
+  # @return [Boolean] whether the element was removed; false if the key or
+  #   element does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:260
+  def vrem(key, element); end
+
+  # Associate JSON attributes with an element in a vector set, update
+  # them, or delete them. Attributes can be used in filtered similarity
+  # searches with VSIM.
+  #
+  # @example Set attributes from a Hash
+  #   redis.vsetattr("mykey", "my-element", { type: "fruit", color: "red" })
+  #     # => true
+  # @example Delete the attributes
+  #   redis.vsetattr("mykey", "my-element", nil)
+  #     # => true
+  #
+  # @param [String] key
+  # @param [String] element name of the element whose attributes to set
+  # @param [Hash, String, nil] attributes attributes as an object
+  #   serialized to JSON or a pre-encoded JSON string; nil or an empty
+  #   string deletes the attributes
+  # @return [Boolean] whether the attributes were set; false if the key or
+  #   element does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:369
+  def vsetattr(key, element, attributes); end
+
+  # Return elements similar to a given vector or element, by approximate
+  # (HNSW) or exact (`truth: true`) similarity search.
+  #
+  # The query is either a vector — an Array of numbers (sent as `VALUES`)
+  # or a little-endian FP32 String blob (sent as `FP32`) — or the name of
+  # an existing element (sent as `ELE`). Exactly one of `vector:` and
+  # `element:` must be given.
+  #
+  # @example Query by element
+  #   redis.vsim("mykey", element: "apple", count: 3)
+  #     # => ["apple", "apples", "pear"]
+  # @example Query by vector, with similarity scores
+  #   redis.vsim("mykey", vector: [0.1, 1.2, 0.5], with_scores: true)
+  #     # => { "apple" => 0.9998867657923256, ... }
+  # @example With scores and attributes
+  #   redis.vsim("mykey", element: "apple", with_scores: true, with_attribs: true)
+  #     # => { "apple" => [0.9998867657923256, { "len" => 5 }], ... }
+  #
+  # @param [String] key
+  # @param [Hash] options
+  # @option options [Array<Numeric>, String] :vector the query vector
+  # @option options [String] :element name of an existing element to use
+  #   as the similarity reference
+  # @option options [Boolean] :with_scores include the similarity score
+  #   (1 identical … 0 opposite) for each result
+  # @option options [Boolean] :with_attribs include the attributes for
+  #   each result, parsed with JSON.parse (nil when absent)
+  # @option options [Boolean] :raw return attribute JSON strings as stored
+  #   instead of parsing them
+  # @option options [Integer] :count limit the number of results
+  # @option options [Float] :epsilon only return elements with a distance
+  #   no further than this delta (similarity better than 1 - delta)
+  # @option options [Integer] :ef search exploration factor; higher values
+  #   improve recall at the cost of speed
+  # @option options [String] :filter filter expression over element attributes
+  # @option options [Integer] :filter_ef cap on filtering attempts
+  # @option options [Boolean] :truth exact linear scan instead of HNSW (O(N))
+  # @option options [Boolean] :nothread run in the main thread
+  # @return [Array<String>, Hash] element names; with `with_scores:` a
+  #   `{ name => Float }` Hash; with `with_scores:` and `with_attribs:` a
+  #   `{ name => [Float, Object] }` Hash; with `with_attribs:` alone a
+  #   `{ name => Object }` Hash (the attributes as JSON strings when
+  #   `raw: true`). Empty when the key does not exist.
+  # @raise [Redis::CommandError] if an `element:` reference does not exist
+  #
+  # pkg:gem/redis#lib/redis/commands/vector_sets.rb:199
+  def vsim(key, vector: T.unsafe(nil), element: T.unsafe(nil), withscores: T.unsafe(nil), with_scores: T.unsafe(nil), withattribs: T.unsafe(nil), with_attribs: T.unsafe(nil), raw: T.unsafe(nil), count: T.unsafe(nil), epsilon: T.unsafe(nil), ef: T.unsafe(nil), filter: T.unsafe(nil), filter_ef: T.unsafe(nil), truth: T.unsafe(nil), nothread: T.unsafe(nil)); end
 end
 
 # soft-deprecated
@@ -7190,16 +9203,16 @@ class Redis::Distributed
   # pkg:gem/redis#lib/redis/distributed.rb:20
   def initialize(node_configs, options = T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:537
+  # pkg:gem/redis#lib/redis/distributed.rb:597
   def [](key); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:541
+  # pkg:gem/redis#lib/redis/distributed.rb:601
   def []=(key, value); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:623
+  # pkg:gem/redis#lib/redis/distributed.rb:683
   def _bpop(cmd, args); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1312
+  # pkg:gem/redis#lib/redis/distributed.rb:1791
   def _eval(cmd, args); end
 
   # pkg:gem/redis#lib/redis/distributed.rb:45
@@ -7207,8 +9220,98 @@ class Redis::Distributed
 
   # Append a value to a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:505
+  # pkg:gem/redis#lib/redis/distributed.rb:553
   def append(key, value); end
+
+  # Get the number of non-empty elements in an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1682
+  def arcount(key); end
+
+  # Delete elements at the specified indices in an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1687
+  def ardel(key, *indices); end
+
+  # Delete elements in one or more inclusive index ranges.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1692
+  def ardelrange(key, *ranges); end
+
+  # Get the value at an index in an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1657
+  def arget(key, index); end
+
+  # Get values in a range of indices.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1672
+  def argetrange(key, start, stop); end
+
+  # Search array elements within an index range using textual predicates.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1727
+  def argrep(key, start, stop, **options); end
+
+  # Get metadata about an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1737
+  def arinfo(key, full: T.unsafe(nil)); end
+
+  # Insert one or more values at the array's insert cursor.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1697
+  def arinsert(key, *values); end
+
+  # Get the most recently inserted elements.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1712
+  def arlastitems(key, count, rev: T.unsafe(nil)); end
+
+  # Get the length of an array (max index + 1).
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1677
+  def arlen(key); end
+
+  # Get values at multiple indices in an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1667
+  def armget(key, *indices); end
+
+  # Set multiple index-value pairs in an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1662
+  def armset(key, *pairs); end
+
+  # Get the next index ARINSERT would use.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1707
+  def arnext(key); end
+
+  # Perform an aggregate operation on the elements in a range.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1732
+  def arop(key, start, stop, operation, value: T.unsafe(nil)); end
+
+  # Insert one or more values into an array used as a fixed-size ring buffer.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1717
+  def arring(key, size, *values); end
+
+  # Iterate existing elements in an index range.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1722
+  def arscan(key, start, stop, limit: T.unsafe(nil)); end
+
+  # Set the insert cursor of an array to a specific index.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1702
+  def arseek(key, index); end
+
+  # Set one or more contiguous values starting at an index in an array.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1652
+  def arset(key, index, *values); end
 
   # Asynchronously save the dataset to disk.
   #
@@ -7217,64 +9320,103 @@ class Redis::Distributed
 
   # Count the number of set bits in a range of the string value stored at key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:510
+  # pkg:gem/redis#lib/redis/distributed.rb:558
   def bitcount(key, start = T.unsafe(nil), stop = T.unsafe(nil), scale: T.unsafe(nil)); end
 
   # Perform a bitwise operation between strings and store the resulting string in a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:515
+  # pkg:gem/redis#lib/redis/distributed.rb:563
   def bitop(operation, destkey, *keys); end
 
   # Return the position of the first bit set to 1 or 0 in a string.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:523
+  # pkg:gem/redis#lib/redis/distributed.rb:571
   def bitpos(key, bit, start = T.unsafe(nil), stop = T.unsafe(nil), scale: T.unsafe(nil)); end
+
+  # Return the offsets of the set (or clear) bits in a range of the string value stored at key.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:576
+  def bitrangeintarray(key, start, stop, scale: T.unsafe(nil), limit: T.unsafe(nil), zeros: T.unsafe(nil)); end
+
+  # Remove a protection flag from a key.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1752
+  def bless_clear(key, flag); end
+
+  # Return the active protection flags of a key.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1742
+  def bless_get(key); end
+
+  # A BLESS SCAN cursor is only meaningful on the node that issued it, so a
+  # single cursor cannot drive an iteration across independent ring nodes.
+  # Use #bless_scan_each, which iterates every node in turn.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1759
+  def bless_scan(_cursor, _flag, **_options); end
+
+  # Iterate every key that carries the given protection flag, node by node
+  # in ring order.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1765
+  def bless_scan_each(flag, **options, &block); end
+
+  # Add a protection flag to a key.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1747
+  def bless_set(key, flag); end
 
   # Remove the first/last element in a list and append/prepend it
   # to another list and return it, or block until one is available.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:568
+  # pkg:gem/redis#lib/redis/distributed.rb:628
   def blmove(source, destination, where_source, where_destination, timeout: T.unsafe(nil)); end
 
   # Remove multiple elements from the head/tail of a list, append/prepend
   # them to another list and return them; or block until the request can
   # be satisfied or the timeout expires.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:577
+  # pkg:gem/redis#lib/redis/distributed.rb:637
   def blmovem(source, destination, where_source, where_destination, timeout: T.unsafe(nil), count: T.unsafe(nil), exactly: T.unsafe(nil), order: T.unsafe(nil)); end
 
   # Iterate over keys, blocking and removing elements from the first non empty liist found.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:703
+  # pkg:gem/redis#lib/redis/distributed.rb:763
   def blmpop(timeout, *keys, modifier: T.unsafe(nil), count: T.unsafe(nil)); end
 
   # Remove and get the first element in a list, or block until one is
   # available.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:642
+  # pkg:gem/redis#lib/redis/distributed.rb:702
   def blpop(*args); end
 
   # Remove and get the last element in a list, or block until one is
   # available.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:660
+  # pkg:gem/redis#lib/redis/distributed.rb:720
   def brpop(*args); end
 
   # Pop a value from a list, push it to another list and return it; or block
   # until one is available.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:666
+  # pkg:gem/redis#lib/redis/distributed.rb:726
   def brpoplpush(source, destination, **options); end
+
+  # Atomically move the lowest- or highest-scoring members from one sorted set to
+  # another, or block until a member is available or the timeout expires.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1030
+  def bzmove(source, destination, **options); end
 
   # Iterate over keys, blocking and removing members from the first non empty sorted set found.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:886
+  # pkg:gem/redis#lib/redis/distributed.rb:1008
   def bzmpop(timeout, *keys, modifier: T.unsafe(nil), count: T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:646
+  # pkg:gem/redis#lib/redis/distributed.rb:706
   def bzpopmax(*args); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:652
+  # pkg:gem/redis#lib/redis/distributed.rb:712
   def bzpopmin(*args); end
 
   # pkg:gem/redis#lib/redis/distributed.rb:78
@@ -7282,7 +9424,7 @@ class Redis::Distributed
 
   # Copy a value from one key to another.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:235
+  # pkg:gem/redis#lib/redis/distributed.rb:262
   def copy(source, destination, **options); end
 
   # Return the number of keys in the selected database.
@@ -7292,30 +9434,40 @@ class Redis::Distributed
 
   # Decrement the integer value of a key by one.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:275
+  # pkg:gem/redis#lib/redis/distributed.rb:307
   def decr(key); end
 
   # Decrement the integer value of a key by the given number.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:280
+  # pkg:gem/redis#lib/redis/distributed.rb:312
   def decrby(key, decrement); end
 
   # Delete a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:188
+  # pkg:gem/redis#lib/redis/distributed.rb:215
   def del(*args); end
+
+  # Delete a key, optionally only if its current value or value digest matches a condition.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:391
+  def delex(key, **options); end
+
+  # Compute a digest of the string value stored at a key.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:396
+  def digest(key); end
 
   # Discard all commands issued after MULTI.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1279
+  # pkg:gem/redis#lib/redis/distributed.rb:1537
   def discard; end
 
   # Return a serialized version of the value stored at a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:173
+  # pkg:gem/redis#lib/redis/distributed.rb:200
   def dump(key); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1339
+  # pkg:gem/redis#lib/redis/distributed.rb:1828
   def dup; end
 
   # Echo the given string.
@@ -7325,43 +9477,53 @@ class Redis::Distributed
 
   # Evaluate Lua script.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1326
+  # pkg:gem/redis#lib/redis/distributed.rb:1805
   def eval(*args); end
 
   # Evaluate Lua script by its SHA.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1331
+  # pkg:gem/redis#lib/redis/distributed.rb:1810
   def evalsha(*args); end
 
   # Execute all commands issued after MULTI.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1270
+  # pkg:gem/redis#lib/redis/distributed.rb:1527
   def exec; end
 
   # Determine if a key exists.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:206
+  # pkg:gem/redis#lib/redis/distributed.rb:233
   def exists(*args); end
 
   # Determine if any of the keys exists.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:215
+  # pkg:gem/redis#lib/redis/distributed.rb:242
   def exists?(*args); end
 
   # Set a key's time to live in seconds.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:133
+  # pkg:gem/redis#lib/redis/distributed.rb:160
   def expire(key, seconds, **kwargs); end
 
   # Set the expiration for a key as a UNIX timestamp.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:138
+  # pkg:gem/redis#lib/redis/distributed.rb:165
   def expireat(key, unix_time, **kwargs); end
 
   # Get the expiration for a key as a UNIX timestamp.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:143
+  # pkg:gem/redis#lib/redis/distributed.rb:170
   def expiretime(key); end
+
+  # Invoke a Redis Function.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1815
+  def fcall(*args); end
+
+  # Invoke a read-only Redis Function.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1820
+  def fcall_ro(*args); end
 
   # Remove all keys from all databases.
   #
@@ -7373,332 +9535,435 @@ class Redis::Distributed
   # pkg:gem/redis#lib/redis/distributed.rb:98
   def flushdb; end
 
+  # Manage Redis Functions libraries.
+  #
+  # Function libraries are server-global rather than per-database, so the fan-out runs
+  # once per physical server: ring nodes differing only by database would re-run
+  # mutations (e.g. FUNCTION LOAD) against the same server and fail on collision.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1556
+  def function(subcommand, *args, **options); end
+
   # Add one or more geospatial items to a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1147
+  # pkg:gem/redis#lib/redis/distributed.rb:1377
   def geoadd(key, *member, **options); end
 
   # Get the distance between two members of a geospatial index.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1162
+  # pkg:gem/redis#lib/redis/distributed.rb:1392
   def geodist(key, member1, member2, unit = T.unsafe(nil)); end
 
   # Get geohash strings representing the position of one or more members.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1152
+  # pkg:gem/redis#lib/redis/distributed.rb:1382
   def geohash(key, member); end
 
   # Get longitude and latitude of one or more members of a geospatial index.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1157
+  # pkg:gem/redis#lib/redis/distributed.rb:1387
   def geopos(key, member); end
 
   # Query a geospatial index for members within a given radius from a point.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1167
+  # pkg:gem/redis#lib/redis/distributed.rb:1397
   def georadius(*args, **geoptions); end
 
   # Query a geospatial index for members within a given radius from an existing member.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1173
+  # pkg:gem/redis#lib/redis/distributed.rb:1403
   def georadiusbymember(*args, **geoptions); end
 
   # Search a geospatial index for members within a given shape from a center point.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1179
+  # pkg:gem/redis#lib/redis/distributed.rb:1409
   def geosearch(key, **options); end
 
   # Like #geosearch, but stores the result in a destination key.
   # Destination and source must hash to the same node; use a key tag to ensure that.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1185
+  # pkg:gem/redis#lib/redis/distributed.rb:1415
   def geosearchstore(destination, source, **options); end
 
   # Get the value of a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:338
+  # pkg:gem/redis#lib/redis/distributed.rb:376
   def get(key); end
 
   # Returns the bit value at offset in the string value stored at key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:500
+  # pkg:gem/redis#lib/redis/distributed.rb:548
   def getbit(key, offset); end
 
   # Get the value of a key and delete it.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:343
+  # pkg:gem/redis#lib/redis/distributed.rb:381
   def getdel(key); end
 
   # Get the value of a key and sets its time to live based on options.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:348
+  # pkg:gem/redis#lib/redis/distributed.rb:386
   def getex(key, **options); end
 
   # Get a substring of the string stored at a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:490
+  # pkg:gem/redis#lib/redis/distributed.rb:538
   def getrange(key, start, stop); end
 
   # Set the string value of a key and return its old value.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:528
+  # pkg:gem/redis#lib/redis/distributed.rb:581
   def getset(key, value); end
 
   # Delete one or more hash fields.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1050
+  # pkg:gem/redis#lib/redis/distributed.rb:1202
   def hdel(key, *fields); end
 
   # Determine if a hash field exists.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1056
+  # pkg:gem/redis#lib/redis/distributed.rb:1225
   def hexists(key, field); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1085
-  def hexpire(key, ttl, *fields); end
+  # Set the time to live in seconds for one or more hash fields.
+  #
+  # @param [String] key
+  # @param [Integer] ttl
+  # @param [Array<String>] fields
+  # @option options [Boolean] :nx, :xx, :gt, :lt at most one expiry condition
+  # @return [Array<Integer>] per-field feedback, see Redis::Commands::Hashes#hexpire
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1261
+  def hexpire(key, ttl, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Set the expiration for one or more hash fields as an absolute Unix timestamp
+  # in seconds.
+  #
+  # @param [String] key
+  # @param [Integer] unix_time_seconds absolute expiration timestamp in seconds since epoch
+  # @param [Array<String>] fields
+  # @option options [Boolean] :nx, :xx, :gt, :lt at most one expiry condition
+  # @return [Array<Integer>] per-field feedback, see Redis::Commands::Hashes#hexpireat
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1300
+  def hexpireat(key, unix_time_seconds, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Get the expiration of one or more hash fields as an absolute Unix timestamp
+  # in seconds.
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] per-field timestamps in seconds, see Redis::Commands::Hashes#hexpiretime
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1322
+  def hexpiretime(key, *fields); end
 
   # Get the value of a hash field.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1030
+  # pkg:gem/redis#lib/redis/distributed.rb:1182
   def hget(key, field); end
 
   # Get all the fields and values in a hash.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1081
+  # pkg:gem/redis#lib/redis/distributed.rb:1250
   def hgetall(key); end
+
+  # Get the value of one or more hash fields and delete them.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1208
+  def hgetdel(key, *fields); end
+
+  # Get the value of one or more hash fields and optionally set their expiration.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1214
+  def hgetex(key, *fields, ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), persist: T.unsafe(nil)); end
 
   # Remove a fieldset from every ring node.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1133
+  # pkg:gem/redis#lib/redis/distributed.rb:1363
   def himport_discard(fieldset_name); end
 
   # Remove all fieldsets from every ring node.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1140
+  # pkg:gem/redis#lib/redis/distributed.rb:1370
   def himport_discard_all; end
 
   # Register a fieldset on every ring node. Fieldsets are scoped to a physical
   # connection, so every node that may receive an `himport_set` for a key it
   # owns needs the fieldset on its own connection.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1119
+  # pkg:gem/redis#lib/redis/distributed.rb:1348
   def himport_prepare(fieldset_name, *fields); end
 
   # Create or fully replace a hash from a fieldset prepared on the key's node.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1127
+  # pkg:gem/redis#lib/redis/distributed.rb:1357
   def himport_set(key, fieldset_name, *values); end
 
   # Increment the integer value of a hash field by the given integer number.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1061
+  # pkg:gem/redis#lib/redis/distributed.rb:1230
   def hincrby(key, field, increment); end
 
   # Increment the numeric value of a hash field by the given float number.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1066
+  # pkg:gem/redis#lib/redis/distributed.rb:1235
   def hincrbyfloat(key, field, increment); end
 
   # Get all the fields in a hash.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1071
+  # pkg:gem/redis#lib/redis/distributed.rb:1240
   def hkeys(key); end
 
   # Get the number of fields in a hash.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1006
+  # pkg:gem/redis#lib/redis/distributed.rb:1158
   def hlen(key); end
 
   # Get the values of all the given hash fields.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1035
+  # pkg:gem/redis#lib/redis/distributed.rb:1187
   def hmget(key, *fields); end
 
   # Set multiple hash fields to multiple values.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1021
+  # pkg:gem/redis#lib/redis/distributed.rb:1173
   def hmset(key, *attrs); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1108
+  # pkg:gem/redis#lib/redis/distributed.rb:126
+  def hotkeys_get; end
+
+  # pkg:gem/redis#lib/redis/distributed.rb:134
+  def hotkeys_reset; end
+
+  # pkg:gem/redis#lib/redis/distributed.rb:122
+  def hotkeys_start(**); end
+
+  # pkg:gem/redis#lib/redis/distributed.rb:130
+  def hotkeys_stop; end
+
+  # Remove the expiration from one or more hash fields, making them persistent.
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] per-field feedback, see Redis::Commands::Hashes#hpersist
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1341
+  def hpersist(key, *fields); end
+
+  # pkg:gem/redis#lib/redis/distributed.rb:1284
   def hpexpire(key, ttl, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1112
+  # Set the expiration for one or more hash fields as an absolute Unix timestamp
+  # in milliseconds.
+  #
+  # @param [String] key
+  # @param [Integer] unix_time_milliseconds absolute expiration timestamp in milliseconds since epoch
+  # @param [Array<String>] fields
+  # @option options [Boolean] :nx, :xx, :gt, :lt at most one expiry condition
+  # @return [Array<Integer>] per-field feedback, see Redis::Commands::Hashes#hpexpireat
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1312
+  def hpexpireat(key, unix_time_milliseconds, *fields, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Get the expiration of one or more hash fields as an absolute Unix timestamp
+  # in milliseconds.
+  #
+  # @param [String] key
+  # @param [Array<String>] fields
+  # @return [Array<Integer>] per-field timestamps in milliseconds, see Redis::Commands::Hashes#hpexpiretime
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1332
+  def hpexpiretime(key, *fields); end
+
+  # pkg:gem/redis#lib/redis/distributed.rb:1288
   def hpttl(key, *fields); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1045
+  # pkg:gem/redis#lib/redis/distributed.rb:1197
   def hrandfield(key, count = T.unsafe(nil), **options); end
 
   # Scan a hash
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1094
+  # pkg:gem/redis#lib/redis/distributed.rb:1270
   def hscan(key, cursor, **options); end
 
   # Scan a hash and return an enumerator
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1099
+  # pkg:gem/redis#lib/redis/distributed.rb:1275
   def hscan_each(key, **options, &block); end
 
   # Set multiple hash fields to multiple values.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1011
+  # pkg:gem/redis#lib/redis/distributed.rb:1163
   def hset(key, *attrs); end
+
+  # Set the value of one or more hash fields, and optionally their expiration.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1220
+  def hsetex(key, *attrs, fnx: T.unsafe(nil), fxx: T.unsafe(nil), ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), keepttl: T.unsafe(nil)); end
 
   # Set the value of a hash field, only if the field does not exist.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1016
+  # pkg:gem/redis#lib/redis/distributed.rb:1168
   def hsetnx(key, field, value); end
 
   # Get the length of the value stored in a hash field
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1104
+  # pkg:gem/redis#lib/redis/distributed.rb:1280
   def hstrlen(key, field); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1089
+  # pkg:gem/redis#lib/redis/distributed.rb:1265
   def httl(key, *fields); end
 
   # Get all the values in a hash.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1076
+  # pkg:gem/redis#lib/redis/distributed.rb:1245
   def hvals(key); end
 
   # Increment the integer value of a key by one.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:285
+  # pkg:gem/redis#lib/redis/distributed.rb:317
   def incr(key); end
 
   # Increment the integer value of a key by the given integer number.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:290
+  # pkg:gem/redis#lib/redis/distributed.rb:322
   def incrby(key, increment); end
 
   # Increment the numeric value of a key by the given float number.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:295
+  # pkg:gem/redis#lib/redis/distributed.rb:327
   def incrbyfloat(key, increment); end
+
+  # Increment the numeric value of a key atomically, with optional bounds
+  # and expiration control.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:333
+  def increx(key, **options); end
 
   # Get information and statistics about the server.
   #
   # pkg:gem/redis#lib/redis/distributed.rb:103
-  def info(cmd = T.unsafe(nil)); end
+  def info(*sections); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1335
+  # pkg:gem/redis#lib/redis/distributed.rb:1824
   def inspect; end
 
   # Append one or more values to the JSON array at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:401
+  # pkg:gem/redis#lib/redis/distributed.rb:449
   def json_arrappend(key, path, *values, **options); end
 
   # Return the index of the first occurrence of a scalar in the JSON array at a path.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:406
+  # pkg:gem/redis#lib/redis/distributed.rb:454
   def json_arrindex(key, path, value, **options); end
 
   # Insert one or more values into the JSON array at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:411
+  # pkg:gem/redis#lib/redis/distributed.rb:459
   def json_arrinsert(key, path, index, *values, **options); end
 
   # Return the length of the JSON array at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:416
+  # pkg:gem/redis#lib/redis/distributed.rb:464
   def json_arrlen(key, path = T.unsafe(nil)); end
 
   # Remove and return an element from the JSON array at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:421
+  # pkg:gem/redis#lib/redis/distributed.rb:469
   def json_arrpop(key, path = T.unsafe(nil), index = T.unsafe(nil), **options); end
 
   # Trim the JSON array at a path in the document stored under a key to an inclusive range.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:426
+  # pkg:gem/redis#lib/redis/distributed.rb:474
   def json_arrtrim(key, path, start, stop); end
 
   # Clear the container and numeric JSON value(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:391
+  # pkg:gem/redis#lib/redis/distributed.rb:439
   def json_clear(key, path = T.unsafe(nil)); end
 
   # Report the size in bytes of the JSON value(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:466
+  # pkg:gem/redis#lib/redis/distributed.rb:514
   def json_debug_memory(key, path = T.unsafe(nil)); end
 
   # Delete the JSON value(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:381
+  # pkg:gem/redis#lib/redis/distributed.rb:429
   def json_del(key, path = T.unsafe(nil)); end
 
   # Delete the JSON value(s) at a path in the document stored under a key (alias of json_del).
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:386
+  # pkg:gem/redis#lib/redis/distributed.rb:434
   def json_forget(key, path = T.unsafe(nil)); end
 
   # Get the JSON value(s) at one or more paths in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:358
+  # pkg:gem/redis#lib/redis/distributed.rb:406
   def json_get(key, *paths, **options); end
 
   # Merge a JSON value into the document stored under a key at a path.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:396
+  # pkg:gem/redis#lib/redis/distributed.rb:444
   def json_merge(key, path, value, **options); end
 
   # Get the values at a path from several keys. Keys are grouped by node, queried per node, and
   # reassembled in the original key order.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:370
+  # pkg:gem/redis#lib/redis/distributed.rb:418
   def json_mget(*keys, path, **options); end
 
   # Set one or more JSON values. The keys may live on different nodes and the operation must be
   # atomic, so it cannot be distributed.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:364
+  # pkg:gem/redis#lib/redis/distributed.rb:412
   def json_mset(*); end
 
   # Increment the numeric JSON value(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:431
+  # pkg:gem/redis#lib/redis/distributed.rb:479
   def json_numincrby(key, path, number); end
 
   # Return the key names of the JSON object(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:441
+  # pkg:gem/redis#lib/redis/distributed.rb:489
   def json_objkeys(key, path = T.unsafe(nil)); end
 
   # Return the number of keys in the JSON object(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:446
+  # pkg:gem/redis#lib/redis/distributed.rb:494
   def json_objlen(key, path = T.unsafe(nil)); end
 
   # Set the JSON value at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:353
+  # pkg:gem/redis#lib/redis/distributed.rb:401
   def json_set(key, path, value, **options); end
 
   # Append a string to the JSON string(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:456
+  # pkg:gem/redis#lib/redis/distributed.rb:504
   def json_strappend(key, path, value, **options); end
 
   # Return the length of the JSON string(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:451
+  # pkg:gem/redis#lib/redis/distributed.rb:499
   def json_strlen(key, path = T.unsafe(nil)); end
 
   # Toggle the boolean JSON value(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:461
+  # pkg:gem/redis#lib/redis/distributed.rb:509
   def json_toggle(key, path); end
 
   # Return the type name(s) of the JSON value(s) at a path in the document stored under a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:436
+  # pkg:gem/redis#lib/redis/distributed.rb:484
   def json_type(key, path = T.unsafe(nil)); end
 
   # Find all keys matching the given pattern.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:225
+  # pkg:gem/redis#lib/redis/distributed.rb:252
   def keys(glob = T.unsafe(nil)); end
 
   # Get the UNIX time stamp of the last successful save to disk.
@@ -7706,97 +9971,102 @@ class Redis::Distributed
   # pkg:gem/redis#lib/redis/distributed.rb:108
   def lastsave; end
 
+  # Find the longest common subsequence of the strings stored at two keys.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:591
+  def lcs(key1, key2, **options); end
+
   # Get an element from a list by its index.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:673
+  # pkg:gem/redis#lib/redis/distributed.rb:733
   def lindex(key, index); end
 
   # Insert an element before or after another element in a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:678
+  # pkg:gem/redis#lib/redis/distributed.rb:738
   def linsert(key, where, pivot, value); end
 
   # Get the length of a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:546
+  # pkg:gem/redis#lib/redis/distributed.rb:606
   def llen(key); end
 
   # Remove the first/last element in a list, append/prepend it to another list and return it.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:551
+  # pkg:gem/redis#lib/redis/distributed.rb:611
   def lmove(source, destination, where_source, where_destination); end
 
   # Remove multiple elements from the head/tail of a list, append/prepend
   # them to another list and return them.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:559
+  # pkg:gem/redis#lib/redis/distributed.rb:619
   def lmovem(source, destination, where_source, where_destination, count: T.unsafe(nil), exactly: T.unsafe(nil), order: T.unsafe(nil)); end
 
   # Iterate over keys, removing elements from the first non list found.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:710
+  # pkg:gem/redis#lib/redis/distributed.rb:770
   def lmpop(*keys, modifier: T.unsafe(nil), count: T.unsafe(nil)); end
 
   # Remove and get the first elements in a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:606
+  # pkg:gem/redis#lib/redis/distributed.rb:666
   def lpop(key, count = T.unsafe(nil)); end
 
   # Prepend one or more values to a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:586
+  # pkg:gem/redis#lib/redis/distributed.rb:646
   def lpush(key, value); end
 
   # Prepend a value to a list, only if the list exists.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:591
+  # pkg:gem/redis#lib/redis/distributed.rb:651
   def lpushx(key, value); end
 
   # Get a range of elements from a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:683
+  # pkg:gem/redis#lib/redis/distributed.rb:743
   def lrange(key, start, stop); end
 
   # Remove elements from a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:688
+  # pkg:gem/redis#lib/redis/distributed.rb:748
   def lrem(key, count, value); end
 
   # Set the value of an element in a list by its index.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:693
+  # pkg:gem/redis#lib/redis/distributed.rb:753
   def lset(key, index, value); end
 
   # Trim a list to the specified range.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:698
+  # pkg:gem/redis#lib/redis/distributed.rb:758
   def ltrim(key, start, stop); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1040
+  # pkg:gem/redis#lib/redis/distributed.rb:1192
   def mapped_hmget(key, *fields); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1025
+  # pkg:gem/redis#lib/redis/distributed.rb:1177
   def mapped_hmset(key, hash); end
 
   # Get the values of all the given keys as a Hash.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:477
+  # pkg:gem/redis#lib/redis/distributed.rb:525
   def mapped_mget(*keys); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:324
+  # pkg:gem/redis#lib/redis/distributed.rb:362
   def mapped_mset(_hash); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:333
+  # pkg:gem/redis#lib/redis/distributed.rb:371
   def mapped_msetnx(_hash); end
 
   # Get the values of all the given keys as an Array.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:471
+  # pkg:gem/redis#lib/redis/distributed.rb:519
   def mget(*keys); end
 
   # Transfer a key from the connected instance to another instance.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:183
+  # pkg:gem/redis#lib/redis/distributed.rb:210
   def migrate(_key, _options); end
 
   # Listen for all requests received by the server in real time.
@@ -7806,22 +10076,22 @@ class Redis::Distributed
 
   # Move a key to another database.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:230
+  # pkg:gem/redis#lib/redis/distributed.rb:257
   def move(key, db); end
 
   # Set multiple keys to multiple values.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:320
+  # pkg:gem/redis#lib/redis/distributed.rb:358
   def mset(*); end
 
   # Set multiple keys to multiple values, only if none of the keys exist.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:329
+  # pkg:gem/redis#lib/redis/distributed.rb:367
   def msetnx(*); end
 
   # Mark the start of a transaction block.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1263
+  # pkg:gem/redis#lib/redis/distributed.rb:1499
   def multi(&block); end
 
   # pkg:gem/redis#lib/redis/distributed.rb:34
@@ -7832,38 +10102,38 @@ class Redis::Distributed
 
   # Remove the expiration from a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:128
+  # pkg:gem/redis#lib/redis/distributed.rb:155
   def persist(key); end
 
   # Set a key's time to live in milliseconds.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:153
+  # pkg:gem/redis#lib/redis/distributed.rb:180
   def pexpire(key, milliseconds, **kwarg); end
 
   # Set the expiration for a key as number of milliseconds from UNIX Epoch.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:158
+  # pkg:gem/redis#lib/redis/distributed.rb:185
   def pexpireat(key, ms_unix_time, **kwarg); end
 
   # Get the expiration for a key as number of milliseconds from UNIX Epoch.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:163
+  # pkg:gem/redis#lib/redis/distributed.rb:190
   def pexpiretime(key); end
 
   # Add one or more members to a HyperLogLog structure.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1293
+  # pkg:gem/redis#lib/redis/distributed.rb:1772
   def pfadd(key, member); end
 
   # Get the approximate cardinality of members added to HyperLogLog structure.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1298
+  # pkg:gem/redis#lib/redis/distributed.rb:1777
   def pfcount(*keys); end
 
   # Merge multiple HyperLogLog values into an unique value that will approximate the cardinality of the union of
   # the observed Sets of the source HyperLogLog structures.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1306
+  # pkg:gem/redis#lib/redis/distributed.rb:1785
   def pfmerge(dest_key, *source_key); end
 
   # Ping the server.
@@ -7871,29 +10141,29 @@ class Redis::Distributed
   # pkg:gem/redis#lib/redis/distributed.rb:64
   def ping; end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1258
+  # pkg:gem/redis#lib/redis/distributed.rb:1494
   def pipelined; end
 
   # Set the time to live in milliseconds of a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:310
+  # pkg:gem/redis#lib/redis/distributed.rb:348
   def psetex(key, ttl, value); end
 
   # Listen for messages published to channels matching the given patterns.
   # See the [Redis Server PSUBSCRIBE documentation](https://redis.io/docs/latest/commands/psubscribe/)
   # for further details
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1223
+  # pkg:gem/redis#lib/redis/distributed.rb:1453
   def psubscribe(*channels, &block); end
 
   # Get the time to live (in milliseconds) for a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:168
+  # pkg:gem/redis#lib/redis/distributed.rb:195
   def pttl(key); end
 
   # Post a message to a channel.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1192
+  # pkg:gem/redis#lib/redis/distributed.rb:1422
   def publish(channel, message); end
 
   # Stop listening for messages posted to channels matching the given
@@ -7901,7 +10171,7 @@ class Redis::Distributed
   # See the [Redis Server PUNSUBSCRIBE documentation](https://redis.io/docs/latest/commands/punsubscribe/)
   # for further details
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1231
+  # pkg:gem/redis#lib/redis/distributed.rb:1461
   def punsubscribe(*channels); end
 
   # Close the connection.
@@ -7911,22 +10181,22 @@ class Redis::Distributed
 
   # Return a random key from the keyspace.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:242
+  # pkg:gem/redis#lib/redis/distributed.rb:269
   def randomkey; end
 
   # Rename a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:247
+  # pkg:gem/redis#lib/redis/distributed.rb:274
   def rename(old_name, new_name); end
 
   # Rename a key, only if the new key does not exist.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:254
+  # pkg:gem/redis#lib/redis/distributed.rb:281
   def renamenx(old_name, new_name); end
 
   # Create a key using the serialized value, previously obtained using DUMP.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:178
+  # pkg:gem/redis#lib/redis/distributed.rb:205
   def restore(key, ttl, serialized_value, **options); end
 
   # pkg:gem/redis#lib/redis/distributed.rb:18
@@ -7934,64 +10204,69 @@ class Redis::Distributed
 
   # Remove and get the last elements in a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:611
+  # pkg:gem/redis#lib/redis/distributed.rb:671
   def rpop(key, count = T.unsafe(nil)); end
 
   # Remove the last element in a list, append it to another list and return
   # it.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:617
+  # pkg:gem/redis#lib/redis/distributed.rb:677
   def rpoplpush(source, destination); end
 
   # Append one or more values to a list.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:596
+  # pkg:gem/redis#lib/redis/distributed.rb:656
   def rpush(key, value); end
 
   # Append a value to a list, only if the list exists.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:601
+  # pkg:gem/redis#lib/redis/distributed.rb:661
   def rpushx(key, value); end
 
   # Add one or more members to a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:722
+  # pkg:gem/redis#lib/redis/distributed.rb:782
   def sadd(key, *members); end
 
   # Add one or more members to a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:727
+  # pkg:gem/redis#lib/redis/distributed.rb:787
   def sadd?(key, *members); end
+
+  # Add one or more members to a set and optionally set their expiration.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:792
+  def saddex(key, *members, mnx: T.unsafe(nil), mxx: T.unsafe(nil), ex: T.unsafe(nil), px: T.unsafe(nil), exat: T.unsafe(nil), pxat: T.unsafe(nil), keepttl: T.unsafe(nil)); end
 
   # Synchronously save the dataset to disk.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:118
+  # pkg:gem/redis#lib/redis/distributed.rb:139
   def save; end
 
   # Get the number of members in a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:717
+  # pkg:gem/redis#lib/redis/distributed.rb:777
   def scard(key); end
 
   # Control remote script registry.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1288
+  # pkg:gem/redis#lib/redis/distributed.rb:1547
   def script(subcommand, *args); end
 
   # Subtract multiple sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:784
+  # pkg:gem/redis#lib/redis/distributed.rb:898
   def sdiff(*keys); end
 
   # Get the number of members in the difference between the first set and
   # all successive sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:801
+  # pkg:gem/redis#lib/redis/distributed.rb:915
   def sdiffcard(*keys, limit: T.unsafe(nil)); end
 
   # Subtract multiple sets and store the resulting set in a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:792
+  # pkg:gem/redis#lib/redis/distributed.rb:906
   def sdiffstore(destination, *keys); end
 
   # Change the selected database for the current connection.
@@ -8001,297 +10276,465 @@ class Redis::Distributed
 
   # Set the string value of a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:300
+  # pkg:gem/redis#lib/redis/distributed.rb:338
   def set(key, value, **options); end
 
   # Sets or clears the bit at offset in the string value stored at key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:495
+  # pkg:gem/redis#lib/redis/distributed.rb:543
   def setbit(key, offset, value); end
 
   # Set the time to live in seconds of a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:305
+  # pkg:gem/redis#lib/redis/distributed.rb:343
   def setex(key, ttl, value); end
 
   # Set the value of a key, only if the key does not exist.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:315
+  # pkg:gem/redis#lib/redis/distributed.rb:353
   def setnx(key, value); end
 
   # Overwrite part of a string at key starting at the specified offset.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:485
+  # pkg:gem/redis#lib/redis/distributed.rb:533
   def setrange(key, offset, value); end
+
+  # Set the time to live in seconds for one or more set members.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:834
+  def sexpire(key, ttl, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Set the expiration for one or more set members as an absolute Unix
+  # timestamp in seconds.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:845
+  def sexpireat(key, unix_time_seconds, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Get the expiration of one or more set members as an absolute Unix
+  # timestamp in seconds.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:867
+  def sexpiretime(key, *members); end
 
   # Intersect multiple sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:809
+  # pkg:gem/redis#lib/redis/distributed.rb:923
   def sinter(*keys); end
+
+  # Get the number of members in the intersection of multiple sets.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:931
+  def sintercard(*keys, limit: T.unsafe(nil)); end
 
   # Intersect multiple sets and store the resulting set in a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:817
+  # pkg:gem/redis#lib/redis/distributed.rb:939
   def sinterstore(destination, *keys); end
 
   # Determine if a given value is a member of a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:759
+  # pkg:gem/redis#lib/redis/distributed.rb:824
   def sismember(key, member); end
 
   # Get all the members in a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:769
+  # pkg:gem/redis#lib/redis/distributed.rb:883
   def smembers(key); end
 
   # Determine if multiple values are members of a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:764
+  # pkg:gem/redis#lib/redis/distributed.rb:829
   def smismember(key, *members); end
 
   # Move a member from one set to another.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:752
+  # pkg:gem/redis#lib/redis/distributed.rb:817
   def smove(source, destination, member); end
 
   # Sort the elements in a list, set or sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:261
+  # pkg:gem/redis#lib/redis/distributed.rb:288
   def sort(key, **options); end
+
+  # Sort the elements in a list, set or sorted set without storing the result.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:295
+  def sort_ro(key, **options); end
+
+  # Remove the expiration from one or more set members.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:878
+  def spersist(key, *members); end
+
+  # Set the time to live in milliseconds for one or more set members.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:839
+  def spexpire(key, ttl, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Set the expiration for one or more set members as an absolute Unix
+  # timestamp in milliseconds.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:851
+  def spexpireat(key, unix_time_milliseconds, *members, nx: T.unsafe(nil), xx: T.unsafe(nil), gt: T.unsafe(nil), lt: T.unsafe(nil)); end
+
+  # Get the expiration of one or more set members as an absolute Unix
+  # timestamp in milliseconds.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:873
+  def spexpiretime(key, *members); end
 
   # Remove and return a random member from a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:742
+  # pkg:gem/redis#lib/redis/distributed.rb:807
   def spop(key, count = T.unsafe(nil)); end
+
+  # Get the time to live in milliseconds for one or more set members.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:861
+  def spttl(key, *members); end
 
   # Get a random member from a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:747
+  # pkg:gem/redis#lib/redis/distributed.rb:812
   def srandmember(key, count = T.unsafe(nil)); end
 
   # Remove one or more members from a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:732
+  # pkg:gem/redis#lib/redis/distributed.rb:797
   def srem(key, *members); end
 
   # Remove one or more members from a set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:737
+  # pkg:gem/redis#lib/redis/distributed.rb:802
   def srem?(key, *members); end
 
   # Scan a set
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:774
+  # pkg:gem/redis#lib/redis/distributed.rb:888
   def sscan(key, cursor, **options); end
 
   # Scan a set and return an enumerator
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:779
+  # pkg:gem/redis#lib/redis/distributed.rb:893
   def sscan_each(key, **options, &block); end
 
   # Get the length of the value stored in a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:533
+  # pkg:gem/redis#lib/redis/distributed.rb:586
   def strlen(key); end
+
+  # Get the time to live in seconds for one or more set members.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:856
+  def sttl(key, *members); end
 
   # Listen for messages published to the given channels.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1201
+  # pkg:gem/redis#lib/redis/distributed.rb:1431
   def subscribe(channel, *channels, &block); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1196
+  # pkg:gem/redis#lib/redis/distributed.rb:1426
   def subscribed?; end
 
   # Add multiple sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:825
+  # pkg:gem/redis#lib/redis/distributed.rb:947
   def sunion(*keys); end
 
   # Get the number of distinct members in the union of multiple sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:841
+  # pkg:gem/redis#lib/redis/distributed.rb:963
   def sunioncard(*keys, approx: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Add multiple sets and store the resulting set in a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:833
+  # pkg:gem/redis#lib/redis/distributed.rb:955
   def sunionstore(destination, *keys); end
 
   # Get server time: an UNIX timestamp and the elapsed microseconds in the current second.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:123
+  # pkg:gem/redis#lib/redis/distributed.rb:150
   def time; end
 
   # Get the time to live (in seconds) for a key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:148
+  # pkg:gem/redis#lib/redis/distributed.rb:175
   def ttl(key); end
 
   # Determine the type stored at key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:270
+  # pkg:gem/redis#lib/redis/distributed.rb:302
   def type(key); end
 
   # Unlink keys.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:197
+  # pkg:gem/redis#lib/redis/distributed.rb:224
   def unlink(*args); end
 
   # Stop listening for messages posted to the given channels.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1214
+  # pkg:gem/redis#lib/redis/distributed.rb:1444
   def unsubscribe(*channels); end
 
   # Forget about all watched keys.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1250
+  # pkg:gem/redis#lib/redis/distributed.rb:1485
   def unwatch; end
+
+  # Add a new element into a vector set, or update its vector if it already exists.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1587
+  def vadd(key, vector, element, **options); end
+
+  # Return the number of elements in a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1592
+  def vcard(key); end
+
+  # Return the number of dimensions of the vectors in a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1597
+  def vdim(key); end
+
+  # Return the approximate vector associated with an element in a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1602
+  def vemb(key, element, **options); end
+
+  # Return the JSON attributes associated with an element in a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1612
+  def vgetattr(key, element, **options); end
+
+  # Return metadata and internal details about a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1637
+  def vinfo(key); end
+
+  # Check if an element exists in a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1627
+  def vismember(key, element); end
+
+  # Return the neighbors of an element at each layer in the HNSW graph.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1632
+  def vlinks(key, element, **options); end
+
+  # Return one or more random elements from a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1642
+  def vrandmember(key, count = T.unsafe(nil)); end
+
+  # Return elements of a vector set in a lexicographical range.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1647
+  def vrange(key, start, stop, count = T.unsafe(nil)); end
+
+  # Remove an element from a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1622
+  def vrem(key, element); end
+
+  # Associate, update or delete the JSON attributes of an element in a vector set.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1607
+  def vsetattr(key, element, attributes); end
+
+  # Return elements of a vector set by vector similarity.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1617
+  def vsim(key, **options); end
+
+  # Block until each node has fsynced this ring's preceding writes to its AOF and/or its
+  # replicas'. Returns one `[local, replicas]` pair per node.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:145
+  def waitaof(numlocal, numreplicas, timeout); end
 
   # Watch the given keys to determine execution of the MULTI/EXEC block.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:1236
+  # pkg:gem/redis#lib/redis/distributed.rb:1466
   def watch(*keys, &block); end
 
   # Add one or more members to a sorted set, or update the score for members
   # that already exist.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:855
+  # pkg:gem/redis#lib/redis/distributed.rb:977
   def zadd(key, *args, **); end
 
   # Get the number of members in a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:849
+  # pkg:gem/redis#lib/redis/distributed.rb:971
   def zcard(key); end
 
   # Get the number of members in a particular score range.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:951
+  # pkg:gem/redis#lib/redis/distributed.rb:1095
   def zcount(key, min, max); end
 
   # Return the difference between the first and all successive input sorted sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:989
+  # pkg:gem/redis#lib/redis/distributed.rb:1141
   def zdiff(*keys, **options); end
 
   # Compute the difference between the first and all successive input sorted sets
   # and store the resulting sorted set in a new key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:998
+  # pkg:gem/redis#lib/redis/distributed.rb:1150
   def zdiffstore(destination, *keys, **options); end
 
   # Increment the score of a member in a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:861
+  # pkg:gem/redis#lib/redis/distributed.rb:983
   def zincrby(key, increment, member); end
 
   # Get the intersection of multiple sorted sets
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:956
+  # pkg:gem/redis#lib/redis/distributed.rb:1100
   def zinter(*keys, **options); end
+
+  # Get the number of members in the intersection of multiple sorted sets.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1108
+  def zintercard(*keys, limit: T.unsafe(nil)); end
 
   # Intersect multiple sorted sets and store the resulting sorted set in a new
   # key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:965
+  # pkg:gem/redis#lib/redis/distributed.rb:1117
   def zinterstore(destination, *keys, **options); end
+
+  # Atomically move members from one sorted set to another, preserving their scores.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1022
+  def zmove(source, destination, **options); end
+
+  # Atomically move the given members from one sorted set to another, preserving their scores.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1037
+  def zmovemember(source, destination, members, **options); end
 
   # Iterate over keys, removing members from the first non empty sorted set found.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:893
+  # pkg:gem/redis#lib/redis/distributed.rb:1015
   def zmpop(*keys, modifier: T.unsafe(nil), count: T.unsafe(nil)); end
 
   # Get the scores associated with the given members in a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:881
+  # pkg:gem/redis#lib/redis/distributed.rb:1003
   def zmscore(key, *members); end
 
   # Get one or more random members from a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:876
+  # pkg:gem/redis#lib/redis/distributed.rb:998
   def zrandmember(key, count = T.unsafe(nil), **options); end
 
   # Return a range of members in a sorted set, by index, score or lexicographical ordering.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:900
+  # pkg:gem/redis#lib/redis/distributed.rb:1044
   def zrange(key, start, stop, **options); end
 
   # Return a range of members in a sorted set, by score.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:935
+  # pkg:gem/redis#lib/redis/distributed.rb:1079
   def zrangebyscore(key, min, max, **options); end
 
   # Select a range of members in a sorted set, by index, score or lexicographical ordering
   # and store the resulting sorted set in a new key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:906
+  # pkg:gem/redis#lib/redis/distributed.rb:1050
   def zrangestore(dest_key, src_key, start, stop, **options); end
 
   # Determine the index of a member in a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:919
+  # pkg:gem/redis#lib/redis/distributed.rb:1063
   def zrank(key, member, **options); end
 
   # Remove one or more members from a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:866
+  # pkg:gem/redis#lib/redis/distributed.rb:988
   def zrem(key, member); end
 
   # Remove all members in a sorted set within the given indexes.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:930
+  # pkg:gem/redis#lib/redis/distributed.rb:1074
   def zremrangebyrank(key, start, stop); end
 
   # Remove all members in a sorted set within the given scores.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:946
+  # pkg:gem/redis#lib/redis/distributed.rb:1090
   def zremrangebyscore(key, min, max); end
 
   # Return a range of members in a sorted set, by index, with scores ordered
   # from high to low.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:914
+  # pkg:gem/redis#lib/redis/distributed.rb:1058
   def zrevrange(key, start, stop, **options); end
 
   # Return a range of members in a sorted set, by score, with scores ordered
   # from high to low.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:941
+  # pkg:gem/redis#lib/redis/distributed.rb:1085
   def zrevrangebyscore(key, max, min, **options); end
 
   # Determine the index of a member in a sorted set, with scores ordered from
   # high to low.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:925
+  # pkg:gem/redis#lib/redis/distributed.rb:1069
   def zrevrank(key, member, **options); end
 
   # Get the score associated with the given member in a sorted set.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:871
+  # pkg:gem/redis#lib/redis/distributed.rb:993
   def zscore(key, member); end
 
   # Return the union of multiple sorted sets.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:973
+  # pkg:gem/redis#lib/redis/distributed.rb:1125
   def zunion(*keys, **options); end
 
   # Add multiple sorted sets and store the resulting sorted set in a new key.
   #
-  # pkg:gem/redis#lib/redis/distributed.rb:981
+  # pkg:gem/redis#lib/redis/distributed.rb:1133
   def zunionstore(destination, *keys, **options); end
 
   protected
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1360
+  # pkg:gem/redis#lib/redis/distributed.rb:1877
   def ensure_same_node(command, keys); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1355
+  # pkg:gem/redis#lib/redis/distributed.rb:1844
   def key_tag(key); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1351
+  # pkg:gem/redis#lib/redis/distributed.rb:1840
   def node_index_for(key); end
 
-  # pkg:gem/redis#lib/redis/distributed.rb:1345
+  # pkg:gem/redis#lib/redis/distributed.rb:1834
   def on_each_node(command, *args); end
+
+  # pkg:gem/redis#lib/redis/distributed.rb:1856
+  def release_watch_key(key); end
+
+  # Keys SORT/SORT_RO touch, for same-node routing. A BY/GET pattern without `*` never reads
+  # another key (`BY nosort` skips sorting, `GET #` yields the element itself), so it is
+  # left out.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1872
+  def sort_keys(key, options); end
+
+  # The key #multi, #exec, #discard and #unwatch run against. After #multi the watched key no
+  # longer pins other commands to its node, but these methods still target that node so that
+  # an explicit #unwatch or a second #multi keeps working as before.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1852
+  def transaction_key; end
+
+  # Cleanup while another error propagates. The error may come from a different node, so the
+  # UNWATCH is always attempted, and a connection error from it does not hide the original.
+  #
+  # pkg:gem/redis#lib/redis/distributed.rb:1863
+  def unwatch_after_error(key); end
 end
 
 # pkg:gem/redis#lib/redis/distributed.rb:7
@@ -8303,34 +10746,43 @@ class Redis::Distributed::CannotDistribute < ::RuntimeError
   def message; end
 end
 
-# pkg:gem/redis#lib/redis/pipeline.rb:80
+# pkg:gem/redis#lib/redis/distributed.rb:117
+Redis::Distributed::HOTKEYS_NOT_SUPPORTED = T.let(T.unsafe(nil), String)
+
+# pkg:gem/redis#lib/redis/pipeline.rb:85
 class Redis::Future < ::BasicObject
-  # pkg:gem/redis#lib/redis/pipeline.rb:83
+  # pkg:gem/redis#lib/redis/pipeline.rb:88
   def initialize(command, coerce, exception); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:94
+  # pkg:gem/redis#lib/redis/pipeline.rb:99
   def _set(object); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:108
+  # pkg:gem/redis#lib/redis/pipeline.rb:104
+  def _set_unless_error(object); end
+
+  # pkg:gem/redis#lib/redis/pipeline.rb:117
   def class; end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:90
+  # pkg:gem/redis#lib/redis/pipeline.rb:95
   def inspect; end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:104
+  # pkg:gem/redis#lib/redis/pipeline.rb:113
   def is_a?(other); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:99
+  # pkg:gem/redis#lib/redis/pipeline.rb:108
   def value; end
 end
 
-# pkg:gem/redis#lib/redis/pipeline.rb:81
+# pkg:gem/redis#lib/redis/pipeline.rb:86
 Redis::Future::FutureNotReady = T.let(T.unsafe(nil), Redis::FutureNotReady)
 
-# pkg:gem/redis#lib/redis/pipeline.rb:74
+# pkg:gem/redis#lib/redis/pipeline.rb:75
 class Redis::FutureNotReady < ::RuntimeError
-  # pkg:gem/redis#lib/redis/pipeline.rb:75
+  # pkg:gem/redis#lib/redis/pipeline.rb:76
   def initialize; end
+
+  # pkg:gem/redis#lib/redis/pipeline.rb:80
+  def exception(*); end
 end
 
 # pkg:gem/redis#lib/redis/hash_ring.rb:7
@@ -8349,10 +10801,10 @@ class Redis::HashRing
 
   # get the node in the hash ring for this key
   #
-  # pkg:gem/redis#lib/redis/hash_ring.rb:46
+  # pkg:gem/redis#lib/redis/hash_ring.rb:47
   def get_node(key); end
 
-  # pkg:gem/redis#lib/redis/hash_ring.rb:52
+  # pkg:gem/redis#lib/redis/hash_ring.rb:53
   def iter_nodes(key); end
 
   # this is the default in libmemcached
@@ -8382,13 +10834,13 @@ class Redis::HashRing
 
   # Find the closest index in HashRing with value <= the given value
   #
-  # pkg:gem/redis#lib/redis/hash_ring.rb:73
+  # pkg:gem/redis#lib/redis/hash_ring.rb:74
   def binary_search(ary, value); end
 
-  # pkg:gem/redis#lib/redis/hash_ring.rb:64
+  # pkg:gem/redis#lib/redis/hash_ring.rb:65
   def hash_for(key); end
 
-  # pkg:gem/redis#lib/redis/hash_ring.rb:68
+  # pkg:gem/redis#lib/redis/hash_ring.rb:69
   def server_hash_for(key); end
 end
 
@@ -8404,6 +10856,955 @@ class Redis::InheritedError < ::Redis::BaseConnectionError; end
 #
 # pkg:gem/redis#lib/redis/errors.rb:62
 class Redis::InvalidClientOptionError < ::Redis::BaseError; end
+
+# Keyspace, keyevent and (Redis 8.8+) subkey notification support, layered on pub/sub.
+#
+# Layer 1 — {Channels} builders and {Parser} are usable directly inside the existing
+# subscribe/psubscribe DSL. Layer 2 — {Manager} (built via {Redis#keyspace_notifications})
+# owns a dedicated connection and background thread and dispatches parsed {Notification}
+# objects to handlers.
+#
+# Notifications must be enabled on the server via the `notify-keyspace-events`
+# configuration (a server-side, per-node setting — this library deliberately does not
+# set it for you). Notification channels are emitted by the server; do not PUBLISH to
+# them manually. See specs/keyspace-notifications/user-guide.md.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications.rb:15
+module Redis::KeyspaceNotifications; end
+
+# Builders for keyspace-notification channel names and psubscribe patterns.
+#
+# All builders return BINARY (ASCII-8BIT) encoded strings so that keys containing
+# arbitrary bytes concatenate safely. The +db:+ argument accepts a non-negative
+# Integer or the literal <tt>"*"</tt> (database wildcard, for pattern subscriptions).
+# The +key+/+event+ arguments may themselves contain glob characters when the
+# channel is meant to be used with +psubscribe+.
+#
+# @example Watch every event on keys under a prefix
+#   redis.psubscribe(Redis::KeyspaceNotifications::Channels.keyspace("user:*", db: 0)) { |on| ... }
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:15
+module Redis::KeyspaceNotifications::Channels
+  private
+
+  # @api private
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:107
+  def build(family, db, suffix); end
+
+  # Escapes Redis glob metacharacters (`*`, `?`, `[`, `]`, `\`) so a literal
+  # key can be embedded in a psubscribe pattern without matching other keys.
+  #
+  # @param value [String]
+  # @return [String] the escaped value (BINARY encoded)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:99
+  def glob_escape(value); end
+
+  # Channel carrying every key receiving +event+; the message payload is the key name.
+  #
+  # @param event [String] event name (e.g. "expired") or glob pattern
+  # @param db [Integer, String] database index or "*"
+  # @return [String] <tt>__keyevent@<db>__:<event></tt> (BINARY encoded)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:41
+  def keyevent(event, db: T.unsafe(nil)); end
+
+  # Channel carrying every event happening to +key+; the message payload is the event name.
+  #
+  # @param key [String] key name or glob pattern
+  # @param db [Integer, String] database index or "*"
+  # @return [String] <tt>__keyspace@<db>__:<key></tt> (BINARY encoded)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:32
+  def keyspace(key, db: T.unsafe(nil)); end
+
+  # Subkey channel for +event+; the payload carries the key and the affected subkeys.
+  # Requires Redis 8.8+ with the `T` flag in `notify-keyspace-events`.
+  #
+  # @param event [String] event name (e.g. "hdel") or glob pattern
+  # @param db [Integer, String] database index or "*"
+  # @return [String] <tt>__subkeyevent@<db>__:<event></tt> (BINARY encoded)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:61
+  def subkeyevent(event, db: T.unsafe(nil)); end
+
+  # Subkey channel for +key+; the payload carries the event and the affected subkeys.
+  # Requires Redis 8.8+ with the `S` flag in `notify-keyspace-events`.
+  #
+  # @param key [String] key name or glob pattern
+  # @param db [Integer, String] database index or "*"
+  # @return [String] <tt>__subkeyspace@<db>__:<key></tt> (BINARY encoded)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:51
+  def subkeyspace(key, db: T.unsafe(nil)); end
+
+  # Event + key channel; the payload carries the affected subkeys. The key part may be
+  # a glob pattern (e.g. <tt>subkeyspaceevent("hset", "user:*")</tt> with psubscribe).
+  # Requires Redis 8.8+ with the `V` flag in `notify-keyspace-events`.
+  #
+  # @param event [String] event name (e.g. "hset") or glob pattern
+  # @param key [String] key name or glob pattern
+  # @param db [Integer, String] database index or "*"
+  # @return [String] <tt>__subkeyspaceevent@<db>__:<event>|<key></tt> (BINARY encoded)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:89
+  def subkeyspaceevent(event, key, db: T.unsafe(nil)); end
+
+  # Exact key + subkey channel; the payload is the event name. The server only emits
+  # this family for keys that contain no newline, so such keys are rejected here.
+  # Requires Redis 8.8+ with the `I` flag in `notify-keyspace-events`.
+  #
+  # @param key [String] key name (must not contain "\n")
+  # @param subkey [String] subkey (e.g. hash field) or glob pattern
+  # @param db [Integer, String] database index or "*"
+  # @return [String] <tt>__subkeyspaceitem@<db>__:<key>\n<subkey></tt> (BINARY encoded)
+  # @raise [ArgumentError] when +key+ contains "\n"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:74
+  def subkeyspaceitem(key, subkey, db: T.unsafe(nil)); end
+
+  # @api private
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:114
+  def validate_db!(db); end
+
+  class << self
+    # @api private
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:107
+    def build(family, db, suffix); end
+
+    # Escapes Redis glob metacharacters (`*`, `?`, `[`, `]`, `\`) so a literal
+    # key can be embedded in a psubscribe pattern without matching other keys.
+    #
+    # @param value [String]
+    # @return [String] the escaped value (BINARY encoded)
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:99
+    def glob_escape(value); end
+
+    # Channel carrying every key receiving +event+; the message payload is the key name.
+    #
+    # @param event [String] event name (e.g. "expired") or glob pattern
+    # @param db [Integer, String] database index or "*"
+    # @return [String] <tt>__keyevent@<db>__:<event></tt> (BINARY encoded)
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:41
+    def keyevent(event, db: T.unsafe(nil)); end
+
+    # Channel carrying every event happening to +key+; the message payload is the event name.
+    #
+    # @param key [String] key name or glob pattern
+    # @param db [Integer, String] database index or "*"
+    # @return [String] <tt>__keyspace@<db>__:<key></tt> (BINARY encoded)
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:32
+    def keyspace(key, db: T.unsafe(nil)); end
+
+    # Subkey channel for +event+; the payload carries the key and the affected subkeys.
+    # Requires Redis 8.8+ with the `T` flag in `notify-keyspace-events`.
+    #
+    # @param event [String] event name (e.g. "hdel") or glob pattern
+    # @param db [Integer, String] database index or "*"
+    # @return [String] <tt>__subkeyevent@<db>__:<event></tt> (BINARY encoded)
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:61
+    def subkeyevent(event, db: T.unsafe(nil)); end
+
+    # Subkey channel for +key+; the payload carries the event and the affected subkeys.
+    # Requires Redis 8.8+ with the `S` flag in `notify-keyspace-events`.
+    #
+    # @param key [String] key name or glob pattern
+    # @param db [Integer, String] database index or "*"
+    # @return [String] <tt>__subkeyspace@<db>__:<key></tt> (BINARY encoded)
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:51
+    def subkeyspace(key, db: T.unsafe(nil)); end
+
+    # Event + key channel; the payload carries the affected subkeys. The key part may be
+    # a glob pattern (e.g. <tt>subkeyspaceevent("hset", "user:*")</tt> with psubscribe).
+    # Requires Redis 8.8+ with the `V` flag in `notify-keyspace-events`.
+    #
+    # @param event [String] event name (e.g. "hset") or glob pattern
+    # @param key [String] key name or glob pattern
+    # @param db [Integer, String] database index or "*"
+    # @return [String] <tt>__subkeyspaceevent@<db>__:<event>|<key></tt> (BINARY encoded)
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:89
+    def subkeyspaceevent(event, key, db: T.unsafe(nil)); end
+
+    # Exact key + subkey channel; the payload is the event name. The server only emits
+    # this family for keys that contain no newline, so such keys are rejected here.
+    # Requires Redis 8.8+ with the `I` flag in `notify-keyspace-events`.
+    #
+    # @param key [String] key name (must not contain "\n")
+    # @param subkey [String] subkey (e.g. hash field) or glob pattern
+    # @param db [Integer, String] database index or "*"
+    # @return [String] <tt>__subkeyspaceitem@<db>__:<key>\n<subkey></tt> (BINARY encoded)
+    # @raise [ArgumentError] when +key+ contains "\n"
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:74
+    def subkeyspaceitem(key, subkey, db: T.unsafe(nil)); end
+
+    # @api private
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:114
+    def validate_db!(db); end
+  end
+end
+
+# pkg:gem/redis#lib/redis/keyspace_notifications/channels.rb:16
+Redis::KeyspaceNotifications::Channels::FAMILIES = T.let(T.unsafe(nil), Hash)
+
+# Owns a dedicated connection and a background listener thread, and dispatches
+# parsed {Notification} objects to per-pattern handlers.
+#
+# Every subscription is a +psubscribe+ pattern (a pattern without glob characters
+# matches itself literally): the listener loop stays terminable, handler routing
+# is an exact lookup on the matched pattern, and database wildcards work. When
+# several subscribed patterns match one message, each handler fires once.
+#
+# Handlers run on the listener thread: they should be fast and must not call
+# blocking Redis commands on the manager's own connection. Handler exceptions
+# and parse errors are reported to the error handler and never kill the listener.
+#
+# On connection loss the manager reconnects (per +reconnect_attempts+, an
+# exponential 0.5s → 30s ladder by default) and re-subscribes every registered
+# pattern. A pattern the server rejects on that replay (e.g. permissions revoked
+# since it was subscribed) is evicted and reported instead of failing every
+# reconnect. Notifications published while the connection was down are lost
+# (pub/sub is fire-and-forget) — use {#on_reconnect} to reconcile after a gap.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:23
+class Redis::KeyspaceNotifications::Manager
+  # @param redis [Redis] a dedicated client the manager takes ownership of
+  #   (it is closed by {#close}; it must not be used for anything else)
+  # @param error_handler [#call, nil] receives every background error; defaults
+  #   to warning on $stderr
+  # @param reconnect_attempts [Integer, Array<Integer, Float>] number of attempts
+  #   trying to reconnect (with no sleep in between), or a list of sleep durations
+  #   between attempts — the same semantics as the `reconnect_attempts` option of
+  #   {Redis#initialize}. The budget resets after every successful
+  #   (re)subscription; an empty list disables reconnection entirely
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:46
+  def initialize(redis:, error_handler: T.unsafe(nil), reconnect_attempts: T.unsafe(nil)); end
+
+  # Stop listening, terminate the background thread and close the connection.
+  # Idempotent; safe to call from within a handler.
+  #
+  # @param timeout [Numeric] seconds to wait for the listener thread before
+  #   force-closing the connection under it
+  # @return [void]
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:439
+  def close(timeout: T.unsafe(nil)); end
+
+  # @return [Boolean]
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:427
+  def closed?; end
+
+  # Replaces the error handler. Receives parse errors, handler exceptions and
+  # connection errors; must not raise.
+  # @yieldparam error [StandardError]
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:392
+  def on_error(&block); end
+
+  # Default handler for notifications whose pattern has no dedicated handler.
+  # @yieldparam notification [Notification]
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:384
+  def on_notification(&block); end
+
+  # Called (on the listener thread) after the manager re-established a lost
+  # connection and re-subscribed. Notifications emitted during the gap are lost;
+  # use this to reconcile (e.g. invalidate caches).
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:401
+  def on_reconnect(&block); end
+
+  # @return [Array<String>] the patterns currently confirmed by the server
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:407
+  def patterns; end
+
+  # The registered intent, regardless of server confirmation — the set a
+  # reconnect replay will re-subscribe. Differs from {#patterns} while the
+  # connection is down or acknowledgments are in flight; reconciliation must
+  # compare against this.
+  #
+  # @return [Array<String>] the registered patterns
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:417
+  def registered_patterns; end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:472
+  def stop(timeout: T.unsafe(nil)); end
+
+  # Subscribe to notification channel patterns (build them with {Channels}).
+  # Re-subscribing a known pattern replaces its handler. Blocks until the server
+  # confirms every pattern, so no notification is missed after it returns. When
+  # it raises instead, no trace is left: the registration is rolled back and any
+  # pattern the server did confirm in the meantime is reverted.
+  # When called from inside a handler it cannot wait for the confirmation (only
+  # the listener thread itself reads acknowledgments) and returns immediately
+  # after issuing the command instead.
+  #
+  # @param patterns [Array<String>] channel names or psubscribe patterns
+  # @param handler [#call, nil] receives each {Notification}; falls back to the
+  #   {#on_notification} default handler when nil
+  # @return [void]
+  # @raise [SubscriptionError] when the manager is closed or confirmation times out
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:156
+  def subscribe(*patterns, handler: T.unsafe(nil), &block); end
+
+  # Watch every key receiving events matching +event+.
+  # @param event [String] event name (e.g. "expired") or glob pattern
+  # @param db [Integer, String] database index or "*"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:343
+  def subscribe_keyevent(event = T.unsafe(nil), db: T.unsafe(nil), &handler); end
+
+  # Watch every event happening to keys matching +key+.
+  # @param key [String] key name or glob pattern
+  # @param db [Integer, String] database index or "*"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:336
+  def subscribe_keyspace(key = T.unsafe(nil), db: T.unsafe(nil), &handler); end
+
+  # Watch subkey-level events matching +event+ (Redis 8.8+, flag `T`).
+  # @param event [String] event name (e.g. "hdel") or glob pattern
+  # @param db [Integer, String] database index or "*"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:357
+  def subscribe_subkeyevent(event = T.unsafe(nil), db: T.unsafe(nil), &handler); end
+
+  # Watch subkey-level events on keys matching +key+ (Redis 8.8+, flag `S`).
+  # @param key [String] key name or glob pattern
+  # @param db [Integer, String] database index or "*"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:350
+  def subscribe_subkeyspace(key = T.unsafe(nil), db: T.unsafe(nil), &handler); end
+
+  # Watch subkeys affected by +event+ on keys matching +key+ (Redis 8.8+, flag `V`).
+  # @param event [String] event name or glob pattern
+  # @param key [String] key name or glob pattern
+  # @param db [Integer, String] database index or "*"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:376
+  def subscribe_subkeyspaceevent(event = T.unsafe(nil), key = T.unsafe(nil), db: T.unsafe(nil), &handler); end
+
+  # Watch events on one exact key + subkey pair (Redis 8.8+, flag `I`).
+  # The key is treated literally — glob metacharacters in it are escaped, since
+  # every manager subscription is a psubscribe pattern — while the subkey keeps
+  # its documented glob behavior.
+  # @param key [String] key name (must not contain "\n")
+  # @param subkey [String] subkey (e.g. hash field) or glob pattern
+  # @param db [Integer, String] database index or "*"
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:368
+  def subscribe_subkeyspaceitem(key, subkey = T.unsafe(nil), db: T.unsafe(nil), &handler); end
+
+  # @return [Boolean] whether the listener is running with at least one confirmed pattern
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:422
+  def subscribed?; end
+
+  # Unsubscribe patterns; with no arguments, everything. Blocks until the server
+  # acknowledges, and only then removes the local registration — when it raises,
+  # local state still matches the server (the patterns remain subscribed) and the
+  # call can simply be retried. In-flight notifications received before the
+  # server's acknowledgment are still dispatched to their handler.
+  # When called from inside a handler (the one-shot subscription pattern) it
+  # cannot wait for the confirmation (only the listener thread itself reads
+  # acknowledgments) and commits the removal immediately after issuing the
+  # command; no further notifications reach the handler either way.
+  # Unsubscribing the last pattern stops the listener thread — a later
+  # {#subscribe} restarts it.
+  #
+  # @param patterns [Array<String>]
+  # @return [void]
+  # @raise [SubscriptionError] when the server's acknowledgment times out
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:255
+  def unsubscribe(*patterns); end
+
+  private
+
+  # A pattern stops being waited for once its confirmation is newer than the
+  # caller's install-time snapshot, or once its registration was replaced or
+  # removed (it then resolves to that operation's outcome). Called under @lock.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:898
+  def confirmed_or_replaced?(pattern, installed, stale_confirmations); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:805
+  def dispatch(pattern, channel, payload); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1084
+  def fire_reconnect; end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1104
+  def force_close_redis; end
+
+  # Whether the pattern's confirmation was minted AFTER the caller's install:
+  # a kept-but-stale entry reports the pattern as subscribed to the world but
+  # must not satisfy the replacing call's wait. Called under @lock.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:905
+  def fresh_confirmation?(pattern, stale_confirmations); end
+
+  # Waits up to +delay+ seconds between reconnect attempts, waking immediately
+  # on close or when a subscribe requests an immediate reconnect. Returns false
+  # when the manager is closing.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:487
+  def interruptible_backoff(delay); end
+
+  # Issues one single-pattern psubscribe per remaining pattern of a probing
+  # session (listener thread, after the opening ack). Sequenced and written
+  # under one lock hold apiece so probe age reflects wire order; a dead
+  # session stops the loop with no dangling probe entries.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1007
+  def issue_probes(patterns); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:687
+  def listen(patterns, reconnected); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:480
+  def listener_thread?; end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:476
+  def listening?; end
+
+  # Probe bookkeeping for the probing session's opening command.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:990
+  def mark_probes(patterns); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:954
+  def psubscribe_quietly(patterns, batch_seq = T.unsafe(nil)); end
+
+  # Mirror of reissue_unconfirmed for the removal path. Returns whether the
+  # command actually went out on the session.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:948
+  def punsubscribe_quietly(patterns); end
+
+  # Re-issues psubscribe for patterns the server hasn't acked yet (covers a
+  # pattern registered while the session wasn't established). Re-subscribing
+  # is harmless — the server re-acks. Carries the batch's seq: when the
+  # original write died with its session, the re-issue IS the batch's command.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:888
+  def reissue_unconfirmed(patterns, installed, issue_seq, stale_confirmations); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1093
+  def report_error(error); end
+
+  # Revives a listener that exited while registrations remain (an unsubscribe
+  # race: its clean-exit recheck saw only removal targets, but a timeout or a
+  # concurrent replacement left a live registration behind). Runs as a
+  # reconnect — the survivors' server-side subscriptions died with the
+  # session. Called under @lock.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:510
+  def restart_dead_listener; end
+
+  # Best-effort punsubscribe of a single server-confirmed but unregistered
+  # pattern (called from the listener thread's ack handling).
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1080
+  def revert_subscription(pattern); end
+
+  # A raised subscribe must leave no trace: restore each pattern's previous
+  # registration exactly, and revert any newly-added pattern the server did
+  # confirm meanwhile. Later acks are reverted by the listener's registry check.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1055
+  def rollback_registration(previous, installed); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:528
+  def run_listener(patterns, reconnecting: T.unsafe(nil)); end
+
+  # Called under @lock (all call sites hold it).
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:518
+  def start_listener(patterns); end
+
+  # Tracks the opening batch's acks, crediting each pattern to the oldest
+  # blocking wait awaiting it — the opening IS the session's (re-)issue of
+  # that wait's command. Left uncredited, a completed wait would linger in
+  # rejection attribution until its caller thread is scheduled.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:976
+  def track_opening_acks(patterns); end
+
+  # Records one expected ack per pattern for a psubscribe that went out,
+  # remembering WHICH command it was (the blocking batch's seq, nil for writes
+  # with no waiter). EVERY psubscribe write must pass through here, or its ack
+  # would be credited to another command's token.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:966
+  def track_pending_acks(patterns, batch_seq = T.unsafe(nil)); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1110
+  def translate_error(error); end
+
+  # Waits for every pattern that is still THIS call's to confirm. A pattern
+  # removed or replaced by a concurrent operation stops being waited for — it
+  # resolves to that operation's outcome (timing out on it would tear down
+  # the batch's innocent siblings).
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:832
+  def wait_for_confirmation(patterns, installed, issue_seq, stale_confirmations, entry_epoch); end
+
+  # Blocks until the server no longer acknowledges any still-owned target as
+  # subscribed. A dead or restarting session counts as removed (its
+  # confirmations are cleared); a target replaced by a concurrent subscribe
+  # stops being waited for — it is that subscribe's to confirm.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:914
+  def wait_for_removal(patterns, owned); end
+
+  # Block-less writes race the session's teardown; SubscriptionError, a
+  # connection error, or redis-client's discarded-connection NoMethodError all
+  # mean "session gone" — the replay and ack-time invariants own convergence.
+  # Returns false then, true when the write went out.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:1030
+  def write_to_session(verb, patterns); end
+end
+
+# pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:24
+Redis::KeyspaceNotifications::Manager::DEFAULT_CLOSE_TIMEOUT = T.let(T.unsafe(nil), Integer)
+
+# Sleep per consecutive reconnect attempt; exhausted = give up. The budget
+# resets after every healthy session.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:34
+Redis::KeyspaceNotifications::Manager::DEFAULT_RECONNECT_ATTEMPTS = T.let(T.unsafe(nil), Array)
+
+# A fresh object per (re-)subscription, so concurrent operations can tell "the
+# registration I captured" from "the same pattern re-registered meanwhile".
+# +failed+ marks it dead for good (its subscribe rolled back, or an unsubscribe
+# targeting it completed) so a rollback never resurrects it; a timed-out
+# unsubscribe does NOT mark — that registration legitimately lives on.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+class Redis::KeyspaceNotifications::Manager::Registration < ::Struct
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+  def failed; end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+  def failed=(_); end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+  def handler; end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+  def handler=(_); end
+
+  class << self
+    # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+    def [](*_arg0); end
+
+    # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+    def inspect; end
+
+    # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+    def keyword_init?; end
+
+    # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+    def members; end
+
+    # pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:30
+    def new(*_arg0); end
+  end
+end
+
+# pkg:gem/redis#lib/redis/keyspace_notifications/manager.rb:35
+Redis::KeyspaceNotifications::Manager::SUBSCRIBE_ACK_TIMEOUT = T.let(T.unsafe(nil), Integer)
+
+# A parsed keyspace, keyevent or subkey notification.
+#
+# Immutable value object produced by {Parser.parse}. +key+ and the +subkeys+
+# elements are BINARY (ASCII-8BIT) encoded strings, because Redis keys and
+# subkeys may contain arbitrary bytes; call +force_encoding+ on them if your
+# application guarantees UTF-8 keys.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:11
+class Redis::KeyspaceNotifications::Notification
+  # @param family [Symbol] one of {FAMILIES}
+  # @param db [Integer, String] database index or "*"
+  # @param event [String] event name
+  # @param key [String] affected key
+  # @param channel [String] raw channel
+  # @param payload [String] raw payload
+  # @param subkeys [Array<String>] affected subkeys
+  # @param pattern [String, nil] matched psubscribe pattern
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:35
+  def initialize(family:, db:, event:, key:, channel:, payload:, subkeys: T.unsafe(nil), pattern: T.unsafe(nil)); end
+
+  # @param other [Object] the object to compare against
+  # @return [Boolean] whether +other+ is a Notification with equal fields
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:78
+  def ==(other); end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def channel; end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def db; end
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:81
+  def eql?(other); end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def event; end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def family; end
+
+  # @return [Integer] a hash derived from all fields
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:84
+  def hash; end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def key; end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def pattern; end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def payload; end
+
+  # Convenience accessor for single-subkey families (subkeyspaceitem).
+  #
+  # @return [String, nil] the first subkey, or nil when there are none
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:52
+  def subkey; end
+
+  # @return [Boolean] whether this notification belongs to one of the Redis 8.8
+  #   subkey channel families (and therefore may carry subkeys)
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:58
+  def subkey_family?; end
+
+  # @return [Symbol] the channel family, one of {FAMILIES}
+  # @return [Integer, String] the database the event happened in, or "*" when the
+  #   channel itself carried a database wildcard
+  # @return [String] the event name (e.g. "set", "expired", "hdel"). Opaque: new
+  #   server events flow through without a library update
+  # @return [String] the affected key (BINARY encoded)
+  # @return [Array<String>] the affected subkeys, in server order with duplicates
+  #   preserved; empty for keyspace/keyevent, exactly one for subkeyspaceitem
+  # @return [String] the raw pub/sub channel the notification arrived on
+  # @return [String] the raw pub/sub message payload
+  # @return [String, nil] the psubscribe pattern that matched, when delivered via pmessage
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:25
+  def subkeys; end
+
+  # @return [Hash{Symbol => Object}] all fields as a hash
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:63
+  def to_h; end
+
+  private
+
+  # pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:90
+  def frozen_copy(value); end
+end
+
+# pkg:gem/redis#lib/redis/keyspace_notifications/notification.rb:12
+Redis::KeyspaceNotifications::Notification::FAMILIES = T.let(T.unsafe(nil), Array)
+
+# Raised when a message on a notification channel cannot be decoded.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications.rb:17
+class Redis::KeyspaceNotifications::ParseError < ::Redis::BaseError
+  # @param message [String] the error message
+  # @param channel [String, nil] the raw channel
+  # @param payload [String, nil] the raw payload
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications.rb:25
+  def initialize(message, channel: T.unsafe(nil), payload: T.unsafe(nil)); end
+
+  # @return [String, nil] the raw channel the message arrived on
+  # @return [String, nil] the raw message payload
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications.rb:20
+  def channel; end
+
+  # @return [String, nil] the raw channel the message arrived on
+  # @return [String, nil] the raw message payload
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications.rb:20
+  def payload; end
+end
+
+# Binary-safe parsing of keyspace, keyevent and subkey notification messages.
+#
+# Keys and subkeys may contain arbitrary bytes — including the delimiter bytes
+# used by the wire formats (":", "|", ",", "\n") — so parsing never splits keys
+# or subkeys by delimiter: subkey lists are length-prefixed and only the first
+# occurrence of a family's structural delimiter is significant.
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:11
+module Redis::KeyspaceNotifications::Parser
+  private
+
+  # @api private
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:165
+  def error(message, channel, payload); end
+
+  # Parse a pub/sub message received on a notification channel.
+  #
+  # @param channel [String] the channel the message arrived on
+  # @param payload [String] the message payload
+  # @param pattern [String, nil] the psubscribe pattern that matched, if any
+  # @return [Notification, nil] the parsed notification, or nil when +channel+
+  #   is not a notification channel
+  # @raise [ParseError] when the channel belongs to a notification family but the
+  #   channel suffix or payload is malformed
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:28
+  def parse(channel, payload, pattern: T.unsafe(nil)); end
+
+  # @api private
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:72
+  def parse_keyevent(rest, payload, _channel); end
+
+  # @api private
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:67
+  def parse_keyspace(rest, payload, _channel); end
+
+  # @api private
+  # Reads "<len>:<subkey>[,<len>:<subkey>...]" from +pos+ to the end of +buf+.
+  # Returns an ordered Array preserving duplicates. The grammar requires at
+  # least one entry — an empty subkey is "0:", never an absent list — so a
+  # payload ending right at +pos+ is malformed, not an empty list.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:148
+  def parse_subkey_list(buf, pos, channel); end
+
+  # @api private
+  # Payload: "<key_len>:<key>|<len>:<subkey>[,...]" — the key is read by length,
+  # never by delimiter, because keys may contain "|".
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:91
+  def parse_subkeyevent(rest, payload, channel); end
+
+  # @api private
+  # Payload: "<event>|<len>:<subkey>[,<len>:<subkey>...]" — events never contain "|",
+  # so the first "|" is the delimiter; everything after is length-prefixed.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:79
+  def parse_subkeyspace(rest, payload, channel); end
+
+  # @api private
+  # Channel suffix: "<event>|<key>" — events never contain "|", so the first "|"
+  # is the delimiter (the key may contain further "|" bytes).
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:114
+  def parse_subkeyspaceevent(rest, payload, channel); end
+
+  # @api private
+  # Channel suffix: "<key>\n<subkey>" — the server only emits this family for keys
+  # without "\n", so the first "\n" is the delimiter (the subkey may contain "\n").
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:102
+  def parse_subkeyspaceitem(rest, payload, channel); end
+
+  # @api private
+  # Reads "<len>:<bytes>" at byte offset +pos+ of +buf+. Returns [value, next_pos].
+  # The value is read by length, so its content bytes are inert.
+  #
+  # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:127
+  def read_length_prefixed(buf, pos, channel); end
+
+  class << self
+    # @api private
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:165
+    def error(message, channel, payload); end
+
+    # Parse a pub/sub message received on a notification channel.
+    #
+    # @param channel [String] the channel the message arrived on
+    # @param payload [String] the message payload
+    # @param pattern [String, nil] the psubscribe pattern that matched, if any
+    # @return [Notification, nil] the parsed notification, or nil when +channel+
+    #   is not a notification channel
+    # @raise [ParseError] when the channel belongs to a notification family but the
+    #   channel suffix or payload is malformed
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:28
+    def parse(channel, payload, pattern: T.unsafe(nil)); end
+
+    # @api private
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:72
+    def parse_keyevent(rest, payload, _channel); end
+
+    # @api private
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:67
+    def parse_keyspace(rest, payload, _channel); end
+
+    # @api private
+    # Reads "<len>:<subkey>[,<len>:<subkey>...]" from +pos+ to the end of +buf+.
+    # Returns an ordered Array preserving duplicates. The grammar requires at
+    # least one entry — an empty subkey is "0:", never an absent list — so a
+    # payload ending right at +pos+ is malformed, not an empty list.
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:148
+    def parse_subkey_list(buf, pos, channel); end
+
+    # @api private
+    # Payload: "<key_len>:<key>|<len>:<subkey>[,...]" — the key is read by length,
+    # never by delimiter, because keys may contain "|".
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:91
+    def parse_subkeyevent(rest, payload, channel); end
+
+    # @api private
+    # Payload: "<event>|<len>:<subkey>[,<len>:<subkey>...]" — events never contain "|",
+    # so the first "|" is the delimiter; everything after is length-prefixed.
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:79
+    def parse_subkeyspace(rest, payload, channel); end
+
+    # @api private
+    # Channel suffix: "<event>|<key>" — events never contain "|", so the first "|"
+    # is the delimiter (the key may contain further "|" bytes).
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:114
+    def parse_subkeyspaceevent(rest, payload, channel); end
+
+    # @api private
+    # Channel suffix: "<key>\n<subkey>" — the server only emits this family for keys
+    # without "\n", so the first "\n" is the delimiter (the subkey may contain "\n").
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:102
+    def parse_subkeyspaceitem(rest, payload, channel); end
+
+    # @api private
+    # Reads "<len>:<bytes>" at byte offset +pos+ of +buf+. Returns [value, next_pos].
+    # The value is read by length, so its content bytes are inert.
+    #
+    # pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:127
+    def read_length_prefixed(buf, pos, channel); end
+  end
+end
+
+# pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:14
+Redis::KeyspaceNotifications::Parser::COMMA = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:12
+Redis::KeyspaceNotifications::Parser::HEADER = T.let(T.unsafe(nil), Regexp)
+
+# ","
+#
+# pkg:gem/redis#lib/redis/keyspace_notifications/parser.rb:15
+Redis::KeyspaceNotifications::Parser::PIPE = T.let(T.unsafe(nil), Integer)
 
 # Reports `redis-rb` as the connecting library via `CLIENT SETINFO`.
 #
@@ -8490,9 +11891,9 @@ Redis::LibIdentity::OWN_PREFIX = T.let(T.unsafe(nil), String)
 # pkg:gem/redis#lib/redis/lib_identity.rb:31
 Redis::LibIdentity::SEPARATOR = T.let(T.unsafe(nil), String)
 
-# pkg:gem/redis#lib/redis/pipeline.rb:59
+# pkg:gem/redis#lib/redis/pipeline.rb:60
 class Redis::MultiConnection < ::Redis::PipelinedConnection
-  # pkg:gem/redis#lib/redis/pipeline.rb:60
+  # pkg:gem/redis#lib/redis/pipeline.rb:61
   def multi; end
 
   private
@@ -8501,16 +11902,16 @@ class Redis::MultiConnection < ::Redis::PipelinedConnection
   # It shouldn't be done though.
   # https://redis.io/commands/blpop/#blpop-inside-a-multi--exec-transaction
   #
-  # pkg:gem/redis#lib/redis/pipeline.rb:69
+  # pkg:gem/redis#lib/redis/pipeline.rb:70
   def send_blocking_command(command, _timeout, &block); end
 end
 
-# pkg:gem/redis#lib/redis/pipeline.rb:113
+# pkg:gem/redis#lib/redis/pipeline.rb:122
 class Redis::MultiFuture < ::Redis::Future
-  # pkg:gem/redis#lib/redis/pipeline.rb:114
+  # pkg:gem/redis#lib/redis/pipeline.rb:123
   def initialize(futures); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:120
+  # pkg:gem/redis#lib/redis/pipeline.rb:129
   def _set(replies); end
 end
 
@@ -8525,7 +11926,9 @@ class Redis::PermissionError < ::Redis::CommandError; end
 
 # pkg:gem/redis#lib/redis/pipeline.rb:6
 class Redis::PipelinedConnection
+  include ::Redis::Commands::Arrays
   include ::Redis::Commands::Bitmaps
+  include ::Redis::Commands::Bless
   include ::Redis::Commands::Cluster
   include ::Redis::Commands::Connection
   include ::Redis::Commands::Geo
@@ -8543,10 +11946,11 @@ class Redis::PipelinedConnection
   include ::Redis::Commands::Streams
   include ::Redis::Commands::Strings
   include ::Redis::Commands::Transactions
+  include ::Redis::Commands::VectorSets
   include ::Redis::Commands
 
   # pkg:gem/redis#lib/redis/pipeline.rb:9
-  def initialize(pipeline, futures = T.unsafe(nil), exception: T.unsafe(nil)); end
+  def initialize(pipeline, futures = T.unsafe(nil), client: T.unsafe(nil), exception: T.unsafe(nil)); end
 
   # pkg:gem/redis#lib/redis/pipeline.rb:7
   def db; end
@@ -8554,21 +11958,21 @@ class Redis::PipelinedConnection
   # pkg:gem/redis#lib/redis/pipeline.rb:7
   def db=(_arg0); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:21
+  # pkg:gem/redis#lib/redis/pipeline.rb:22
   def multi; end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:17
+  # pkg:gem/redis#lib/redis/pipeline.rb:18
   def pipelined; end
 
   private
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:49
+  # pkg:gem/redis#lib/redis/pipeline.rb:50
   def send_blocking_command(command, timeout, &block); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:40
+  # pkg:gem/redis#lib/redis/pipeline.rb:41
   def send_command(command, &block); end
 
-  # pkg:gem/redis#lib/redis/pipeline.rb:36
+  # pkg:gem/redis#lib/redis/pipeline.rb:37
   def synchronize; end
 end
 
@@ -8590,81 +11994,122 @@ Redis::SERVER_URL_OPTIONS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/redis#lib/redis/subscribe.rb:4
 class Redis::SubscribedClient
-  # pkg:gem/redis#lib/redis/subscribe.rb:5
+  # pkg:gem/redis#lib/redis/subscribe.rb:10
   def initialize(client); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:10
+  # pkg:gem/redis#lib/redis/subscribe.rb:23
   def call_v(command); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:52
+  # pkg:gem/redis#lib/redis/subscribe.rb:73
   def close; end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:24
+  # pkg:gem/redis#lib/redis/subscribe.rb:45
   def psubscribe(*channels, &block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:28
+  # pkg:gem/redis#lib/redis/subscribe.rb:49
   def psubscribe_with_timeout(timeout, *channels, &block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:44
+  # pkg:gem/redis#lib/redis/subscribe.rb:65
   def punsubscribe(*channels); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:32
+  # pkg:gem/redis#lib/redis/subscribe.rb:53
   def ssubscribe(*channels, &block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:36
+  # pkg:gem/redis#lib/redis/subscribe.rb:57
   def ssubscribe_with_timeout(timeout, *channels, &block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:16
+  # pkg:gem/redis#lib/redis/subscribe.rb:37
   def subscribe(*channels, &block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:20
+  # pkg:gem/redis#lib/redis/subscribe.rb:41
   def subscribe_with_timeout(timeout, *channels, &block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:48
+  # pkg:gem/redis#lib/redis/subscribe.rb:69
   def sunsubscribe(*channels); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:40
+  # pkg:gem/redis#lib/redis/subscribe.rb:61
   def unsubscribe(*channels); end
 
   protected
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:58
+  # true/false once the wait is over; nil when the driver gives no way to
+  # tell (hiredis exposes no socket), or the socket is gone and the read
+  # itself should raise the mapped error.
+  #
+  # pkg:gem/redis#lib/redis/subscribe.rb:154
+  def data_ready?(slice); end
+
+  # A driver read that times out partway through a message cannot be resumed,
+  # so only the wait for data is sliced; once bytes are there the message is
+  # read whole, with the caller's timeout (0 blocks).
+  #
+  # pkg:gem/redis#lib/redis/subscribe.rb:137
+  def guarded_read(timeout); end
+
+  # Reads the next subscription event in short monitor-guarded slices rather
+  # than one indefinite read: on a connection error the driver's read path
+  # disconnects the connection object in place (hiredis nulls its native
+  # context), so an unguarded read racing a cross-thread write or #close is a
+  # native use-after-free. Slicing under the writers' monitor means reads,
+  # writes and close never overlap; a writer waits at most one slice.
+  # Blocking semantics are preserved (a slice timeout just reads again); the
+  # timed form keeps the caller's overall deadline, nil meaning "no event
+  # within the requested timeout".
+  #
+  # pkg:gem/redis#lib/redis/subscribe.rb:119
+  def next_event(timeout); end
+
+  # pkg:gem/redis#lib/redis/subscribe.rb:87
   def subscription(start, stop, channels, block, timeout = T.unsafe(nil)); end
+
+  # Bounded writer priority: a queued writer gets the monitor before the next
+  # read slice. sleep deterministically deschedules this thread (Thread.pass
+  # is a hint MRI 3.2 ignores in favor of the barging re-acquirer); the bound
+  # means a counter defect could only throttle reads, never stop them.
+  #
+  # pkg:gem/redis#lib/redis/subscribe.rb:172
+  def writer_priority_wait; end
 end
 
-# pkg:gem/redis#lib/redis/subscribe.rb:82
+# Upper bound on each guarded read (see #next_event) — and therefore on how
+# long a cross-thread write can wait for the monitor.
+#
+# pkg:gem/redis#lib/redis/subscribe.rb:7
+Redis::SubscribedClient::READ_SLICE = T.let(T.unsafe(nil), Float)
+
+# pkg:gem/redis#lib/redis/subscribe.rb:181
 class Redis::Subscription
-  # pkg:gem/redis#lib/redis/subscribe.rb:85
+  # pkg:gem/redis#lib/redis/subscribe.rb:184
   def initialize; end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:83
+  # pkg:gem/redis#lib/redis/subscribe.rb:182
   def callbacks; end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:98
+  # pkg:gem/redis#lib/redis/subscribe.rb:197
   def message(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:110
+  # pkg:gem/redis#lib/redis/subscribe.rb:209
   def pmessage(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:102
+  # pkg:gem/redis#lib/redis/subscribe.rb:201
   def psubscribe(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:106
+  # pkg:gem/redis#lib/redis/subscribe.rb:205
   def punsubscribe(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:122
+  # pkg:gem/redis#lib/redis/subscribe.rb:221
   def smessage(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:114
+  # pkg:gem/redis#lib/redis/subscribe.rb:213
   def ssubscribe(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:90
+  # pkg:gem/redis#lib/redis/subscribe.rb:189
   def subscribe(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:118
+  # pkg:gem/redis#lib/redis/subscribe.rb:217
   def sunsubscribe(&block); end
 
-  # pkg:gem/redis#lib/redis/subscribe.rb:94
+  # pkg:gem/redis#lib/redis/subscribe.rb:193
   def unsubscribe(&block); end
 end
 
@@ -8681,6 +12126,227 @@ Redis::VERSION = T.let(T.unsafe(nil), String)
 
 # pkg:gem/redis#lib/redis/errors.rb:26
 class Redis::WrongTypeError < ::Redis::CommandError; end
+
+# Pure-Ruby XXH3-64 (unseeded, default secret), matching the Redis server's DIGEST
+# command byte-for-byte. Ported directly, function-by-function, from the reference
+# implementation (https://github.com/Cyan4973/xxHash, v0.8.3 — the same version and
+# secret table the server itself vendors) rather than reimplemented from a description,
+# to avoid subtle per-input-length transcription bugs. Every private method below is
+# named after the upstream C function it mirrors, to keep that mapping checkable.
+#
+# Ships as plain Ruby, no native extension: the 128-bit multiply-and-fold XXH3 needs
+# throughout is the main source of complexity in a C port (no portable 128-bit integer
+# type), but it's trivial with Ruby's native arbitrary-precision integers — `lhs * rhs`
+# never overflows, so the "fold" is just splitting the product with a shift and mask.
+#
+# @example
+#   digest = Redis::XXH3.hexdigest("bar")
+#   redis.set("foo", "bar")
+#   redis.digest("foo") == digest # => true
+#
+# pkg:gem/redis#lib/redis/xxh3.rb:53
+module Redis::XXH3
+  class << self
+    # @param value [String, #to_s] the value to hash
+    # @return [String] 16 lowercase hex characters
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:115
+    def hexdigest(value); end
+
+    private
+
+    # XXH3_accumulate_scalar()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:310
+    def accumulate(acc, input, input_off, nb_stripes); end
+
+    # XXH3_accumulate_512_scalar() / XXH3_scalarRound(): mutates `acc` (8 lanes) in place;
+    # lane order matters since each round writes both acc[lane] and acc[lane ^ 1].
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:318
+    def accumulate_512(acc, input, input_off, secret_off); end
+
+    # XXH3_avalanche()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:170
+    def avalanche(h64); end
+
+    # XXH64_avalanche()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:177
+    def avalanche64(h); end
+
+    # XXH3_finalizeLong_64b()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:338
+    def finalize_long_64b(acc, len); end
+
+    # XXH3_64bits()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:122
+    def hash64(input); end
+
+    # --- >240 bytes: XXH3_hashLong_64b_default and its accumulator loop ---
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:284
+    def hash_long_64b(input, len); end
+
+    # XXH3_hashLong_internal_loop()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:291
+    def hash_long_internal_loop(acc, input, len); end
+
+    # --- 0-16 bytes: XXH3_len_0to16_64b and its sub-cases (seed is always 0) ---
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:197
+    def len_0to16_64b(input, len); end
+
+    # --- 129-240 bytes: XXH3_len_129to240_64b ---
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:270
+    def len_129to240_64b(input, len); end
+
+    # pkg:gem/redis#lib/redis/xxh3.rb:249
+    def len_17to128_64b(input, len); end
+
+    # XXH3_len_1to3_64b()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:210
+    def len_1to3_64b(input, len); end
+
+    # XXH3_len_4to8_64b()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:220
+    def len_4to8_64b(input, len); end
+
+    # XXH3_len_9to16_64b()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:229
+    def len_9to16_64b(input, len); end
+
+    # XXH3_mergeAccs() / XXH3_mix2Accs()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:343
+    def merge_accs(acc, secret_off, start); end
+
+    # XXH3_mix16B()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:241
+    def mix16b(input, input_off, secret_off); end
+
+    # XXH3_mul128_fold64(): 64x64->128 multiply, then XOR-fold the two 64-bit halves.
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:160
+    def mul128_fold64(lhs, rhs); end
+
+    # pkg:gem/redis#lib/redis/xxh3.rb:135
+    def read_le32(str, offset); end
+
+    # pkg:gem/redis#lib/redis/xxh3.rb:139
+    def read_le64(str, offset); end
+
+    # pkg:gem/redis#lib/redis/xxh3.rb:143
+    def rotl64(x, r); end
+
+    # XXH3_rrmxmx()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:187
+    def rrmxmx(h64, len); end
+
+    # XXH3_scrambleAcc_scalar() / XXH3_scalarScrambleRound()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:328
+    def scramble_acc(acc, secret_off); end
+
+    # XXH_swap64()
+    #
+    # pkg:gem/redis#lib/redis/xxh3.rb:148
+    def swap64(x); end
+
+    # pkg:gem/redis#lib/redis/xxh3.rb:165
+    def xorshift64(v, shift); end
+  end
+end
+
+# Implementation details of the algorithm, not part of the public API — only
+# Redis::XXH3.hexdigest is meant to be used from outside this module.
+#
+# pkg:gem/redis#lib/redis/xxh3.rb:103
+Redis::XXH3::IMPLEMENTATION_CONSTANTS = T.let(T.unsafe(nil), Array)
+
+# XXH3_INIT_ACC
+#
+# pkg:gem/redis#lib/redis/xxh3.rb:98
+Redis::XXH3::INIT_ACC = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:55
+Redis::XXH3::MASK32 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:54
+Redis::XXH3::MASK64 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:93
+Redis::XXH3::MIDSIZE_LASTOFFSET = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:91
+Redis::XXH3::MIDSIZE_MAX = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:92
+Redis::XXH3::MIDSIZE_STARTOFFSET = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:57
+Redis::XXH3::PRIME32_1 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:58
+Redis::XXH3::PRIME32_2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:59
+Redis::XXH3::PRIME32_3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:60
+Redis::XXH3::PRIME64_1 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:61
+Redis::XXH3::PRIME64_2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:62
+Redis::XXH3::PRIME64_3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:63
+Redis::XXH3::PRIME64_4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:64
+Redis::XXH3::PRIME64_5 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:65
+Redis::XXH3::PRIME_MX1 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:66
+Redis::XXH3::PRIME_MX2 = T.let(T.unsafe(nil), Integer)
+
+# XXH3_kSecret, verbatim. Not a cryptographic secret: it's a fixed, publicly-known
+# mixing constant from the open-source xxHash reference implementation (the same
+# bytes are in the Redis server's own open-source C source), not a per-installation
+# or per-key value — XXH3 is a non-cryptographic hash and makes no attempt to hide
+# this table. "Secret" is upstream's own name for it, not a claim of confidentiality.
+#
+# pkg:gem/redis#lib/redis/xxh3.rb:73
+Redis::XXH3::SECRET = T.let(T.unsafe(nil), String)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:89
+Redis::XXH3::SECRET_CONSUME_RATE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:94
+Redis::XXH3::SECRET_LASTACC_START = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:95
+Redis::XXH3::SECRET_MERGEACCS_START = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:90
+Redis::XXH3::SECRET_SIZE_MIN = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/redis#lib/redis/xxh3.rb:88
+Redis::XXH3::STRIPE_LEN = T.let(T.unsafe(nil), Integer)
 
 class RedisClient::Config
   include ::Redis::LibIdentity

@@ -115,21 +115,36 @@ end
 # pkg:gem/bson#lib/bson/environment.rb:17
 module BSON
   class << self
-    # Create a new object id from a string using ObjectId.from_string
+    # Interprets the argument as an ObjectId. If given a BSON::ObjectId, this method
+    # returns it directly without creating a new one. Otherwise, the argument is
+    # interpreted as a string and parsed accordingly.
     #
     # @example Create an object id from the string.
-    #   BSON::ObjectId(id)
+    #   BSON::ObjectId('...')
     #
-    # @param [ String ] string The string to create the id from.
+    # @param [ String | BSON::ObjectId ] string_or_object_id The string to create the id from,
+    #   or the existing object id to return.
     #
     # @raise [ BSON::Error::InvalidObjectId ] If the provided string is invalid.
     #
-    # @return [ BSON::ObjectId ] The new object id.
+    # @return [ BSON::ObjectId ] The new or existing object id.
     #
     # @see ObjectId.from_string
     #
-    # pkg:gem/bson#lib/bson.rb:36
-    def ObjectId(string); end
+    # pkg:gem/bson#lib/bson.rb:39
+    def ObjectId(string_or_object_id); end
+
+    # Bump the per-thread BSON decode nesting counter and raise if it exceeds
+    # MAX_NESTING_DEPTH. Pair every call with `leave_nesting_depth` in an
+    # `ensure` block. The bump is inlined at each callsite (rather than a
+    # block-yielding helper) to keep JRuby JVM stack frame counts low enough
+    # that the check fires before the JVM stack overflows on adversarial input.
+    #
+    # pkg:gem/bson#lib/bson.rb:75
+    def enter_nesting_depth; end
+
+    # pkg:gem/bson#lib/bson.rb:84
+    def leave_nesting_depth; end
   end
 end
 
@@ -240,7 +255,7 @@ module BSON::Array::ClassMethods
   # @param [ ByteBuf ] buffer the buffer to read from
   # @param [ Hash ] options the optional keyword arguments
   #
-  # pkg:gem/bson#lib/bson/array.rb:163
+  # pkg:gem/bson#lib/bson/array.rb:168
   def parse_array_elements_from_buffer(array, buffer, **options); end
 
   # Parse an array from the buffer.
@@ -261,7 +276,7 @@ end
 #
 # @since 2.0.0
 #
-# pkg:gem/bson#lib/bson.rb:43
+# pkg:gem/bson#lib/bson.rb:48
 BSON::BINARY = T.let(T.unsafe(nil), String)
 
 # Injects behaviour for encoding and decoding BigDecimals
@@ -399,7 +414,7 @@ class BSON::Binary
   # pkg:gem/bson#lib/bson/binary.rb:164
   def as_vector; end
 
-  # pkg:gem/bson#lib/bson/binary.rb:655
+  # pkg:gem/bson#lib/bson/binary.rb:668
   def bson_type; end
 
   # @return [ String ] The raw binary data.
@@ -508,7 +523,7 @@ class BSON::Binary
   #
   # @return [ String ] the csharp-legacy-formatted UUID
   #
-  # pkg:gem/bson#lib/bson/binary.rb:566
+  # pkg:gem/bson#lib/bson/binary.rb:579
   def from_uuid_old_to_csharp_legacy_uuid(hex); end
 
   # Converts a UUID-old object to a java-legacy representation.
@@ -517,7 +532,7 @@ class BSON::Binary
   #
   # @return [ String ] the java-legacy-formatted UUID
   #
-  # pkg:gem/bson#lib/bson/binary.rb:575
+  # pkg:gem/bson#lib/bson/binary.rb:588
   def from_uuid_old_to_java_legacy_uuid(hex); end
 
   # Converts a UUID-old object to a python-legacy representation.
@@ -526,7 +541,7 @@ class BSON::Binary
   #
   # @return [ String ] the python-legacy-formatted UUID
   #
-  # pkg:gem/bson#lib/bson/binary.rb:586
+  # pkg:gem/bson#lib/bson/binary.rb:599
   def from_uuid_old_to_python_legacy_uuid(hex); end
 
   # Tries to convert a UUID-old object to a standard representation, which is
@@ -536,7 +551,7 @@ class BSON::Binary
   #
   # @raise [ ArgumentError ] because standard representation is not supported
   #
-  # pkg:gem/bson#lib/bson/binary.rb:557
+  # pkg:gem/bson#lib/bson/binary.rb:570
   def from_uuid_old_to_standard_uuid(_hex); end
 
   # Converts the UUID-old object to a UUID of the given representation.
@@ -545,7 +560,7 @@ class BSON::Binary
   #
   # @return [ String ] the UUID as a string
   #
-  # pkg:gem/bson#lib/bson/binary.rb:537
+  # pkg:gem/bson#lib/bson/binary.rb:550
   def from_uuid_old_to_uuid(representation); end
 
   # Converts the Binary UUID object to a UUID of the given representation.
@@ -556,7 +571,7 @@ class BSON::Binary
   #
   # @return [ String ] the UUID as a string
   #
-  # pkg:gem/bson#lib/bson/binary.rb:518
+  # pkg:gem/bson#lib/bson/binary.rb:531
   def from_uuid_to_uuid(representation); end
 
   # initializes an instance of BSON::Binary.
@@ -564,7 +579,7 @@ class BSON::Binary
   # @param [ String ] data the data to initialize the object with
   # @param [ Symbol ] type the type to assign the binary object
   #
-  # pkg:gem/bson#lib/bson/binary.rb:498
+  # pkg:gem/bson#lib/bson/binary.rb:511
   def initialize_instance(data, type); end
 
   # Test that the given integer type is valid.
@@ -575,7 +590,7 @@ class BSON::Binary
   #
   # @raise [ BSON::Error::InvalidBinaryType] if the type is invalid.
   #
-  # pkg:gem/bson#lib/bson/binary.rb:626
+  # pkg:gem/bson#lib/bson/binary.rb:639
   def validate_integer_type!(type); end
 
   # Test that the given symbol type is valid.
@@ -586,7 +601,7 @@ class BSON::Binary
   #
   # @raise [ BSON::Error::InvalidBinaryType] if the type is invalid.
   #
-  # pkg:gem/bson#lib/bson/binary.rb:645
+  # pkg:gem/bson#lib/bson/binary.rb:658
   def validate_symbol_type!(type); end
 
   # Validate the provided type is a valid type.
@@ -604,7 +619,7 @@ class BSON::Binary
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/binary.rb:604
+  # pkg:gem/bson#lib/bson/binary.rb:617
   def validate_type!(type); end
 
   class << self
@@ -632,7 +647,7 @@ class BSON::Binary
     #
     # @api private
     #
-    # pkg:gem/bson#lib/bson/binary.rb:371
+    # pkg:gem/bson#lib/bson/binary.rb:384
     def from_csharp_legacy_uuid(uuid_binary); end
 
     # Constructs a new binary object from a java legacy-format binary UUID
@@ -644,7 +659,7 @@ class BSON::Binary
     #
     # @api private
     #
-    # pkg:gem/bson#lib/bson/binary.rb:384
+    # pkg:gem/bson#lib/bson/binary.rb:397
     def from_java_legacy_uuid(uuid_binary); end
 
     # Constructs a new binary object from a python legacy-format binary UUID
@@ -656,7 +671,7 @@ class BSON::Binary
     #
     # @api private
     #
-    # pkg:gem/bson#lib/bson/binary.rb:399
+    # pkg:gem/bson#lib/bson/binary.rb:412
     def from_python_legacy_uuid(uuid_binary); end
 
     # Constructs a new binary object from a standard-format binary UUID
@@ -668,7 +683,7 @@ class BSON::Binary
     #
     # @api private
     #
-    # pkg:gem/bson#lib/bson/binary.rb:359
+    # pkg:gem/bson#lib/bson/binary.rb:372
     def from_standard_uuid(uuid_binary); end
 
     # Creates a BSON::Binary from a string representation of a UUID.
@@ -697,7 +712,7 @@ class BSON::Binary
     #
     # @api experimental
     #
-    # pkg:gem/bson#lib/bson/binary.rb:339
+    # pkg:gem/bson#lib/bson/binary.rb:352
     def from_uuid(uuid, representation = T.unsafe(nil)); end
 
     # @param [ BSON::Vector | Array ] vector The vector data.
@@ -708,7 +723,7 @@ class BSON::Binary
     #
     # @return [ BSON::Binary ] The binary object.
     #
-    # pkg:gem/bson#lib/bson/binary.rb:412
+    # pkg:gem/bson#lib/bson/binary.rb:425
     def from_vector(vector, dtype = T.unsafe(nil), padding = T.unsafe(nil), validate_vector_data: T.unsafe(nil)); end
 
     private
@@ -721,7 +736,7 @@ class BSON::Binary
     #
     # @return [ Array ] The extracted data, dtype, and padding.
     #
-    # pkg:gem/bson#lib/bson/binary.rb:439
+    # pkg:gem/bson#lib/bson/binary.rb:452
     def extract_args_for_vector(vector, dtype, padding); end
 
     # Validate the arguments for a binary vector.
@@ -730,7 +745,7 @@ class BSON::Binary
     # @param [ Integer ] padding The padding. Must be 0 if vector is a BSON::Vector.
     # @raise [ ArgumentError ] If the arguments are invalid.
     #
-    # pkg:gem/bson#lib/bson/binary.rb:460
+    # pkg:gem/bson#lib/bson/binary.rb:473
     def validate_args_for_vector!(data, dtype, padding); end
 
     # Validate that all the values in the vector data are valid for the given dtype.
@@ -738,7 +753,7 @@ class BSON::Binary
     # @param [ Array ] data The vector data.
     # @param [ ::Symbol ] dtype The vector data type.
     #
-    # pkg:gem/bson#lib/bson/binary.rb:477
+    # pkg:gem/bson#lib/bson/binary.rb:490
     def validate_vector_data!(data, dtype); end
   end
 end
@@ -822,96 +837,96 @@ end
 # pkg:gem/bson#lib/bson/boolean.rb:30
 BSON::Boolean::BSON_TYPE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/bson#lib/bson.rb:110
+# pkg:gem/bson#lib/bson.rb:138
 class BSON::ByteBuffer
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def initialize(*_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_array(*_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_byte; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_bytes(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_cstring; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_decimal128_bytes; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_double; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_hash(*_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_int32; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_int64; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_string; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def get_uint32; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def length; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_array(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_byte(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_bytes(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_cstring(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_decimal128(_arg0, _arg1); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_double(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_hash(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_int32(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_int64(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_string(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_symbol(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def put_uint32(_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def read_position; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def replace_int32(_arg0, _arg1); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def rewind!; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def to_s; end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def write_position; end
 end
 
@@ -1181,7 +1196,7 @@ class BSON::DBRef < ::BSON::Document
   # @raise [ BSON::Error::InvalidDBRefArgument ] if giving invalid arguments
   #   to the constructor.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:80
+  # pkg:gem/bson#lib/bson/dbref.rb:65
   def initialize(hash_or_collection, id = T.unsafe(nil), database = T.unsafe(nil)); end
 
   # Get the DBRef as a JSON document
@@ -1191,22 +1206,22 @@ class BSON::DBRef < ::BSON::Document
   #
   # @return [ Hash ] The max key as a JSON hash.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:60
+  # pkg:gem/bson#lib/bson/dbref.rb:45
   def as_json(*args); end
 
   # @return [ String ] collection The collection name.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:40
+  # pkg:gem/bson#lib/bson/dbref.rb:25
   def collection; end
 
   # @return [ String ] database The database name.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:50
+  # pkg:gem/bson#lib/bson/dbref.rb:35
   def database; end
 
   # @return [ BSON::ObjectId ] id The referenced document id.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:45
+  # pkg:gem/bson#lib/bson/dbref.rb:30
   def id; end
 
   # Converts the DBRef to raw BSON.
@@ -1218,7 +1233,7 @@ class BSON::DBRef < ::BSON::Document
   #
   # @return [ BSON::ByteBuffer ] The buffer with the encoded object.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:129
+  # pkg:gem/bson#lib/bson/dbref.rb:114
   def to_bson(buffer = T.unsafe(nil)); end
 
   private
@@ -1231,30 +1246,9 @@ class BSON::DBRef < ::BSON::Document
   #
   # @return [ Hash ] The hash with it's fields reordered.
   #
-  # pkg:gem/bson#lib/bson/dbref.rb:142
+  # pkg:gem/bson#lib/bson/dbref.rb:127
   def reorder_fields(hash); end
 end
-
-# The constant for the collection reference field.
-#
-# @deprecated
-#
-# pkg:gem/bson#lib/bson/dbref.rb:27
-BSON::DBRef::COLLECTION = T.let(T.unsafe(nil), String)
-
-# The constant for the database field.
-#
-# @deprecated
-#
-# pkg:gem/bson#lib/bson/dbref.rb:37
-BSON::DBRef::DATABASE = T.let(T.unsafe(nil), String)
-
-# The constant for the id field.
-#
-# @deprecated
-#
-# pkg:gem/bson#lib/bson/dbref.rb:32
-BSON::DBRef::ID = T.let(T.unsafe(nil), String)
 
 # Injects behaviour for encoding date values to raw bytes as specified by
 # the BSON spec for time.
@@ -1322,10 +1316,18 @@ class BSON::DbPointer
 
   # Create a new DBPointer object.
   #
+  # The types are enforced because the DBPointer wire format is a string
+  # followed by exactly 12 raw bytes. #to_bson writes the id duck-typed, so
+  # an id of any other type emits the wrong number of bytes and reframes the
+  # enclosing document for every conforming reader.
+  #
   # @param [ String ] ref The database collection name.
   # @param [ BSON::ObjectId ] id The DBPointer id.
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:33
+  # @raise [ ArgumentError ] If ref is not a String or id is not a
+  #   BSON::ObjectId.
+  #
+  # pkg:gem/bson#lib/bson/db_pointer.rb:41
   def initialize(ref, id); end
 
   # Determine if this DBPointer object is equal to another object.
@@ -1334,7 +1336,7 @@ class BSON::DbPointer
   #
   # @return [ true | false ] If the objects are equal
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:53
+  # pkg:gem/bson#lib/bson/db_pointer.rb:69
   def ==(other); end
 
   # Converts this object to a representation directly serializable to
@@ -1342,7 +1344,7 @@ class BSON::DbPointer
   #
   # @return [ Hash ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:72
+  # pkg:gem/bson#lib/bson/db_pointer.rb:88
   def as_extended_json(**_options); end
 
   # Return a representation of the object for use in
@@ -1352,24 +1354,24 @@ class BSON::DbPointer
   #
   # @return [ Hash ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:64
+  # pkg:gem/bson#lib/bson/db_pointer.rb:80
   def as_json(*_args); end
 
-  # pkg:gem/bson#lib/bson/db_pointer.rb:108
+  # pkg:gem/bson#lib/bson/db_pointer.rb:124
   def bson_type; end
 
   # Return the DbPointer's id.
   #
   # @return [ BSON::ObjectId ] The id of the DbPointer instance
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:46
+  # pkg:gem/bson#lib/bson/db_pointer.rb:62
   def id; end
 
   # Return the collection name.
   #
   # @return [ String ] The database collection name.
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:41
+  # pkg:gem/bson#lib/bson/db_pointer.rb:57
   def ref; end
 
   # Encode the DBPointer.
@@ -1378,7 +1380,7 @@ class BSON::DbPointer
   #
   # @see http://bsonspec.org/#/specification
   #
-  # pkg:gem/bson#lib/bson/db_pointer.rb:81
+  # pkg:gem/bson#lib/bson/db_pointer.rb:97
   def to_bson(buffer = T.unsafe(nil)); end
 
   class << self
@@ -1393,7 +1395,7 @@ class BSON::DbPointer
     #
     # @see http://bsonspec.org/#/specification
     #
-    # pkg:gem/bson#lib/bson/db_pointer.rb:97
+    # pkg:gem/bson#lib/bson/db_pointer.rb:113
     def from_bson(buffer, **options); end
   end
 end
@@ -2309,19 +2311,6 @@ module BSON::Environment
   #
   # pkg:gem/bson#lib/bson/environment.rb:34
   def jruby?; end
-
-  # Determine if we are using Ruby version 1.9.
-  #
-  # @example Are we running with Ruby version 1.9?
-  #   Environment.ruby_1_9?
-  #
-  # @return [ true, false ] If the Ruby version is 1.9.
-  #
-  # @since 4.2.0
-  # @deprecated
-  #
-  # pkg:gem/bson#lib/bson/environment.rb:47
-  def ruby_1_9?; end
 end
 
 # Base exception class for all BSON-related errors.
@@ -2505,16 +2494,16 @@ class BSON::Error::UnsupportedType < ::BSON::Error; end
 module BSON::ExtJSON
   private
 
-  # pkg:gem/bson#lib/bson/ext_json.rb:366
+  # pkg:gem/bson#lib/bson/ext_json.rb:395
   def create_binary(encoded_value, encoded_subtype); end
 
-  # pkg:gem/bson#lib/bson/ext_json.rb:376
+  # pkg:gem/bson#lib/bson/ext_json.rb:405
   def create_regexp(pattern, options); end
 
-  # pkg:gem/bson#lib/bson/ext_json.rb:380
+  # pkg:gem/bson#lib/bson/ext_json.rb:409
   def dbref?(hash); end
 
-  # pkg:gem/bson#lib/bson/ext_json.rb:357
+  # pkg:gem/bson#lib/bson/ext_json.rb:386
   def map_hash(hash, **options); end
 
   # Parses JSON in a string into a Ruby object tree.
@@ -2555,8 +2544,11 @@ module BSON::ExtJSON
   # pkg:gem/bson#lib/bson/ext_json.rb:59
   def parse(str, **options); end
 
-  # pkg:gem/bson#lib/bson/ext_json.rb:138
+  # pkg:gem/bson#lib/bson/ext_json.rb:143
   def parse_hash(hash, **options); end
+
+  # pkg:gem/bson#lib/bson/ext_json.rb:152
+  def parse_hash_body(hash, **options); end
 
   # Transforms a Ruby object tree containing extended JSON type hashes
   # into a Ruby object tree with said hashes replaced by BSON or Ruby native
@@ -2605,20 +2597,20 @@ module BSON::ExtJSON
   # pkg:gem/bson#lib/bson/ext_json.rb:106
   def parse_obj(value, **options); end
 
-  # pkg:gem/bson#lib/bson/ext_json.rb:344
+  # pkg:gem/bson#lib/bson/ext_json.rb:373
   def verify_no_reserved_keys(hash, **options); end
 
   class << self
-    # pkg:gem/bson#lib/bson/ext_json.rb:366
+    # pkg:gem/bson#lib/bson/ext_json.rb:395
     def create_binary(encoded_value, encoded_subtype); end
 
-    # pkg:gem/bson#lib/bson/ext_json.rb:376
+    # pkg:gem/bson#lib/bson/ext_json.rb:405
     def create_regexp(pattern, options); end
 
-    # pkg:gem/bson#lib/bson/ext_json.rb:380
+    # pkg:gem/bson#lib/bson/ext_json.rb:409
     def dbref?(hash); end
 
-    # pkg:gem/bson#lib/bson/ext_json.rb:357
+    # pkg:gem/bson#lib/bson/ext_json.rb:386
     def map_hash(hash, **options); end
 
     # Parses JSON in a string into a Ruby object tree.
@@ -2659,8 +2651,11 @@ module BSON::ExtJSON
     # pkg:gem/bson#lib/bson/ext_json.rb:59
     def parse(str, **options); end
 
-    # pkg:gem/bson#lib/bson/ext_json.rb:138
+    # pkg:gem/bson#lib/bson/ext_json.rb:143
     def parse_hash(hash, **options); end
+
+    # pkg:gem/bson#lib/bson/ext_json.rb:152
+    def parse_hash_body(hash, **options); end
 
     # Transforms a Ruby object tree containing extended JSON type hashes
     # into a Ruby object tree with said hashes replaced by BSON or Ruby native
@@ -2709,15 +2704,15 @@ module BSON::ExtJSON
     # pkg:gem/bson#lib/bson/ext_json.rb:106
     def parse_obj(value, **options); end
 
-    # pkg:gem/bson#lib/bson/ext_json.rb:344
+    # pkg:gem/bson#lib/bson/ext_json.rb:373
     def verify_no_reserved_keys(hash, **options); end
   end
 end
 
-# pkg:gem/bson#lib/bson/ext_json.rb:128
+# pkg:gem/bson#lib/bson/ext_json.rb:133
 BSON::ExtJSON::RESERVED_KEYS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/bson#lib/bson/ext_json.rb:134
+# pkg:gem/bson#lib/bson/ext_json.rb:139
 BSON::ExtJSON::RESERVED_KEYS_HASH = T.let(T.unsafe(nil), Hash)
 
 # Injects behaviour for encoding and decoding false values to and from
@@ -2783,7 +2778,7 @@ module BSON::Float
   #
   # @return [ Hash | Float ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/float.rb:61
+  # pkg:gem/bson#lib/bson/float.rb:64
   def as_extended_json(**options); end
 
   # Get the floating point as encoded BSON.
@@ -2797,7 +2792,7 @@ module BSON::Float
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/float.rb:47
+  # pkg:gem/bson#lib/bson/float.rb:50
   def to_bson(buffer = T.unsafe(nil)); end
 end
 
@@ -2808,7 +2803,7 @@ end
 # pkg:gem/bson#lib/bson/float.rb:30
 BSON::Float::BSON_TYPE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/bson#lib/bson/float.rb:83
+# pkg:gem/bson#lib/bson/float.rb:86
 module BSON::Float::ClassMethods
   # Deserialize an instance of a Float from a BSON double.
   #
@@ -2822,15 +2817,17 @@ module BSON::Float::ClassMethods
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/float.rb:96
+  # pkg:gem/bson#lib/bson/float.rb:99
   def from_bson(buffer, **options); end
 end
 
 # The pack directive is for 8 byte floating points.
 #
 # @since 2.0.0
+# @deprecated No longer used internally; retained for backward
+#   compatibility and slated for removal in a future major version.
 #
-# pkg:gem/bson#lib/bson/float.rb:35
+# pkg:gem/bson#lib/bson/float.rb:37
 BSON::Float::PACK = T.let(T.unsafe(nil), String)
 
 # Injects behaviour for encoding and decoding hashes to
@@ -2956,7 +2953,7 @@ module BSON::Hash::ClassMethods
   # @param [ ByteBuf ] buffer the buffer to read data from
   # @param [ Hash ] options the keyword arguments
   #
-  # pkg:gem/bson#lib/bson/hash.rb:189
+  # pkg:gem/bson#lib/bson/hash.rb:194
   def parse_hash_contents(hash, buffer, **options); end
 
   # Given a byte buffer, extract and return a hash from it.
@@ -2988,7 +2985,7 @@ class BSON::Int32
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/int32.rb:64
+  # pkg:gem/bson#lib/bson/int32.rb:70
   def initialize(value); end
 
   # Check equality of the int32 with another object.
@@ -2999,10 +2996,10 @@ class BSON::Int32
   #
   # @since 4.4.0
   #
-  # pkg:gem/bson#lib/bson/int32.rb:114
+  # pkg:gem/bson#lib/bson/int32.rb:120
   def ==(other); end
 
-  # pkg:gem/bson#lib/bson/int32.rb:119
+  # pkg:gem/bson#lib/bson/int32.rb:125
   def ===(other); end
 
   # Converts this object to a representation directly serializable to
@@ -3016,7 +3013,7 @@ class BSON::Int32
   #
   # @return [ Hash | Integer ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/int32.rb:143
+  # pkg:gem/bson#lib/bson/int32.rb:149
   def as_extended_json(**options); end
 
   # Return a string representation of the Int32 for use in
@@ -3028,13 +3025,13 @@ class BSON::Int32
   #
   # @return [ Integer ] The Int32 as an Integer.
   #
-  # pkg:gem/bson#lib/bson/int32.rb:129
+  # pkg:gem/bson#lib/bson/int32.rb:135
   def as_json(**options); end
 
-  # pkg:gem/bson#lib/bson/int32.rb:154
+  # pkg:gem/bson#lib/bson/int32.rb:160
   def bson_type; end
 
-  # pkg:gem/bson#lib/bson/int32.rb:118
+  # pkg:gem/bson#lib/bson/int32.rb:124
   def eql?(other); end
 
   # Append the integer as encoded BSON to a ByteBuffer.
@@ -3048,7 +3045,7 @@ class BSON::Int32
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/int32.rb:91
+  # pkg:gem/bson#lib/bson/int32.rb:97
   def to_bson(buffer = T.unsafe(nil)); end
 
   # Convert the integer to a BSON string key.
@@ -3060,14 +3057,14 @@ class BSON::Int32
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/int32.rb:103
+  # pkg:gem/bson#lib/bson/int32.rb:109
   def to_bson_key; end
 
   # Returns the value of this Int32.
   #
   # @return [ Integer ] The integer value.
   #
-  # pkg:gem/bson#lib/bson/int32.rb:79
+  # pkg:gem/bson#lib/bson/int32.rb:85
   def value; end
 
   class << self
@@ -3083,7 +3080,7 @@ class BSON::Int32
     #
     # @since 2.0.0
     #
-    # pkg:gem/bson#lib/bson/int32.rb:53
+    # pkg:gem/bson#lib/bson/int32.rb:59
     def from_bson(buffer, **options); end
   end
 end
@@ -3098,15 +3095,19 @@ BSON::Int32::BSON_TYPE = T.let(T.unsafe(nil), String)
 # The number of bytes constant.
 #
 # @since 4.0.0
+# @deprecated No longer used internally; retained for backward
+#   compatibility and slated for removal in a future major version.
 #
-# pkg:gem/bson#lib/bson/int32.rb:35
+# pkg:gem/bson#lib/bson/int32.rb:37
 BSON::Int32::BYTES_LENGTH = T.let(T.unsafe(nil), Integer)
 
 # Constant for the int 32 pack directive.
 #
 # @since 2.0.0
+# @deprecated No longer used internally; retained for backward
+#   compatibility and slated for removal in a future major version.
 #
-# pkg:gem/bson#lib/bson/int32.rb:40
+# pkg:gem/bson#lib/bson/int32.rb:45
 BSON::Int32::PACK = T.let(T.unsafe(nil), String)
 
 # Represents int64 type.
@@ -3127,7 +3128,7 @@ class BSON::Int64
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/int64.rb:64
+  # pkg:gem/bson#lib/bson/int64.rb:67
   def initialize(value); end
 
   # Check equality of the int64 with another object.
@@ -3138,10 +3139,10 @@ class BSON::Int64
   #
   # @since 4.4.0
   #
-  # pkg:gem/bson#lib/bson/int64.rb:114
+  # pkg:gem/bson#lib/bson/int64.rb:117
   def ==(other); end
 
-  # pkg:gem/bson#lib/bson/int64.rb:119
+  # pkg:gem/bson#lib/bson/int64.rb:122
   def ===(other); end
 
   # Converts this object to a representation directly serializable to
@@ -3155,7 +3156,7 @@ class BSON::Int64
   #
   # @return [ Hash | Integer ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/int64.rb:143
+  # pkg:gem/bson#lib/bson/int64.rb:146
   def as_extended_json(**options); end
 
   # Return a string representation of the Int64 for use in
@@ -3167,13 +3168,13 @@ class BSON::Int64
   #
   # @return [ Integer ] The Int64 as an Integer.
   #
-  # pkg:gem/bson#lib/bson/int64.rb:129
+  # pkg:gem/bson#lib/bson/int64.rb:132
   def as_json(**options); end
 
-  # pkg:gem/bson#lib/bson/int64.rb:154
+  # pkg:gem/bson#lib/bson/int64.rb:157
   def bson_type; end
 
-  # pkg:gem/bson#lib/bson/int64.rb:118
+  # pkg:gem/bson#lib/bson/int64.rb:121
   def eql?(other); end
 
   # Append the integer as encoded BSON to a ByteBuffer.
@@ -3187,7 +3188,7 @@ class BSON::Int64
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/int64.rb:91
+  # pkg:gem/bson#lib/bson/int64.rb:94
   def to_bson(buffer = T.unsafe(nil)); end
 
   # Convert the integer to a BSON string key.
@@ -3199,14 +3200,14 @@ class BSON::Int64
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/int64.rb:103
+  # pkg:gem/bson#lib/bson/int64.rb:106
   def to_bson_key; end
 
   # Returns the value of this Int64.
   #
   # @return [ Integer ] The integer value.
   #
-  # pkg:gem/bson#lib/bson/int64.rb:79
+  # pkg:gem/bson#lib/bson/int64.rb:82
   def value; end
 
   class << self
@@ -3222,7 +3223,7 @@ class BSON::Int64
     #
     # @since 2.0.0
     #
-    # pkg:gem/bson#lib/bson/int64.rb:48
+    # pkg:gem/bson#lib/bson/int64.rb:51
     def from_bson(buffer, **options); end
   end
 end
@@ -3237,8 +3238,10 @@ BSON::Int64::BSON_TYPE = T.let(T.unsafe(nil), String)
 # Constant for the int 64 pack directive.
 #
 # @since 2.0.0
+# @deprecated No longer used internally; retained for backward
+#   compatibility and slated for removal in a future major version.
 #
-# pkg:gem/bson#lib/bson/int64.rb:35
+# pkg:gem/bson#lib/bson/int64.rb:37
 BSON::Int64::PACK = T.let(T.unsafe(nil), String)
 
 # Injects behaviour for encoding and decoding integer values to and from
@@ -3263,7 +3266,7 @@ module BSON::Integer
   #
   # @return [ Hash | Integer ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/integer.rb:174
+  # pkg:gem/bson#lib/bson/integer.rb:183
   def as_extended_json(**options); end
 
   # Is this integer a valid BSON 32 bit value?
@@ -3275,7 +3278,7 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:67
+  # pkg:gem/bson#lib/bson/integer.rb:76
   def bson_int32?; end
 
   # Is this integer a valid BSON 64 bit value?
@@ -3287,7 +3290,7 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:79
+  # pkg:gem/bson#lib/bson/integer.rb:88
   def bson_int64?; end
 
   # Get the BSON type for this integer. Will depend on whether the integer
@@ -3302,7 +3305,7 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:94
+  # pkg:gem/bson#lib/bson/integer.rb:103
   def bson_type; end
 
   # Get the integer as encoded BSON.
@@ -3316,7 +3319,7 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:108
+  # pkg:gem/bson#lib/bson/integer.rb:117
   def to_bson(buffer = T.unsafe(nil)); end
 
   # Convert the integer to a 32 bit (4 bytes) raw bytes string.
@@ -3330,7 +3333,7 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:128
+  # pkg:gem/bson#lib/bson/integer.rb:137
   def to_bson_int32(encoded); end
 
   # Convert the integer to a 64 bit (8 bytes) raw bytes string.
@@ -3344,7 +3347,7 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:142
+  # pkg:gem/bson#lib/bson/integer.rb:151
   def to_bson_int64(encoded); end
 
   # Convert the integer to a BSON string key.
@@ -3356,30 +3359,34 @@ module BSON::Integer
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/integer.rb:158
+  # pkg:gem/bson#lib/bson/integer.rb:167
   def to_bson_key; end
 
   private
 
-  # pkg:gem/bson#lib/bson/integer.rb:198
+  # pkg:gem/bson#lib/bson/integer.rb:207
   def append_bson_int32(encoded); end
 
-  # pkg:gem/bson#lib/bson/integer.rb:205
+  # pkg:gem/bson#lib/bson/integer.rb:214
   def out_of_range!; end
 end
 
 # A hash of index values for array optimization.
 #
 # @since 2.0.0
+# @deprecated No longer used internally; retained for backward
+#   compatibility and slated for removal in a future major version.
 #
-# pkg:gem/bson#lib/bson/integer.rb:55
+# pkg:gem/bson#lib/bson/integer.rb:59
 BSON::Integer::BSON_ARRAY_INDEXES = T.let(T.unsafe(nil), Array)
 
 # The BSON index size.
 #
 # @since 2.0.0
+# @deprecated No longer used internally; retained for backward
+#   compatibility and slated for removal in a future major version.
 #
-# pkg:gem/bson#lib/bson/integer.rb:50
+# pkg:gem/bson#lib/bson/integer.rb:52
 BSON::Integer::BSON_INDEX_SIZE = T.let(T.unsafe(nil), Integer)
 
 # The maximum 32 bit integer value.
@@ -3431,6 +3438,13 @@ module BSON::JSON
   # pkg:gem/bson#lib/bson/json.rb:35
   def to_json(*args); end
 end
+
+# Maximum number of nested BSON documents or arrays the decoder will accept.
+# Prevents stack-overflow DoS on adversarial input. Matches libbson and the
+# Go driver's ExtJSON parser.
+#
+# pkg:gem/bson#lib/bson.rb:68
+BSON::MAX_NESTING_DEPTH = T.let(T.unsafe(nil), Integer)
 
 # Number of miliseconds in a day.
 #
@@ -3579,14 +3593,14 @@ BSON::MinKey::LESSER = T.let(T.unsafe(nil), Integer)
 #
 # @since 2.0.0
 #
-# pkg:gem/bson#lib/bson.rb:48
+# pkg:gem/bson#lib/bson.rb:53
 BSON::NO_VALUE = T.let(T.unsafe(nil), String)
 
 # Constant for a null byte (0x00).
 #
 # @since 2.0.0
 #
-# pkg:gem/bson#lib/bson.rb:53
+# pkg:gem/bson#lib/bson.rb:58
 BSON::NULL_BYTE = T.let(T.unsafe(nil), String)
 
 # Injects behaviour for encoding and decoding nil values to and from
@@ -4041,10 +4055,10 @@ BSON::ObjectId::BSON_TYPE = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/bson#lib/bson/object_id.rb:221
 class BSON::ObjectId::Generator
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def next_object_id(*_arg0); end
 
-  # pkg:gem/bson#lib/bson.rb:110
+  # pkg:gem/bson#lib/bson.rb:138
   def reset_counter(*_arg0); end
 end
 
@@ -4066,7 +4080,7 @@ module BSON::OpenStruct
   #
   # @since 4.2.0
   #
-  # pkg:gem/bson#lib/bson/open_struct.rb:53
+  # pkg:gem/bson#lib/bson/open_struct.rb:49
   def bson_type; end
 
   # Get the OpenStruct as encoded BSON.
@@ -4102,7 +4116,7 @@ module BSON::Regexp
   #
   # @return [ Hash ] The regexp as a JSON hash.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:66
+  # pkg:gem/bson#lib/bson/regexp.rb:59
   def as_json(*); end
 
   # Get the regular expression as encoded BSON.
@@ -4125,21 +4139,21 @@ module BSON::Regexp
   #
   # @see http://bsonspec.org/#/specification
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:89
+  # pkg:gem/bson#lib/bson/regexp.rb:82
   def to_bson(buffer = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/bson#lib/bson/regexp.rb:109
+  # pkg:gem/bson#lib/bson/regexp.rb:102
   def bson_dotall; end
 
-  # pkg:gem/bson#lib/bson/regexp.rb:101
+  # pkg:gem/bson#lib/bson/regexp.rb:94
   def bson_extended; end
 
-  # pkg:gem/bson#lib/bson/regexp.rb:105
+  # pkg:gem/bson#lib/bson/regexp.rb:98
   def bson_ignorecase; end
 
-  # pkg:gem/bson#lib/bson/regexp.rb:96
+  # pkg:gem/bson#lib/bson/regexp.rb:89
   def bson_options; end
 end
 
@@ -4152,7 +4166,7 @@ BSON::Regexp::BSON_TYPE = T.let(T.unsafe(nil), String)
 
 # Class-level methods to be added to the Regexp class.
 #
-# pkg:gem/bson#lib/bson/regexp.rb:250
+# pkg:gem/bson#lib/bson/regexp.rb:243
 module BSON::Regexp::ClassMethods
   # Deserialize the regular expression from BSON.
   #
@@ -4169,7 +4183,7 @@ module BSON::Regexp::ClassMethods
   #
   # @see http://bsonspec.org/#/specification
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:265
+  # pkg:gem/bson#lib/bson/regexp.rb:258
   def from_bson(buffer, **_); end
 end
 
@@ -4201,20 +4215,11 @@ BSON::Regexp::MULTILINE_VALUE = T.let(T.unsafe(nil), String)
 # pkg:gem/bson#lib/bson/regexp.rb:51
 BSON::Regexp::NEWLINE_VALUE = T.let(T.unsafe(nil), String)
 
-# Ruby multiline constant.
-#
-# @since 3.2.6
-#
-# @deprecated Will be removed in 5.0
-#
-# pkg:gem/bson#lib/bson/regexp.rb:58
-BSON::Regexp::RUBY_MULTILINE_VALUE = T.let(T.unsafe(nil), String)
-
 # Represents the raw values for the regular expression.
 #
 # @see https://jira.mongodb.org/browse/RUBY-698
 #
-# pkg:gem/bson#lib/bson/regexp.rb:117
+# pkg:gem/bson#lib/bson/regexp.rb:110
 class BSON::Regexp::Raw
   include ::BSON::JSON
 
@@ -4226,7 +4231,7 @@ class BSON::Regexp::Raw
   # @param [ String ] pattern The regular expression pattern.
   # @param [ String | Symbol ] options The options.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:143
+  # pkg:gem/bson#lib/bson/regexp.rb:136
   def initialize(pattern, options = T.unsafe(nil)); end
 
   # Check equality of the raw bson regexp against another.
@@ -4238,7 +4243,7 @@ class BSON::Regexp::Raw
   #
   # @return [ true, false ] If the objects are equal.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:225
+  # pkg:gem/bson#lib/bson/regexp.rb:218
   def ==(other); end
 
   # Converts this object to a representation directly serializable to
@@ -4249,7 +4254,7 @@ class BSON::Regexp::Raw
   #
   # @return [ Hash ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:209
+  # pkg:gem/bson#lib/bson/regexp.rb:202
   def as_extended_json(**opts); end
 
   # Get the raw BSON regexp as JSON hash data.
@@ -4259,7 +4264,7 @@ class BSON::Regexp::Raw
   #
   # @return [ Hash ] The raw regexp as a JSON hash.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:198
+  # pkg:gem/bson#lib/bson/regexp.rb:191
   def as_json(*); end
 
   # Compile the Regular expression into the native type.
@@ -4269,20 +4274,20 @@ class BSON::Regexp::Raw
   #
   # @return [ ::Regexp ] The compiled regular expression.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:132
+  # pkg:gem/bson#lib/bson/regexp.rb:125
   def compile; end
 
-  # pkg:gem/bson#lib/bson/regexp.rb:230
+  # pkg:gem/bson#lib/bson/regexp.rb:223
   def eql?(other); end
 
   # @return [ String ] options The options.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:124
+  # pkg:gem/bson#lib/bson/regexp.rb:117
   def options; end
 
   # @return [ String ] pattern The regex pattern.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:121
+  # pkg:gem/bson#lib/bson/regexp.rb:114
   def pattern; end
 
   # Encode the Raw Regexp object to BSON.
@@ -4305,15 +4310,15 @@ class BSON::Regexp::Raw
   #
   # @see http://bsonspec.org/#/specification
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:187
+  # pkg:gem/bson#lib/bson/regexp.rb:180
   def to_bson(buffer = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/bson#lib/bson/regexp.rb:234
+  # pkg:gem/bson#lib/bson/regexp.rb:227
   def method_missing(method, *arguments); end
 
-  # pkg:gem/bson#lib/bson/regexp.rb:240
+  # pkg:gem/bson#lib/bson/regexp.rb:233
   def options_to_int; end
 
   # Allow automatic delegation of methods to the Regexp object
@@ -4321,7 +4326,7 @@ class BSON::Regexp::Raw
   #
   # @param [ String] method The name of a method.
   #
-  # pkg:gem/bson#lib/bson/regexp.rb:162
+  # pkg:gem/bson#lib/bson/regexp.rb:155
   def respond_to_missing?(method, include_private = T.unsafe(nil)); end
 end
 
@@ -4466,7 +4471,7 @@ module BSON::String
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/string.rb:50
+  # pkg:gem/bson#lib/bson/string.rb:45
   def to_bson(buffer = T.unsafe(nil)); end
 
   # Get the string as a BSON key name encoded C string with checking for special characters.
@@ -4482,7 +4487,7 @@ module BSON::String
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/string.rb:66
+  # pkg:gem/bson#lib/bson/string.rb:61
   def to_bson_key; end
 
   # Convert the string to an object id. This will only work for strings of size
@@ -4499,7 +4504,7 @@ module BSON::String
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/string.rb:83
+  # pkg:gem/bson#lib/bson/string.rb:78
   def to_bson_object_id; end
 
   # Convert the string to a hexidecimal representation.
@@ -4511,7 +4516,7 @@ module BSON::String
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/string.rb:95
+  # pkg:gem/bson#lib/bson/string.rb:90
   def to_hex_string; end
 end
 
@@ -4522,7 +4527,7 @@ end
 # pkg:gem/bson#lib/bson/string.rb:31
 BSON::String::BSON_TYPE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/bson#lib/bson/string.rb:99
+# pkg:gem/bson#lib/bson/string.rb:94
 module BSON::String::ClassMethods
   # Deserialize a string from BSON.
   #
@@ -4536,16 +4541,9 @@ module BSON::String::ClassMethods
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/string.rb:112
+  # pkg:gem/bson#lib/bson/string.rb:107
   def from_bson(buffer, **options); end
 end
-
-# Regex for matching illegal BSON keys.
-#
-# @since 4.1.0
-#
-# pkg:gem/bson#lib/bson/string.rb:36
-BSON::String::ILLEGAL_KEY = T.let(T.unsafe(nil), Regexp)
 
 # Injects behaviour for encoding and decoding symbol values to and from
 # raw bytes as specified by the BSON spec.
@@ -4863,7 +4861,7 @@ class BSON::Timestamp
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/timestamp.rb:114
+  # pkg:gem/bson#lib/bson/timestamp.rb:113
   def initialize(seconds, increment); end
 
   # Determine if this timestamp is greater or less than another object.
@@ -4902,7 +4900,7 @@ class BSON::Timestamp
   #
   # @return [ Hash ] The extended json representation.
   #
-  # pkg:gem/bson#lib/bson/timestamp.rb:101
+  # pkg:gem/bson#lib/bson/timestamp.rb:100
   def as_extended_json(**options); end
 
   # Get the timestamp as JSON hash data.
@@ -4913,12 +4911,11 @@ class BSON::Timestamp
   # @return [ Hash ] The timestamp as a JSON hash.
   #
   # @since 2.0.0
-  # @deprecated Use as_extended_json instead.
   #
-  # pkg:gem/bson#lib/bson/timestamp.rb:90
+  # pkg:gem/bson#lib/bson/timestamp.rb:89
   def as_json(*args); end
 
-  # pkg:gem/bson#lib/bson/timestamp.rb:153
+  # pkg:gem/bson#lib/bson/timestamp.rb:152
   def bson_type; end
 
   # @!attribute seconds
@@ -4954,7 +4951,7 @@ class BSON::Timestamp
   #
   # @since 2.0.0
   #
-  # pkg:gem/bson#lib/bson/timestamp.rb:128
+  # pkg:gem/bson#lib/bson/timestamp.rb:127
   def to_bson(buffer = T.unsafe(nil)); end
 
   class << self
@@ -4970,7 +4967,7 @@ class BSON::Timestamp
     #
     # @since 2.0.0
     #
-    # pkg:gem/bson#lib/bson/timestamp.rb:144
+    # pkg:gem/bson#lib/bson/timestamp.rb:143
     def from_bson(buffer, **options); end
   end
 end
@@ -5036,7 +5033,7 @@ BSON::TrueClass::TRUE_BYTE = T.let(T.unsafe(nil), String)
 #
 # @since 2.0.0
 #
-# pkg:gem/bson#lib/bson.rb:58
+# pkg:gem/bson#lib/bson.rb:63
 BSON::UTF8 = T.let(T.unsafe(nil), String)
 
 # Represents the Undefined BSON type
