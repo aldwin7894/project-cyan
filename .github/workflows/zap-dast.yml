@@ -1,0 +1,63 @@
+name: ZAP DAST Code Scanning
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *' # Runs daily at 2:00 AM UTC
+
+permissions:
+  contents: read
+  security-events: write # Required to upload SARIF results to Code Scanning
+
+jobs:
+  dast-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Create ZAP Auth Config
+        env:
+          ZAP_DAST_TOKEN: ${{ secrets.ZAP_DAST_TOKEN }}
+        run: |
+          cat << 'EOF' > zap-auth.prop
+          replacer.full_list(0).description=dast-auth
+          replacer.full_list(0).enabled=true
+          replacer.full_list(0).matchtype=REQ_HEADER
+          replacer.full_list(0).matchstr=X-ZAP-DAST-Token
+          replacer.full_list(0).regex=false
+          EOF
+          printf 'replacer.full_list(0).url=https://([^/]+\\.)?%s.*\n' "${{ vars.ZAP_AUTH_HEADER_SITE }}" >> zap-auth.prop
+          printf 'replacer.full_list(0).replacement=%s\n' "$ZAP_DAST_TOKEN" >> zap-auth.prop
+
+      - name: Run ZAP Baseline Scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25
+        with:
+          target: ${{ vars.DAST_TARGET_URL }}
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-z "-configfile /zap/wrk/zap-auth.prop"'
+          allow_issue_writing: false # Prevents duplicate GitHub Issues since alerts go to Code Scanning
+          fail_action: false # Recommended when sending findings to Code Scanning so warnings don't mark the job red
+
+      - name: Clean up ZAP Auth Config
+        if: always()
+        run: rm -f zap-auth.prop
+
+      - name: Convert ZAP report to SARIF
+        if: always()
+        continue-on-error: true # Lets the workflow proceed after results.sarif is generated
+        uses: SvanBoxel/zaproxy-to-ghas@75108d871da28d75dc07ef093cc74fc2b3f174e6
+
+      - name: Upload SARIF Artifact
+        if: always() && hashFiles('results.sarif') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ZAProxy-sarif-report
+          path: results.sarif
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: results.sarif
+          category: zap-dast
