@@ -27,7 +27,7 @@
     "alpinejs": "^3.17.5",
     "chart.js": "^4.6.2",
     "smartcrop": "^2.0.5",
-    "swiper": "^14.4.0",
+    "swiper": "^14.5.0",
     "tippy.js": "^6.3.7"
   },
   "devDependencies": {

@@ -5822,7 +5822,7 @@ __metadata:
     rollup-plugin-visualizer: "npm:^7.1.3"
     sass-embedded: "npm:1.108.2"
     smartcrop: "npm:^2.0.5"
-    swiper: "npm:^14.4.0"
+    swiper: "npm:^14.5.0"
     tailwindcss: "npm:~3.4.19"
     tailwindcss-animatecss: "npm:^3.0.5"
     terser: "npm:^5.51.4"
@@ -6810,10 +6810,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"swiper@npm:^14.4.0":
-  version: 14.4.0
-  resolution: "swiper@npm:14.4.0"
-  checksum: 10/b90d0be57f6d3e22298be780a29f936d5780f599d02974f4a4d2173067705f46166224317ab4d254077334602767fafd6e0b9e9fdc120313f13ea0a887d55c3f
+"swiper@npm:^14.5.0":
+  version: 14.5.0
+  resolution: "swiper@npm:14.5.0"
+  checksum: 10/4d510402db1d87121980c4e1fe7b96f6c7ac5ddd0dda6a79d9a2c5d1e14c887802b0aa7baeb36f394ed8ce961cda2789f2a569899639bf2b78a046340f10e077
   languageName: node
   linkType: hard
 
