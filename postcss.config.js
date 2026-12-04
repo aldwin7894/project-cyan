@@ -1,10 +1,10 @@
-/* eslint-disable global-require */
 import importPlugin from "postcss-import";
 import tailwindPlugin from "tailwindcss";
 import flexBugsFixesPlugin from "postcss-flexbugs-fixes";
 import presetEnvPlugin from "postcss-preset-env";
 import autoprefixerPlugin from "autoprefixer";
 import cssnanoPlugin from "cssnano";
+import advancedPreset from "cssnano/presets/advanced";
 
 export default {
   plugins: [
@@ -21,7 +21,7 @@ export default {
     ...(process.env.NODE_ENV === "production"
       ? [
           cssnanoPlugin({
-            preset: "advanced",
+            preset: advancedPreset,
           }),
         ]
       : []),

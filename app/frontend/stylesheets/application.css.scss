@@ -43,231 +43,139 @@ main {
 #equalizer {
   background: transparent;
   position: absolute;
-  bottom: 0;
+  bottom: -1rem;
+  left: -1rem;
   z-index: -1;
 
-  div[class*="eq-bar"] {
-    width: 2vw;
-    animation: equalize 5s linear 2s infinite alternate;
-    height: 3px;
+  .eq-bar {
+    height: 100%;
     background: #fafafa;
-    transition: 0.5s;
-    opacity: 20%;
-    animation-delay: -1.9s;
-  }
+    opacity: 0.2;
+    transform-origin: bottom;
+    // --max-scale caps the peak height per frequency band (defaults to 1.0)
+    --max-scale: 1;
+    animation: eq-wave-a 2500ms cubic-bezier(0.25, 0.1, 0.25, 1) infinite alternate;
 
-  .eq-bar-0 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
+    @for $i from 1 through 50 {
+      &:nth-child(#{$i}) {
+        @if $i % 3 == 1 {
+          animation-name: eq-wave-b;
+        } @else if $i % 3 == 2 {
+          animation-name: eq-wave-c;
+        }
 
-  .eq-bar-1 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
+        $duration: 2500;
+        $max-height: 1;
 
-  .eq-bar-2 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
+        @if $i <= 12 {
+          // Sub-bass & Bass (Bars 1-12): Deep, unhurried swells (3.2s - 5.2s)
+          $duration: randomNum(3200, 5200);
+          $max-height: math.div(randomNum(85, 100), 100);
+        } @else if $i <= 34 {
+          // Low-mids & Vocals (Bars 13-34): Smooth, steady pulse (1.8s - 3.2s)
+          $duration: randomNum(1800, 3200);
+          $max-height: math.div(randomNum(65, 95), 100);
+        } @else {
+          // Highs & Treble (Bars 35-50): Gentle, relaxed shimmer (1.0s - 1.8s)
+          $duration: randomNum(1000, 1800);
+          $max-height: math.div(randomNum(30, 60), 100);
+        }
 
-  .eq-bar-3 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
+        --max-scale: #{$max-height};
+        animation-duration: #{$duration}ms;
+        animation-delay: -#{randomNum(0, $duration * 2)}ms;
+      }
+    }
 
-  .eq-bar-4 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-5 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-6 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-7 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-8 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-9 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-10 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-11 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-12 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-13 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-14 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-15 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-16 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-17 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-18 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-19 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-20 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-21 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-22 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-23 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-24 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-25 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-26 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-27 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-28 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-29 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-30 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-31 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-32 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-33 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-34 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-35 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-36 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-37 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-38 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-39 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-40 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-41 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-42 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-43 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-44 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-45 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-46 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-47 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-48 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-49 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
-  }
-
-  .eq-bar-50 {
-    animation-duration: #{randomNum(500, 2000)}ms !important;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      transform: scaleY(0.25);
+    }
   }
 }
 
-@keyframes equalize {
+// Each keyframe multiplies its wave points by --max-scale to enforce realistic frequency headroom
+@keyframes eq-wave-a {
   0% {
-    height: 3px;
+    transform: scaleY(calc(0.05 * var(--max-scale)));
   }
-
+  20% {
+    transform: scaleY(calc(0.75 * var(--max-scale)));
+  }
+  40% {
+    transform: scaleY(calc(0.25 * var(--max-scale)));
+  }
+  65% {
+    transform: scaleY(calc(0.95 * var(--max-scale)));
+  }
+  85% {
+    transform: scaleY(calc(0.4 * var(--max-scale)));
+  }
   100% {
-    height: 20vh;
+    transform: scaleY(calc(0.1 * var(--max-scale)));
+  }
+}
+
+@keyframes eq-wave-a {
+  0% {
+    transform: scaleY(calc(0.05 * var(--max-scale)));
+  }
+  20% {
+    transform: scaleY(calc(0.75 * var(--max-scale)));
+  }
+  40% {
+    transform: scaleY(calc(0.25 * var(--max-scale)));
+  }
+  65% {
+    transform: scaleY(calc(0.95 * var(--max-scale)));
+  }
+  85% {
+    transform: scaleY(calc(0.4 * var(--max-scale)));
+  }
+  100% {
+    transform: scaleY(calc(0.1 * var(--max-scale)));
+  }
+}
+
+@keyframes eq-wave-b {
+  0% {
+    transform: scaleY(calc(0.15 * var(--max-scale)));
+  }
+  25% {
+    transform: scaleY(calc(0.45 * var(--max-scale)));
+  }
+  50% {
+    transform: scaleY(calc(1 * var(--max-scale)));
+  }
+  75% {
+    transform: scaleY(calc(0.2 * var(--max-scale)));
+  }
+  90% {
+    transform: scaleY(calc(0.65 * var(--max-scale)));
+  }
+  100% {
+    transform: scaleY(calc(0.05 * var(--max-scale)));
+  }
+}
+
+@keyframes eq-wave-c {
+  0% {
+    transform: scaleY(calc(0.3 * var(--max-scale)));
+  }
+  18% {
+    transform: scaleY(calc(0.1 * var(--max-scale)));
+  }
+  45% {
+    transform: scaleY(calc(0.85 * var(--max-scale)));
+  }
+  60% {
+    transform: scaleY(calc(0.5 * var(--max-scale)));
+  }
+  82% {
+    transform: scaleY(calc(0.9 * var(--max-scale)));
+  }
+  100% {
+    transform: scaleY(calc(0.15 * var(--max-scale)));
   }
 }
 
@@ -289,7 +197,9 @@ main {
     rgba(255, 255, 255, 0.2) 15%,
     rgba(255, 255, 255, 0.1) 100%
   );
-  transition: height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+  transition:
+    height 0.3s ease-in-out,
+    opacity 0.3s ease-in-out;
 }
 
 .shine-effect {
@@ -325,13 +235,11 @@ main {
   @apply border-l-cyan-500;
 }
 
-.tippy-box[data-theme~="light"][data-placement^="right"]
-  > .tippy-arrow::before {
+.tippy-box[data-theme~="light"][data-placement^="right"] > .tippy-arrow::before {
   @apply border-r-cyan-500;
 }
 
-.tippy-box[data-theme~="light"][data-placement^="bottom"]
-  > .tippy-arrow::before {
+.tippy-box[data-theme~="light"][data-placement^="bottom"] > .tippy-arrow::before {
   @apply border-b-cyan-500;
 }
 

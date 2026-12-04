@@ -10,6 +10,7 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= vite_client_tag %>
+    <%= vite_stylesheet_tag "admin.scss", data: { turbo_track: "reload" } %>
     <%= vite_javascript_tag "admin", "data-turbo-track": "reload" %>
   </head>
 

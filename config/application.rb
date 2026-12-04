@@ -55,6 +55,11 @@ module Aldwin7894
     config.action_view.form_with_generates_remote_forms = false
     config.autoload_paths += %W(#{config.root}/lib/discord_bot)
     config.eager_load_paths += %W(#{config.root}/lib/discord_bot)
+    config.action_dispatch.default_headers.merge!({
+      "Cross-Origin-Resource-Policy" => "cross-origin",
+      "Cross-Origin-Embedder-Policy-Report-Only" => "require-corp",
+      "Cross-Origin-Opener-Policy" => "same-origin"
+    })
 
     config.generators do |g|
       g.orm :mongoid

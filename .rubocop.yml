@@ -6,7 +6,7 @@ plugins:
 AllCops:
   # RuboCop has a bunch of cops enabled by default. This setting tells RuboCop
   # to ignore them, so only the ones explicitly set in this file are enabled.
-  DisabledByDefault: true
+  DisabledByDefault: false
   SuggestExtensions: false
   NewCops: enable
   Exclude:
@@ -330,3 +330,14 @@ Performance/DeletePrefix:
 
 Performance/DeleteSuffix:
   Enabled: true
+
+Style/Documentation:
+  Enabled: false
+
+Layout/LineLength:
+  Enabled: true
+  Max: 120
+  AutoCorrect: true
+
+Style/FormatStringToken:
+  EnforcedStyle: unannotated

@@ -34,7 +34,7 @@
     <h3><%= anilist_progress_text(activity) %></h3>
   </a>
 
-  <a href="<%= activity["media"]["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="text-lg font-bold dark:text-white line-clamp-1 hover:underline" data-tippy="tooltip" data-tippy-content="<%= activity["media"]["title"]["userPreferred"] %>">
+  <a href="<%= activity["media"]["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="text-lg font-bold dark:text-white line-clamp-1 hover:underline" x-data="tippyTooltip" data-tippy-content="<%= activity["media"]["title"]["userPreferred"] %>">
     <h3><%= activity["media"]["title"]["userPreferred"] %></h3>
   </a>
 

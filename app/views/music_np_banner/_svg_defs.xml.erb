@@ -1,4 +1,4 @@
-<% album_art = cached_image_url_to_base64(@album_art) if @album_art.present? %>
+<% album_art = cached_image_url_to_base64(@data[:album_art]) if @data[:album_art].present? %>
 <% placeholder = vite_url_to_base64(vite_asset_url("images/music-placeholder-3-sprite.webp")) %>
 
 <defs>

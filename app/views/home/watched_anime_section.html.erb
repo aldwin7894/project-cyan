@@ -1,24 +1,26 @@
 <turbo-frame id="watched_anime_section">
-  <div class="absolute inset-y-0 left-[-10px] z-10 flex items-center pointer-events-none">
-    <button id="watched_anime_prev" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible flex lg:-ml-4 focus:outline-none items-center justify-center w-10 h-10 -ml-2 rounded-full shadow pointer-events-auto">
-      <iconify-icon icon="material-symbols:chevron-left" width="30" height="30"></iconify-icon>
-    </button>
-  </div>
-  <div class="right-[-10px] absolute inset-y-0 z-10 flex items-center pointer-events-none">
-    <button id="watched_anime_next" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-mr-4 focus:outline-none flex items-center justify-center w-10 h-10 -mr-2 rounded-full shadow pointer-events-auto">
-      <iconify-icon icon="material-symbols:chevron-right" width="30" height="30"></iconify-icon>
-    </button>
-  </div>
+  <div class="relative" x-data="swiperComponent({ slidesPerView: 'auto', slidesPerGroupAuto: true, lazyPreloadPrevNext: 1, spaceBetween: 10, speed: 500 })">
+    <div class="absolute inset-y-0 left-[-10px] z-10 flex items-center pointer-events-none">
+      <button x-ref="prev" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible flex lg:-ml-4 focus:outline-none items-center justify-center w-10 h-10 -ml-2 rounded-full shadow pointer-events-auto">
+        <iconify-icon icon="material-symbols:chevron-left" width="30" height="30"></iconify-icon>
+      </button>
+    </div>
+    <div class="right-[-10px] absolute inset-y-0 z-10 flex items-center pointer-events-none">
+      <button x-ref="next" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-mr-4 focus:outline-none flex items-center justify-center w-10 h-10 -mr-2 rounded-full shadow pointer-events-auto">
+        <iconify-icon icon="material-symbols:chevron-right" width="30" height="30"></iconify-icon>
+      </button>
+    </div>
 
-  <div id="watched_anime_swiper" class="overflow-hidden" x-init="swiper = new Swiper('#watched_anime_swiper', { modules: [Navigation], slidesPerView: 'auto', slidesPerGroupAuto: 'true', lazyPreloadPrevNext: 1, spaceBetween: 10, speed: 500, navigation: { disabledClass: 'disabled', hiddenClass: 'invisible', prevEl: '#watched_anime_prev', nextEl: '#watched_anime_next' } });">
-    <div class="text-center swiper-wrapper">
-      <% @watched_anime.each_slice(6).each_with_index do |(*activities), index| %>
-        <% activities.each_index do |index2| %>
-          <turbo-frame id="watched_anime_<%= "#{index}_#{index2}" %>" src="<%= anilist_user_activities_path %>" loading="lazy" class="w-auto swiper-slide">
-            <%= render "home/watched_placeholder" %>
-          </turbo-frame>
+    <div id="watched_anime_swiper" x-ref="container" class="overflow-hidden">
+      <div class="text-center swiper-wrapper">
+        <% @watched_anime.each_slice(6).each_with_index do |(*activities), index| %>
+          <% activities.each_index do |index2| %>
+            <turbo-frame id="watched_anime_<%= "#{index}_#{index2}" %>" src="<%= anilist_user_activities_path %>" loading="lazy" class="w-auto swiper-slide">
+              <%= render "home/watched_placeholder" %>
+            </turbo-frame>
+          <% end %>
         <% end %>
-      <% end %>
+      </div>
     </div>
   </div>
 </turbo-frame>

@@ -1,11 +1,11 @@
-<% album_art = @album_art.present? ? cached_image_url_to_base64(@album_art) : vite_asset_path("images/music-placeholder-2.webp") %>
+<% album_art = @data[:album_art].present? ? cached_image_url_to_base64(@data[:album_art]) : vite_asset_path("images/music-placeholder-2.webp") %>
 
 <turbo-frame id="music_stats">
   <div class="w-full h-full transition-all duration-1000 bg-center bg-contain" style="background-image: url('<%= album_art %>')">
     <div class="backdrop-brightness-100 bg-gradient-radial from-transparent to-black/95 flex flex-col items-stretch w-full h-full gap-5 px-4 py-4 text-white" x-data="">
       <a href="https://listenbrainz.org/user/CyanNyan/" rel="noopener noreferrer" target="_blank" class="hover:underline text-lg font-bold text-left">
         <h2>
-          <% if @now_playing %>
+          <% if @data[:is_now_playing] %>
             LISTENBRAINZ (NOW PLAYING)
           <% else %>
             LISTENBRAINZ
@@ -13,97 +13,49 @@
         </h2>
       </a>
       <div class="flex flex-col items-center justify-end h-full gap-5 relative" x-data="">
-        <% if @recent.present? %>
-          <% if @now_playing %>
-            <div id="equalizer" class="flex flex-row justify-center w-full gap-0.5 mix-blend-difference">
-              <div class="eq-bar-0 flex self-end"></div>
-              <div class="eq-bar-1 flex self-end"></div>
-              <div class="eq-bar-2 flex self-end"></div>
-              <div class="eq-bar-3 flex self-end"></div>
-              <div class="eq-bar-4 flex self-end"></div>
-              <div class="eq-bar-5 flex self-end"></div>
-              <div class="eq-bar-6 flex self-end"></div>
-              <div class="eq-bar-7 flex self-end"></div>
-              <div class="eq-bar-8 flex self-end"></div>
-              <div class="eq-bar-9 flex self-end"></div>
-              <div class="eq-bar-10 flex self-end"></div>
-              <div class="eq-bar-11 flex self-end"></div>
-              <div class="eq-bar-12 flex self-end"></div>
-              <div class="eq-bar-13 flex self-end"></div>
-              <div class="eq-bar-14 flex self-end"></div>
-              <div class="eq-bar-15 flex self-end"></div>
-              <div class="eq-bar-16 flex self-end"></div>
-              <div class="eq-bar-17 flex self-end"></div>
-              <div class="eq-bar-18 flex self-end"></div>
-              <div class="eq-bar-19 flex self-end"></div>
-              <div class="eq-bar-20 flex self-end"></div>
-              <div class="eq-bar-21 flex self-end"></div>
-              <div class="eq-bar-22 flex self-end"></div>
-              <div class="eq-bar-23 flex self-end"></div>
-              <div class="eq-bar-24 flex self-end"></div>
-              <div class="eq-bar-25 flex self-end"></div>
-              <div class="eq-bar-26 flex self-end"></div>
-              <div class="eq-bar-27 flex self-end"></div>
-              <div class="eq-bar-28 flex self-end"></div>
-              <div class="eq-bar-29 flex self-end"></div>
-              <div class="eq-bar-30 flex self-end"></div>
-              <div class="eq-bar-31 flex self-end"></div>
-              <div class="eq-bar-32 flex self-end"></div>
-              <div class="eq-bar-33 flex self-end"></div>
-              <div class="eq-bar-34 flex self-end"></div>
-              <div class="eq-bar-35 flex self-end"></div>
-              <div class="eq-bar-36 flex self-end"></div>
-              <div class="eq-bar-37 flex self-end"></div>
-              <div class="eq-bar-38 flex self-end"></div>
-              <div class="eq-bar-39 flex self-end"></div>
-              <div class="eq-bar-40 flex self-end"></div>
-              <div class="eq-bar-41 flex self-end"></div>
-              <div class="eq-bar-42 flex self-end"></div>
-              <div class="eq-bar-43 flex self-end"></div>
-              <div class="eq-bar-44 flex self-end"></div>
-              <div class="eq-bar-45 flex self-end"></div>
-              <div class="eq-bar-46 flex self-end"></div>
-              <div class="eq-bar-47 flex self-end"></div>
-              <div class="eq-bar-48 flex self-end"></div>
-              <div class="eq-bar-49 flex self-end"></div>
-              <div class="eq-bar-50 flex self-end"></div>
+        <% if @data.present? %>
+          <% if @data[:is_now_playing] %>
+            <div id="equalizer" class="flex flex-row items-end w-[calc(100%+2rem)] h-[25vh] gap-0.5 mix-blend-difference pointer-events-none overflow-hidden" aria-hidden="true">
+              <% 50.times do %>
+                <div class="eq-bar flex-1"></div>
+              <% end %>
             </div>
           <% end %>
 
           <div class="flex flex-col w-full gap-0 text-left">
-            <% if @duration %>
+            <% if @data[:duration] %>
               <div id="duration" class="text-xl">
-                <%= @duration %>
+                <%= @data[:duration] %>
               </div>
             <% end %>
 
-            <a href="<%= @artist_url.present? ? @artist_url : 'javascript:void(0);' %>" rel="noopener noreferrer" target="_blank" class="line-clamp-1 hover:underline text-2xl font-bold">
-              <h3><%= "#{@recent["track_metadata"]["artist_name"]}" %></h3>
+            <a href="<%= @data[:artist_url].present? ? @data[:artist_url] : 'javascript:void(0);' %>" rel="noopener noreferrer" target="_blank" class="line-clamp-1 hover:underline text-2xl font-bold">
+              <h3><%= "#{@data[:artist_name]}" %></h3>
             </a>
 
-            <% if @recent&.[]("track_metadata")&.[]("release_name").present? %>
-              <a href="<%= @album_url.present? ? @album_url : 'javascript:void(0);' %>" rel="noopener noreferrer" target="_blank" class="text-[#e5ded3] italic text-xl hover:underline line-clamp-1 break-words font-bold">
-                <h3><%= "#{@recent["track_metadata"]["release_name"]}" %></h3>
+            <% if @data[:album_name].present? %>
+              <a href="<%= @data[:album_url].present? ? @data[:album_url] : 'javascript:void(0);' %>" rel="noopener noreferrer" target="_blank" class="text-[#e5ded3] italic text-xl hover:underline line-clamp-1 break-words font-bold">
+                <h3><%= "#{@data[:album_name]}" %></h3>
               </a>
             <% end %>
 
-            <a href="<%= @recent["url"] %>" rel="noopener noreferrer" target="_blank" class="text-[#3cb4f1] text-4xl font-bold line-clamp-2 break-words hover:underline pr-6">
-              <h3><%= @recent&.[]("track_metadata")&.[]("track_name") %></h3>
+            <a href="<%= @data[:recording_url] %>" rel="noopener noreferrer" target="_blank" class="text-[#3cb4f1] text-4xl font-bold line-clamp-2 break-words hover:underline pr-6">
+              <h3><%= @data[:track_name] %></h3>
             </a>
 
-            <% if @now_playing.blank? %>
+            <% if @data[:is_now_playing].blank? %>
               <a href="https://listenbrainz.org/user/CyanNyan/" rel="noopener noreferrer" target="_blank" class="hover:underline line-clamp-1 text-base break-words pr-6">
                 last played
-                <% if time_ago_in_words(Time.zone.at(@recent['listened_at'].to_i)) == 'less than a minute' %>
+                <% if time_ago_in_words(Time.zone.at(@data[:timestamp])) == 'less than a minute' %>
                   just now
                 <% else %>
-                  <%= (time_ago_in_words(Time.zone.at(@recent["listened_at"].to_i)) + " ago").sub("about", "") %>
+                  <%= (time_ago_in_words(Time.zone.at(@data[:timestamp])) + " ago").sub("about", "") %>
                 <% end %>
               </a>
             <% end %>
           </div>
 
-          <% if @loved %>
+          <% if @data[:is_loved] %>
             <iconify-icon icon="fxemoji:beating-heart" class="absolute bottom-0 right-0 animate-pulse" width="25"></iconify-icon>
           <% end %>
 

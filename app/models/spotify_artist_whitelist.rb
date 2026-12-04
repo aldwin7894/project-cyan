@@ -9,5 +9,3 @@ class SpotifyArtistWhitelist
 
   index({ name: 1 }, { name: "spotify_artist_whitelist_name_index" })
 end
-
-SpotifyArtistWhitelist.create_indexes

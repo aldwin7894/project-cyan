@@ -7,18 +7,18 @@
     </div>
 
     <div class="w-full h-full transition-all duration-1000 bg-center bg-cover" style="background-image: url('<%= @music_top_artists.shuffle.first&.[](:image) %>')">
-      <div class=" flex flex-col w-full h-full pt-4 text-white backdrop-blur-sm backdrop-brightness-[40%] bg-gradient-to-br from-cyan-700/30 to-pink-500/30 overflow-hidden " x-data="{swiper: null}">
+      <div class="flex flex-col w-full h-full pt-4 text-white backdrop-blur-sm backdrop-brightness-[40%] bg-gradient-to-br from-cyan-700/30 to-pink-500/30 overflow-hidden" x-data="swiperComponent({ effect: 'coverflow', slidesPerView: 'auto', speed: 800, loop: true, centeredSlides: true, coverflowEffect: { rotate: 50, stretch: 0, depth: 300, modifier: 1, slideShadows: false } })">
         <a href="https://listenbrainz.org/user/CyanNyan/stats/?range=all_time" rel="noopener noreferrer" target="_blank" class="hover:underline self-start px-4 text-lg font-bold text-left">
           <h3>LISTENBRAINZ (TOP ARTISTS OF ALL TIME)</h3>
         </a>
-        <div id="music_top_artists_swiper" class="relative h-full overflow-hidden" x-init="swiper = new Swiper('#music_top_artists_swiper', { modules: [Navigation, EffectCoverflow], effect: 'coverflow', slidesPerView: 'auto', speed: 800, loop: true, centeredSlides: true, coverflowEffect: { rotate: 50, stretch: 0, depth: 300, modifier: 1, slideShadows: false, }, navigation: { disabledClass: 'disabled', hiddenClass: 'invisible', prevEl: '#music_top_artists_prev', nextEl: '#music_top_artists_next' } });">
+        <div id="music_top_artists_swiper" x-ref="container" class="relative h-full overflow-hidden">
           <div class="left-2 absolute inset-y-0 z-10 flex items-center pointer-events-none">
-            <button id="music_top_artists_prev" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-ml-4 focus:outline-none flex items-center justify-center w-10 h-10 -ml-2 rounded-full shadow pointer-events-auto">
+            <button x-ref="prev" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-ml-4 focus:outline-none flex items-center justify-center w-10 h-10 -ml-2 rounded-full shadow pointer-events-auto">
               <iconify-icon icon="material-symbols:chevron-left" width="30" height="30"></iconify-icon>
             </button>
           </div>
           <div class="right-2 absolute inset-y-0 z-10 flex items-center pointer-events-none">
-            <button id="music_top_artists_next" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-mr-4 focus:outline-none flex items-center justify-center w-10 h-10 -mr-2 rounded-full shadow pointer-events-auto">
+            <button x-ref="next" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-mr-4 focus:outline-none flex items-center justify-center w-10 h-10 -mr-2 rounded-full shadow pointer-events-auto">
               <iconify-icon icon="material-symbols:chevron-right" width="30" height="30"></iconify-icon>
             </button>
           </div>

@@ -1,12 +1,13 @@
 <% if !Rails.env.development? %>
   <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HST416ZTBT"></script>
-  <script>
+  <script async src="/metrics/gtag/js?id=G-HST416ZTBT" nonce="<%= content_security_policy_nonce %>"></script>
+
+  <%= javascript_tag nonce: true do %>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
 
     gtag('config', 'G-HST416ZTBT');
-  </script>
+  <% end %>
   <!-- End Google tag (gtag.js) -->
 <% end %>

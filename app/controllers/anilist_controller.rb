@@ -12,9 +12,7 @@ class AnilistController < ApplicationController
 
   def show
     @user = AnilistUser.find_by(job_id: params[:id])
-    if @user.blank?
-      raise ActionController::RoutingError.new("Follow list not found")
-    end
+    raise ActionController::RoutingError, "Follow list not found" if @user.blank?
 
     @following = @user.following.order(username: :asc).pluck(:username) || []
     @followers = @user.followers.order(username: :asc).pluck(:username) || []
@@ -25,7 +23,6 @@ class AnilistController < ApplicationController
   def new
     # new
   end
-
 
   def fetch_followers
     @success = false
@@ -85,12 +82,12 @@ class AnilistController < ApplicationController
       20.minutes.from_now
     end
     @success = true
-  rescue Graphlient::Errors::ServerError => error
+  rescue Graphlient::Errors::ServerError => e
     logger.tagged("ANILIST", "fetch_followers") do
-      logger.error(error.inner_exception)
+      logger.error(e.inner_exception)
     end
 
-    case error.status_code
+    case e.status_code
     when 429
       Rails.cache.write("ANILIST/FOLLOW_CHECKER_CD/#{remote_ip}", expires_in: 5.minutes)
       @error = "We're being rate-limited by AniList API, please try again later."
@@ -100,9 +97,9 @@ class AnilistController < ApplicationController
     else
       @error = "Something went wrong, please try again later."
     end
-  rescue StandardError => error
+  rescue StandardError => e
     logger.tagged("ANILIST", "fetch_followers") do
-      logger.error(error)
+      logger.error(e)
     end
     @error = "Something went wrong, please try again later."
   end
