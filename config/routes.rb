@@ -33,9 +33,11 @@ Rails.application.routes.draw do
 
   get "music-np-banner/lastfm",
     to: "music_np_banner#lastfm",
+    defaults: { format: :svg },
     constraints: lambda { |req| ["html", "svg"].include? req.format }
   get "music-np-banner/listenbrainz",
     to: "music_np_banner#listenbrainz",
+    defaults: { format: :svg },
     constraints: lambda { |req| ["html", "svg"].include? req.format }
   resources :anilist, only: [:index, :new, :show] do
     collection do
@@ -45,6 +47,7 @@ Rails.application.routes.draw do
   resources :discord_banner,
     path: "discord-banner",
     only: :index,
+    defaults: { format: :svg },
     constraints: lambda { |req| ["html", "svg"].include? req.format }
   get "ping", to: "home#ping"
   get "anilist_user_activities", to: "home#anilist_user_activities"

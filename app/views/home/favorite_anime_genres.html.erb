@@ -16,42 +16,11 @@
           </ul>
         </div>
       </div>
-      <div class="mx-auto max-w-[300px]">
-        <canvas id="favoriteGenres" aria-label="Favorite Anime Genres">
+      <div class="mx-auto max-w-[300px]" x-data="favoritesChart">
+        <canvas x-ref="canvas" data-border-color="#4c3575" data-chart="<%= @genre_chart_data %>" aria-label="Favorite Anime Genres">
           Your browser does not support the canvas element.
         </canvas>
       </div>
     </div>
   </div>
-
-  <script>
-    document.addEventListener('turbo:frame-load', (event) => {
-      if (event.target.id === "favorite_anime_genres") {
-        const genre = document.getElementById('favoriteGenres').getContext('2d');
-        const genreChart = new Chart(genre, {
-          type: 'pie',
-          options: {
-            responsive: true,
-            rotation: -90,
-            layout: {
-              padding: 20
-            },
-            plugins: {
-              legend: {
-                display: false,
-              }
-            },
-            elements: {
-              arc: {
-                borderWidth: 4,
-                borderColor: "#4c3575"
-              }
-            }
-          },
-          data: JSON.parse(`<%= raw @genre_chart_data %>`),
-          plugins: []
-        });
-      }
-    });
-  </script>
 </turbo-frame>

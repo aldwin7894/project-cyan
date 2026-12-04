@@ -9,6 +9,7 @@ require "turnstile_verifier"
 class ApplicationController < ActionController::Base
   self.responder = ApplicationResponder
   respond_to? :html
+  before_action :set_permissions_policy
 
   def remote_ip
     if request.headers["HTTP_CF_CONNECTING_IP"].present?
@@ -36,5 +37,24 @@ class ApplicationController < ActionController::Base
       turnstile_token = params["cf-turnstile-response"]
 
       TurnstileVerifier::Client.new(turnstile_token, request.remote_ip).verify
+    end
+
+    def set_permissions_policy
+      response.headers["Permissions-Policy"] = [
+        "fullscreen=(self)",
+        "autoplay=(self)",
+        "picture-in-picture=(self)",
+        "camera=()",
+        "microphone=()",
+        "geolocation=()",
+        "gyroscope=()",
+        "accelerometer=()",
+        "magnetometer=()",
+        "usb=()",
+        "midi=()",
+        "bluetooth=()",
+        "serial=()",
+        "hid=()"
+      ].join(", ")
     end
 end

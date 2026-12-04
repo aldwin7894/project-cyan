@@ -1,0 +1,12 @@
+@use "tippy.js/dist/tippy.css";
+@use "tippy.js/themes/light.css";
+@use "tippy.js/animations/perspective-subtle.css";
+@use "tippy.js/animations/shift-away-subtle.css";
+
+@use "swiper/css";
+@use "swiper/css/autoplay";
+@use "swiper/css/navigation";
+@use "swiper/css/effect-fade";
+@use "swiper/css/effect-coverflow";
+
+@use "~/stylesheets/application.css.scss";

@@ -22,7 +22,7 @@ Rails.application.configure do
       x_forwarded_for: event.payload[:x_forwarded_for],
       headers: event.payload[:headers].env.select do |k|
                  k.match("^HTTP.*|^CONTENT.*|^AUTHORIZATION.*") &&
-                   %w[ENVOY NEWRELIC HTTP_COOKIE].all? { |x| k.exclude?(x) }
+                   %w[ENVOY NEWRELIC HTTP_COOKIE ZAP_DAST].all? { |x| k.exclude?(x) }
                end,
       params: event.payload[:params].except(*exceptions).to_json,
       rails_env: Rails.env,

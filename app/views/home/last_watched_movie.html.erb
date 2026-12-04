@@ -1,7 +1,7 @@
 <% cover = @last_watched_movie&.[]("media")&.[]("bannerImage") %>
 <% cover = cover&.exclude?("anilist") ? cached_image_url_to_base64(cover) : cover %>
 <turbo-frame id="last_watched_movie" class="w-full h-full">
-  <div id="cover-bg-movie" class="w-full h-full transition-all duration-500 bg-center bg-cover" style="opacity: 0; background: no-repeat center/75% url(<%= vite_asset_path("images/plasmagica-logo.webp") %>); background-color: darkmagenta">
+  <div id="cover-bg-movie" x-data="cropImage" data-cover="<%= cover %>" data-width="1280" data-height="1080" class="w-full h-full transition-all duration-500 bg-center bg-cover" style="opacity: 0; background: no-repeat center/75% url(<%= vite_asset_path("images/plasmagica-logo.webp") %>); background-color: darkmagenta">
     <div class="<%= cover.present? ? "backdrop-brightness-50" : "backdrop-brightness-[0.2]" %> flex flex-col w-full h-full px-4 py-4 text-white">
       <h2 class="text-lg font-bold text-shadow shadow-black">LAST WATCHED ANIME MOVIE</h2>
 
@@ -16,10 +16,4 @@
       <% end %>
     </div>
   </div>
-
-  <script>
-    (async () => {
-      await CropImage("<%= cover %>", "cover-bg-movie", 1280, 1080);
-    })();
-  </script>
 </turbo-frame>

@@ -8,25 +8,32 @@
 
 Rails.application.configure do
   config.content_security_policy do |policy|
-    policy.default_src :self, :https
-    policy.font_src    :self, :https, :data
-    policy.img_src     :self, :https, :data
-    policy.object_src  :none
-    policy.script_src  :self, :https, :unsafe_inline, :unsafe_eval, :blob
-    policy.style_src   :self, :https, :unsafe_inline
-    policy.connect_src :self, :https, :ws, :wss
+    policy.default_src      :self, :https
 
-    # Preventing ClickJacking
-    policy.frame_ancestors :self
+    policy.base_uri         :self
+    policy.form_action      :self
+    policy.frame_ancestors  :self # Preventing ClickJacking
+
+    policy.object_src       :none
+    policy.script_src       :self, :https, :blob, "https://googletagmanager.com", "https://google-analytics.com", "https://cloudflareinsights.com", "https://challenges.cloudflare.com", "'sha256-n8EGvd+f0qUCWGy8Y7UVeKDrBiP6td4UjWKroJeastE='", "'sha256-LJhEdH7TCH2my2ee+lO5zIarIZDL6/6YdK5o015X690='"
+    policy.style_src        :self, :https, "'sha256-9JJvcYqsjovNvMTFzSQT8HnqmafuZ7uDHwh90zF4JpE='"
+    policy.style_src_attr   :unsafe_inline
+    policy.connect_src      :self, :https, :ws, :wss, "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com",  "https://cloudflareinsights.com", "https://challenges.cloudflare.com"
+    policy.img_src          :self, :https, :data, "https://*.google-analytics.com", "https://*.googletagmanager.com"
+    policy.font_src         :self, :https, :data
+    policy.frame_src        :self, :https, "https://challenges.cloudflare.com"
+    policy.media_src        :self
+    policy.manifest_src     :self
+    policy.worker_src       :self
 
     if Rails.env.development? || Rails.env.test?
       policy.connect_src(*policy.connect_src, :http)
-      policy.script_src(*policy.script_src, :http)
+      policy.script_src(*policy.script_src, :http, :unsafe_inline, :unsafe_eval)
       policy.img_src(*policy.img_src, :http)
       policy.style_src(*policy.style_src, :http)
     else
       # Ensure that all requests will be sent over HTTPS with no fallback to HTTP.
-      policy.upgrade_insecure_requests
+      policy.upgrade_insecure_requests true
     end
 
     #     # Specify URI for violation reports
@@ -34,10 +41,11 @@ Rails.application.configure do
   end
 
   # Generate session nonces for permitted importmap and inline scripts
-  # config.content_security_policy_nonce_generator = ->(request) { SecureRandom.base64(16) }
-  # config.content_security_policy_nonce_directives = %w(script-src)
+  config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
+  config.content_security_policy_nonce_directives = %w(script-src style-src)
+
 
   # Report CSP violations to a specified URI. See:
   # https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy-Report-Only
-  # config.content_security_policy_report_only = true
+  config.content_security_policy_report_only = false
 end

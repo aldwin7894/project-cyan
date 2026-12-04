@@ -11,5 +11,3 @@ class AnilistUserFollowing
   index({ anilist_user_id: 1, username: 1 }, { unique: true, name: "anilist_user_following_index" })
   index({ updated_at: 1 }, { name: "anilist_user_following_updated_at_index", expire_after_seconds: 7.days.to_i })
 end
-
-AnilistUserFollowing.create_indexes

@@ -56,4 +56,7 @@ export default defineConfig({
       ignored: ["**/tmp/**", "**/log/**"],
     },
   },
+  html: {
+    cspNonce: "VITE_NONCE",
+  },
 });

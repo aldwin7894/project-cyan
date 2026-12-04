@@ -1,5 +1,5 @@
 <turbo-frame id="total_watched_anime_last_week">
-  <h3 class="font-mono text-lg" data-tippy="tooltip" data-tippy-content="<%= @total_watched_anime_time_last_week_mins&.to_fs(:delimited) %>m">
+  <h3 class="font-mono text-lg" x-data="tippyTooltip" data-tippy-content="<%= @total_watched_anime_time_last_week_mins&.to_fs(:delimited) %>m">
     <% @total_watched_anime_time_last_week.each do |time, uom| %>
       <span class="text-2xl font-bold"><%= time %></span><%= uom %>
     <% end %>

@@ -2,74 +2,15 @@
 
 import "iconify-icon";
 import "@hotwired/turbo-rails";
-import Alpine from "alpinejs";
-import { Chart, PieController, ArcElement, Tooltip } from "chart.js";
+import { Alpine } from "@alpinejs/csp";
 import Tippy, { followCursor } from "tippy.js";
-import Swiper from "swiper";
-import {
-  Autoplay,
-  Navigation,
-  EffectFade,
-  EffectCoverflow,
-} from "swiper/modules";
-import smartcrop from "smartcrop";
-
-import "tippy.js/dist/tippy.css";
-import "tippy.js/themes/light.css";
-import "tippy.js/animations/perspective-subtle.css";
-import "tippy.js/animations/shift-away-subtle.css";
-
-import "swiper/css";
-import "swiper/css/autoplay";
-import "swiper/css/navigation";
-import "swiper/css/effect-fade";
-import "swiper/css/effect-coverflow";
-
-import "~/stylesheets/application.css.scss";
-
-const InitTippy = (parent = null) => {
-  // popover
-  const tippyPopoverList = Array.prototype.slice.call(
-    (parent || document).querySelectorAll("[data-tippy=popover]"),
-  );
-  Tippy(tippyPopoverList, {
-    theme: "light",
-    trigger: "click",
-    animation: "shift-away-subtle",
-    placement: "bottom",
-    interactive: true,
-    content(reference) {
-      const id = reference.dataset.tippyTemplate;
-      const template = document.getElementById(id);
-      return template.innerHTML;
-    },
-    allowHTML: true,
-  });
-
-  // tooltip
-  const tippyTooltipList = Array.prototype.slice.call(
-    (parent || document).querySelectorAll("[data-tippy=tooltip]"),
-  );
-  Tippy(tippyTooltipList, {
-    theme: "light",
-    placement: "top",
-    followCursor: "horizontal",
-    animation: "perspective-subtle",
-    plugins: [followCursor],
-    allowHTML: true,
-  });
-};
-
-const DestroyTippy = (parent = null) => {
-  const tippyList = Array.prototype.slice.call(
-    (parent || document).querySelectorAll("[data-tippy]"),
-  );
-  tippyList.forEach(tippy => {
-    if (tippy._tippy) {
-      tippy._tippy.destroy();
-    }
-  });
-}
+import cropImage from "./components/cropImage";
+import favoritesChart from "./components/favoritesChart";
+import swiperComponent from "./components/swiperComponent";
+import tippyTooltip from "./components/tippyTooltip";
+import tippyPopover from "./components/tippyPopover";
+import toastTrigger from "./components/toastTrigger";
+import toastItem from "./components/toastItem";
 
 const fadeIn = id =>
   new Promise((resolve, _reject) => {
@@ -79,7 +20,6 @@ const fadeIn = id =>
 
     function handleAnimationEnd(event) {
       event.stopPropagation();
-      InitTippy(element);
       element.classList.remove("animate__fadeIn", "animate__animated");
       element.style.willChange = "auto";
       resolve("Animation ended");
@@ -146,7 +86,6 @@ window.addEventListener("load", () => {
     main.classList.remove("hidden");
     footer.classList.remove("hidden");
     main.classList.add("animate__fadeIn", "animate__animated");
-    InitTippy();
   });
 });
 document.addEventListener("turbo:before-frame-render", async event => {
@@ -172,11 +111,6 @@ document.addEventListener("turbo:before-stream-render", event => {
     event.target.firstElementChild instanceof HTMLTemplateElement
   ) {
     event.preventDefault();
-
-    const oldElement = document.getElementById(id);
-    if (oldElement) {
-      DestroyTippy(oldElement);
-    }
 
     fadeOut(id)
       .then(async () => {
@@ -204,6 +138,11 @@ document.addEventListener("turbo:before-stream-render", event => {
 document.addEventListener("turbo:load", () => {
   renderTurnstile();
 });
+document.addEventListener("turbo:before-cache", () => {
+  document.querySelectorAll("[x-data^='tippy']").forEach(el => {
+    el._tippy?.hide();
+  });
+});
 
 // FORCE PROGRSS BAR FOR TURBO
 document.addEventListener("turbo:before-fetch-request", () => {
@@ -216,77 +155,43 @@ document.addEventListener("turbo:before-stream-render", () => {
   Turbo.navigator.delegate.adapter.progressBar.hide();
 });
 
-Chart.register(PieController, ArcElement, Tooltip);
+document.addEventListener("alpine:init", () => {
+  Alpine.store("toasts", {
+    counter: 0,
+    list: [],
+    init() {
+      this.counter = 0;
+      this.list = [];
+    },
+    createToast(message, type = "info") {
+      const index = this.list.length;
+      let totalVisible = this.list.filter(toast => toast.visible).length + 1;
 
-const CropImage = (imgSrc, divElement, width, height) => {
-  return new Promise((resolve, reject) => {
-    const div = document.getElementById(divElement);
-    const showDiv = () => {
+      this.list.push({
+        id: this.counter++,
+        message,
+        type,
+        visible: true,
+      });
       setTimeout(() => {
-        div.style.opacity = "1";
-        resolve();
-      }, 200);
-    };
-
-    if (!imgSrc) {
-      showDiv();
-      return;
-    }
-
-    /**
-     * @type {HTMLCanvasElement}
-     */
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    let image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onerror = reject;
-    image.onload = function () {
-      canvas.width = image.width;
-      canvas.height = image.height;
-      ctx.drawImage(image, 0, 0, image.width, image.height);
-
-      smartcrop
-        .crop(canvas, {
-          width,
-          height,
-          ruleOfThirds: false,
-        })
-        .then(crop => {
-          canvas.width = width;
-          canvas.height = height;
-
-          const sx = Math.max(0, crop.topCrop.x);
-          const sy = Math.max(0, crop.topCrop.y);
-          const sWidth = Math.round(crop.topCrop.width);
-          const sHeight = Math.round(crop.topCrop.height);
-
-          ctx.drawImage(image, sx, sy, sWidth, sHeight, 0, 0, width, height);
-
-          const url = canvas.toDataURL("image/png");
-          div.style.background = `no-repeat center/cover url(${url})`;
-          canvas.remove();
-          image = null;
-          showDiv();
-        })
-        .catch(reject);
-    };
-
-    image.src = imgSrc;
+        this.destroyToast(index);
+      }, 5000 * totalVisible);
+    },
+    destroyToast(index) {
+      this.list[index].visible = false;
+    },
   });
-};
+
+  Alpine.data("toastItem", toastItem);
+  Alpine.data("toastTrigger", toastTrigger);
+  Alpine.data("tippyPopover", tippyPopover({ Tippy }));
+  Alpine.data("tippyTooltip", tippyTooltip({ Tippy, followCursor }));
+  Alpine.data("swiperComponent", swiperComponent);
+  Alpine.data("favoritesChart", favoritesChart);
+  Alpine.data("cropImage", cropImage);
+});
 
 Object.assign(globalThis, {
   Alpine,
-  Chart,
-  Tippy,
-  Swiper,
-  Autoplay,
-  Navigation,
-  EffectFade,
-  EffectCoverflow,
-  CropImage,
-  InitTippy,
-  DestroyTippy,
 });
 Alpine.start();

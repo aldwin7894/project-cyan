@@ -12,6 +12,7 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= vite_client_tag %>
+    <%= vite_stylesheet_tag "exception.scss", data: { turbo_track: "reload" } %>
     <%= vite_javascript_tag "exception", "data-turbo-track": "reload", defer: "defer" %>
 
     <%= yield :head_content %>

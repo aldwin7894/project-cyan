@@ -1,11 +1,11 @@
 <turbo-frame id="total_watched_anime">
-  <h3 class="font-mono text-lg" data-tippy="tooltip" data-tippy-content="<%= @total_watched_anime_time_mins.to_fs(:delimited) %>m">
+  <h3 class="font-mono text-lg" x-data="tippyTooltip" data-tippy-content="<%= @total_watched_anime_time_mins.to_fs(:delimited) %>m">
     <% @total_watched_anime_time.each do |time, uom| %>
       <span class="text-2xl font-bold"><%= time %></span><%= uom %>
     <% end %>
   </h3>
   <h3>ALL TIME</h3>
-  <button aria-label="<%= @total_watched_anime_ep.to_fs(:delimited) %> episodes" class="text-white text-opacity-80" data-tippy="popover" data-tippy-template="popover_watched_anime_stats">
+  <button aria-label="<%= @total_watched_anime_ep.to_fs(:delimited) %> episodes" class="text-white text-opacity-80" x-data="tippyPopover" data-tippy-template="popover_watched_anime_stats">
     <%= @total_watched_anime_ep.to_fs(:delimited) %>
     episodes
   </button>

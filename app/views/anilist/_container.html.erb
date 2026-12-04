@@ -1,7 +1,7 @@
 <% bgs = (1..10).to_a.shuffle %>
 
-<section class="relative flex w-dvw h-dvh max-h-dvh font-sans" x-data="{swiper:null}">
-  <div id="anilist-carousel" class="absolute top-0 left-0 size-full swiper" x-init="swiper = new Swiper('#anilist-carousel', { modules: [Navigation, Autoplay, EffectFade], effect: 'fade', loop: true, speed: 3000, threshold: 40, autoplay: { delay: 10000, disableOnInteraction: false }, fadeEffect: { crossFade: true }, });">
+<section class="relative flex w-dvw h-dvh max-h-dvh font-sans" x-data="swiperComponent({ effect: 'fade', loop: true, speed: 3000, threshold: 40, autoplay: { delay: 10000, disableOnInteraction: false }, fadeEffect: { crossFade: true } })">
+  <div id="anilist-carousel" x-ref="container" class="absolute top-0 left-0 size-full swiper">
     <div class="swiper-wrapper">
       <% bgs.each do |num| %>
         <div class="swiper-slide background-ailane-<%= num %>">

@@ -5,8 +5,8 @@
   <foreignObject width="600px" height="126px">
   <%= render partial: "music_np_banner/lastfm_content", formats: [:html] %>
   </foreignObject>
-  <rect width="102" height="102" fill="url(#album-cover)" x="10" y="10" rx="5" stroke="white" stroke-width="<%= @recent.blank? || @album_art.blank? ? 3 : 0 %>"></rect>
-  <% if @recent&.[]('loved') == "1" %>
+  <rect width="102" height="102" fill="url(#album-cover)" x="10" y="10" rx="5" stroke="white" stroke-width="<%= @data.blank? || @data[:album_art].blank? ? 3 : 0 %>"></rect>
+  <% if @data[:is_loved] == true %>
     <rect width="27" height="27" class="album-love" fill="url(#album-love)" x="90" y="5"></rect>
   <% end %>
 </svg>
