@@ -39,13 +39,14 @@ module DiscordBot
   end
 
   USER_ID = ENV.fetch("DISCORD_USER_ID")
+  TOKEN = Rails.application.credentials.config[:DISCORD_BOT_TOKEN]
   BOT = Discordrb::Bot.new(
-    token: Rails.application.credentials.config.dig(:DISCORD_BOT_TOKEN),
+    token: TOKEN,
     log_mode: Rails.env.development? ? :debug : :normal,
     intents: :all,
-    ignore_bots: true,
+    ignore_bots: true
   )
-  CACHE_KEY = "DISCORD_BOT/USER_DETAILS/#{USER_ID}"
+  CACHE_KEY = "DISCORD_BOT/USER_DETAILS/#{USER_ID}".freeze
 
   class << self
     extend T::Sig
@@ -66,7 +67,7 @@ module DiscordBot
     sig { params(user: Discordrb::User).returns(DiscordUser) }
     def build_discord_user(user)
       client_status_hash = user.client_status || {}
-      activities = user.activities.to_a.map do |activity|
+      activities = user.activities.to_a.filter_map do |activity|
         next if activity.name == "Custom Status" && activity.type == 4
 
         DiscordUserActivity.new(
@@ -83,10 +84,10 @@ module DiscordBot
             large_image_url: activity.assets&.large_image_url("png"),
             large_text: activity.assets&.large_text,
             small_image_url: activity.assets&.small_image_url("png"),
-            small_text: activity.assets&.small_text,
+            small_text: activity.assets&.small_text
           )
         )
-      end.compact
+      end
 
       DiscordUser.new(
         id: user.id,
@@ -112,7 +113,13 @@ module DiscordBot
     self.user_details = build_discord_user(event.user.deep_dup)
 
     Rails.logger.tagged("DiscordBot.presence".yellow) do
-      Rails.logger.info("Current user: #{user_details&.username} (#{user_details&.id}), Status: #{user_details&.online_status}, Client Status: #{user_details&.client_status}, Activities: #{user_details&.activities&.map(&:name)&.join(', ')}")
+      activity_names = user_details&.activities&.map(&:name)
+      Rails.logger.info(
+        "Current user: #{user_details&.username} (#{user_details&.id}), " \
+        "Status: #{user_details&.online_status}, " \
+        "Client Status: #{user_details&.client_status}, " \
+        "Activities: #{activity_names&.join(', ')}"
+      )
     end
   end
 
@@ -122,7 +129,13 @@ module DiscordBot
     self.user_details = build_discord_user(event.user.deep_dup)
 
     Rails.logger.tagged("DiscordBot.playing".yellow) do
-      Rails.logger.info("Current user: #{user_details&.username} (#{user_details&.id}), Status: #{user_details&.online_status}, Client Status: #{user_details&.client_status}, Activities: #{user_details&.activities&.map(&:name)&.join(', ')}")
+      activity_names = user_details&.activities&.map(&:name)
+      Rails.logger.info(
+        "Current user: #{user_details&.username} (#{user_details&.id}), " \
+        "Status: #{user_details&.online_status}, " \
+        "Client Status: #{user_details&.client_status}, " \
+        "Activities: #{activity_names&.join(', ')}"
+      )
     end
   end
 end

@@ -6,9 +6,12 @@ require "sorbet-runtime"
 module Shoko
   SHOKO_API_KEY = Rails.application.credentials.config[:SHOKO_API_KEY]
   BASE_URL = Rails.application.credentials.config[:SHOKO_BASE_URL]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   JSON_HEADER = {
     Accept: "text/plain",
     "Content-Type": "application/json",
+    "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT,
     ApiKey: SHOKO_API_KEY
   }.freeze
 

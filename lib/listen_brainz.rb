@@ -2,16 +2,17 @@
 # typed: true
 
 require "sorbet-runtime"
-require "brotli"
 
 module ListenBrainz
   LISTENBRAINZ_USER_TOKEN = Rails.application.credentials.config[:LISTENBRAINZ_USER_TOKEN]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   CAA_BASE_URL = "https://coverartarchive.org/"
   BASE_URL = "https://api.listenbrainz.org/1/"
   JSON_HEADER = {
     Accept: "application/json",
     "Content-Type": "application/json",
     "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT,
     Authorization: "Token #{LISTENBRAINZ_USER_TOKEN}"
   }.freeze
   LISTENBRAINZ_URL = "https://listenbrainz.org"
@@ -30,6 +31,7 @@ module ListenBrainz
 
   class Client
     include HTTParty
+    extend SafeHttp
 
     persistent_connection_adapter name: "listenbrainz",
       pool_size: 2,
@@ -57,7 +59,8 @@ module ListenBrainz
         return cached[:data]
       end
 
-      res = self.class.get("/user/#{user}/listens", headers:, query:)
+      res = self.class.safe_get("/user/#{user}/listens", headers:, query:)
+      raise ApiError.new("ListenBrainz request failed", 503) unless res
       raise ApiError.new(res["error"], res["code"]) unless res.success?
 
       return if res&.[]("payload")&.[]("listens").blank?
@@ -104,7 +107,8 @@ module ListenBrainz
         Rails.logger.info("MISS".red)
       end
 
-      res = self.class.get("/user/#{user}/playing-now", headers:)
+      res = self.class.safe_get("/user/#{user}/playing-now", headers:)
+      raise ApiError.new("ListenBrainz request failed", 503) unless res
       raise ApiError.new(res["error"], res["code"]) unless res.success?
 
       return {} if res&.[]("payload")&.[]("listens").blank?
@@ -132,7 +136,8 @@ module ListenBrainz
       }
       log_tag = "ListenBrainz.get_loved_tracks".yellow
 
-      res = self.class.get("/feedback/user/#{user}/get-feedback", headers:, query:)
+      res = self.class.safe_get("/feedback/user/#{user}/get-feedback", headers:, query:)
+      raise ApiError.new("ListenBrainz request failed", 503) unless res
       raise ApiError.new(res["error"], res["code"]) unless res.success?
 
       result = res.to_h
@@ -170,7 +175,8 @@ module ListenBrainz
           Rails.logger.info("MISS".red)
         end
         top_artists = Rails.cache.fetch(cache_key, expires_in: 1.month, skip_nil: true) do
-          res = self.class.get("/stats/user/#{user}/artists", headers:, query:)
+          res = self.class.safe_get("/stats/user/#{user}/artists", headers:, query:)
+          raise ApiError.new("ListenBrainz request failed", 503) unless res
           raise ApiError.new(res["error"], res["code"]) unless res.success?
 
           Rails.logger.tagged("LISTENBRAINZ".yellow, log_tag, user.to_s.yellow) do

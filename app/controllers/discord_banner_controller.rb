@@ -45,7 +45,8 @@ class DiscordBannerController < ActionController::API
     @large_image = nil
     @icon = nil
   ensure
-    if stale?(etag: [@activity, @background, @foreground, @bottom_line, @display_username], public: true)
+    if @activity[:name].blank? || stale?(etag: [@activity, @background, @foreground, @bottom_line, @display_username],
+      public: true)
       respond_to do |format|
         # format.png do
         #   browser = Ferrum::Browser.new(**FERRUM_OPTIONS)
@@ -65,9 +66,13 @@ class DiscordBannerController < ActionController::API
           render layout: true
         end
         format.svg do
-          response.set_header("Pragma", "no-cache")
-          response.set_header("Expires", "0")
-          expires_in 15.seconds, public: true
+          response.set_header("Cross-Origin-Resource-Policy", "cross-origin")
+
+          if @activity[:name].present?
+            response.set_header("Pragma", "no-cache")
+            response.set_header("Expires", "0")
+            expires_in 15.seconds, public: true
+          end
 
           render layout: false
         end
