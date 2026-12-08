@@ -2,11 +2,14 @@
 # typed: true
 
 module AniList
-  ANILIST_OAUTH_TOKEN = Rails.application.credentials.config.dig(:ANILIST_OAUTH_TOKEN)
+  ANILIST_OAUTH_TOKEN = Rails.application.credentials.config[:ANILIST_OAUTH_TOKEN]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   Client = Graphlient::Client.new(
     "https://graphql.anilist.co",
     headers: {
-      "Authorization": ANILIST_OAUTH_TOKEN,
+      Authorization: ANILIST_OAUTH_TOKEN,
+      "Content-Type": "application/json",
+      "User-Agent": USER_AGENT
     },
     http_options: {
       read_timeout: 20,
@@ -15,7 +18,7 @@ module AniList
     schema_path: "db/schema.json"
   )
 
-  UserIdQuery = Client.parse <<~'GRAPHQL'
+  UserIdQuery = Client.parse <<~GRAPHQL
     query($username: String) {
       User(name: $username) {
         id
@@ -23,7 +26,7 @@ module AniList
     }
   GRAPHQL
 
-  UserFollowListQuery = Client.parse <<~'GRAPHQL'
+  UserFollowListQuery = Client.parse <<~GRAPHQL
     query($user_id: Int!, $page: Int, $fetch_followers: Boolean!, $fetch_following: Boolean!) {
       followersPage: Page(page: $page, perPage: 50) @include(if: $fetch_followers) {
         pageInfo {
@@ -46,7 +49,7 @@ module AniList
     }
   GRAPHQL
 
-  UserStatisticsQuery = Client.parse <<~'GRAPHQL'
+  UserStatisticsQuery = Client.parse <<~GRAPHQL
     query($user_id: Int!) {
       User(id: $user_id) {
         id
@@ -83,7 +86,7 @@ module AniList
     }
   GRAPHQL
 
-  UserAnimeActivitiesQuery = Client.parse <<~'GRAPHQL'
+  UserAnimeActivitiesQuery = Client.parse <<~GRAPHQL
     query($user_id: Int!, $page: Int, $per_page: Int, $date: Int) {
       Page(page: $page, perPage: $per_page) {
         pageInfo {
@@ -143,7 +146,7 @@ module AniList
     }
   GRAPHQL
 
-  UserAnimeActivitiesLastPageQuery = Client.parse <<~'GRAPHQL'
+  UserAnimeActivitiesLastPageQuery = Client.parse <<~GRAPHQL
     query($user_id: Int!, $page: Int, $per_page: Int, $date: Int) {
       Page(page: $page, perPage: $per_page) {
         pageInfo {

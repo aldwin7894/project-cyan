@@ -1,25 +1,25 @@
 # frozen_string_literal: true
 # typed: true
 
-require "brotli"
-require "digest"
 require "sorbet-runtime"
-require "securerandom"
 
 module Subsonic
-  USERNAME = Rails.application.credentials.config.dig(:SUBSONIC_USERNAME)
-  PASSWORD = Rails.application.credentials.config.dig(:SUBSONIC_PASSWORD)
-  BASE_URL = Rails.application.credentials.config.dig(:SUBSONIC_BASE_URL)
+  USERNAME = Rails.application.credentials.config[:SUBSONIC_USERNAME]
+  PASSWORD = Rails.application.credentials.config[:SUBSONIC_PASSWORD]
+  BASE_URL = Rails.application.credentials.config[:SUBSONIC_BASE_URL]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   VERSION = "1.16.1"
   CLIENT = "project-cyan"
   FORMAT = "json"
   JSON_HEADER = {
-    "Accept": "application/json",
+    Accept: "application/json",
     "Content-Type": "application/json",
-    "Accept-Encoding": "br,gzip,deflate"
-  }
+    "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT
+  }.freeze
 
   class Error < StandardError; end
+
   class ApiError < Error
     attr_reader :code
 
@@ -31,6 +31,7 @@ module Subsonic
 
   class Client
     include HTTParty
+
     persistent_connection_adapter name: "subsonic",
       pool_size: 2,
       idle_timeout: 10,
@@ -84,9 +85,7 @@ module Subsonic
       end
 
       res = self.class.get(url, query:, **@options)
-      unless res.success?
-        raise ApiError.new(res.body.to_json, res.code)
-      end
+      raise ApiError.new(res.body.to_json, res.code) unless res.success?
 
       res = JSON.parse res.body, symbolize_names: true
       artists = res&.[](:"subsonic-response")&.[](:searchResult3)&.[](:artist) || []

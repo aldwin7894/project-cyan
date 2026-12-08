@@ -9,57 +9,61 @@
 }
 
 .main-container {
+  --fg-color: #<%= @foreground %>;
   position: relative;
+  display: flex;
   width: 600px;
   height: 122px;
-  display: flex;
-  color: #<%= @foreground %>;
+  color: var(--fg-color);
+  background-color: rgba(<%= @background %>);
   <% if @bottom_line.present? %>
     border-bottom: 4px solid #<%= @bottom_line %>;
   <% end %>
-  background-color: rgba(<%= @background %>);
 }
 
-.lastfm-logo {
-  position: absolute;
-  bottom: 5px;
-  right: 5px;
-  align-content: center;
-  justify-content: center;
-  display: flex;
-}
-
-.lastfm-logo img {
-  margin-top: auto;
-  margin-bottom: auto;
-  margin-right: 5px;
-}
-
+.lastfm-logo,
 .listenbrainz-logo {
   position: absolute;
   bottom: 5px;
   right: 5px;
-  align-content: center;
-  justify-content: center;
   display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
+.lastfm-logo img,
 .listenbrainz-logo img {
-  margin-top: auto;
-  margin-bottom: auto;
+  margin-block: auto;
+}
+
+.lastfm-logo img {
+  margin-right: 5px;
 }
 
 .album-container {
-  display: inline-block;
-  vertical-align: top;
+  flex-shrink: 0;
   padding: 10px;
 }
 
-.album-cover {
-  border-radius: 5px;
-  height: 102px;
+.album-cover,
+.lastfm-placeholder-3 {
   width: 102px;
+  height: 102px;
+  border-radius: 5px;
+}
+
+.album-cover {
   background-color: rgba(78, 85, 91, 0.8);
+}
+
+.lastfm-placeholder-3 {
+  border: 3px solid #fff;
+  background-position: left center;
+  background-size: cover;
+  animation: play 3.5s steps(11) infinite;
+  <% if @data.blank? || @data[:album_art].blank? %>
+    background-image: url(<%= vite_url_to_base64(vite_asset_url("images/music-placeholder-3-sprite.webp")) %>);
+  <% end %>
 }
 
 .album-love {
@@ -70,11 +74,21 @@
 
 .track-container {
   position: relative;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 112px;
   padding: 5px 10px;
-  border-left: 2px solid #<%= @foreground %>;
-  max-width: 456px;
+  border-left: 2px solid var(--fg-color);
+}
+
+.track-name,
+.album-name,
+.artist-name,
+.status-container {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .track-name {
@@ -84,16 +98,6 @@
 .album-name {
   color: #E5DED3;
   font-style: italic;
-}
-
-.track-name,
-.album-name,
-.artist-name,
-.status-container {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
 }
 
 .status-container {
@@ -107,10 +111,58 @@
   vertical-align: middle;
 }
 
-.active:after {
+.active::after {
   display: inline-block;
-  animation: ellipsis steps(1) 2s infinite;
   content: "";
+  animation: ellipsis steps(1) 2s infinite;
+}
+
+#equalizer {
+  display: inline-block;
+  width: 60px;
+  background: transparent;
+}
+
+#equalizer [class^="eq-bar-"] {
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 25px;
+  background: #3CB4F1;
+  transform-origin: bottom;
+  will-change: transform;
+  animation: equalize 5s linear 2s infinite alternate;
+}
+
+#equalizer .eq-bar-1 {
+  left: 10px;
+  animation-delay: -1.9s;
+}
+
+#equalizer .eq-bar-2 {
+  left: 22px;
+  animation-delay: -2.9s;
+}
+
+#equalizer .eq-bar-3 {
+  left: 34px;
+  animation-delay: -3.9s;
+}
+
+#equalizer .eq-bar-4 {
+  left: 46px;
+  animation-delay: -4.9s;
+}
+
+h1 { font-size: 32px; }
+h2 { font-size: 24px; font-weight: bold; }
+h3 { font-size: 18.72px; }
+h4 { font-size: 16px; }
+h5 { font-size: 13.28px; }
+h6 { font-size: 10.72px; }
+
+span, em, b, strong, i, p {
+  font-size: 12px;
 }
 
 @keyframes ellipsis {
@@ -120,173 +172,33 @@
   75%  { content: '...'; }
 }
 
-#equalizer {
-  display: inline-block;
-  background: transparent;
-  width: 60px;
-}
-
-#equalizer .eq-bar-1,
-#equalizer .eq-bar-2,
-#equalizer .eq-bar-3,
-#equalizer .eq-bar-4 {
-  display: inline-block;
-
-  width: 9px;
-  margin-right: 6px;
-  transition: .5s;
-  animation: equalize 5s linear 2s infinite alternate;
-  position: absolute;
-  bottom: 0px
-}
-
-#equalizer .eq-bar-1 {
-  left: 10px;
-  height: 5px;
-  background: #3CB4F1;
-  transition: 0.5s;
-  animation-delay: -1.9s;
-}
-
-#equalizer .eq-bar-2 {
-  left: 22px;
-  height: 25px;
-  background: #3CB4F1;
-  animation-delay: -2.9s;
-}
-
-#equalizer .eq-bar-3 {
-  left: 34px;
-  height: 10px;
-  background: #3CB4F1;
-  animation-delay: -3.9s;
-}
-
-#equalizer .eq-bar-4 {
-  left: 46px;
-  height: 18px;
-  background: #3CB4F1;
-  animation-delay: -4.9s;
-}
-
 @keyframes equalize {
-  0% {
-    height: 25px;
-  }
-  4% {
-    height: 22px;
-  }
-  8% {
-    height: 20px;
-  }
-  12% {
-    height: 10px;
-  }
-  16% {
-    height: 0px;
-  }
-  20% {
-    height: 15px;
-  }
-  24% {
-    height: 20px;
-  }
-  28% {
-    height: 5px;
-  }
-  32% {
-    height: 18px;
-  }
-  36% {
-    height: 22px;
-  }
-  40% {
-    height: 0px;
-  }
-  44% {
-    height: 17px;
-  }
-  48% {
-    height: 24px;
-  }
-  52% {
-    height: 13px;
-  }
-  56% {
-    height: 2px;
-  }
-  60% {
-    height: 8px;
-  }
-  64% {
-    height: 25px;
-  }
-  68% {
-    height: 14px;
-  }
-  72% {
-    height: 23px;
-  }
-  76% {
-    height: 2px;
-  }
-  80% {
-    height: 20px;
-  }
-  84% {
-    height: 18px;
-  }
-  88% {
-    height: 24px;
-  }
-  92% {
-    height: 5px;
-  }
-  96% {
-    height: 25px;
-  }
-  100% {
-    height: 25px;
-  }
-}
-
-h1 {
-  font-size: 32px;
-}
-
-h2 {
-  font-size: 24px;
-  font-weight: bold;
-}
-
-h3 {
-  font-size: 18.72px;
-}
-
-h4 {
-  font-size: 16px;
-}
-
-h5 {
-  font-size: 13.28px;
-}
-
-h6 {
-  font-size: 10.72px;
-}
-
-span, em, b, strong, i, p {
-  font-size: 12px;
-}
-
-.lastfm-placeholder-3 {
-  border-radius: 5px;
-  width: 102px;
-  height: 102px;
-  background: url(<%#= @data.blank? || @data[:album_art].blank? ? vite_url_to_base64(vite_asset_url("images/music-placeholder-3-sprite.webp")) : nil %>) left center;
-  background-size: cover;
-  border: 3px solid white;
-  animation: play 3.5s steps(11) infinite;
+  0%   { transform: scaleY(1); }
+  4%   { transform: scaleY(0.88); }
+  8%   { transform: scaleY(0.8); }
+  12%  { transform: scaleY(0.4); }
+  16%  { transform: scaleY(0); }
+  20%  { transform: scaleY(0.6); }
+  24%  { transform: scaleY(0.8); }
+  28%  { transform: scaleY(0.2); }
+  32%  { transform: scaleY(0.72); }
+  36%  { transform: scaleY(0.88); }
+  40%  { transform: scaleY(0); }
+  44%  { transform: scaleY(0.68); }
+  48%  { transform: scaleY(0.96); }
+  52%  { transform: scaleY(0.52); }
+  56%  { transform: scaleY(0.08); }
+  60%  { transform: scaleY(0.32); }
+  64%  { transform: scaleY(1); }
+  68%  { transform: scaleY(0.56); }
+  72%  { transform: scaleY(0.92); }
+  76%  { transform: scaleY(0.08); }
+  80%  { transform: scaleY(0.8); }
+  84%  { transform: scaleY(0.72); }
+  88%  { transform: scaleY(0.96); }
+  92%  { transform: scaleY(0.2); }
+  96%  { transform: scaleY(1); }
+  100% { transform: scaleY(1); }
 }
 
 @keyframes play {

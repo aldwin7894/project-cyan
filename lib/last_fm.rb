@@ -1,20 +1,21 @@
 # frozen_string_literal: true
 # typed: true
 
-require "brotli"
-
 module LastFM
-  LASTFM_API_KEY = Rails.application.credentials.config.dig(:LASTFM_API_KEY)
-  LASTFM_API_SECRET = Rails.application.credentials.config.dig(:LASTFM_API_SECRET)
+  LASTFM_API_KEY = Rails.application.credentials.config[:LASTFM_API_KEY]
+  LASTFM_API_SECRET = Rails.application.credentials.config[:LASTFM_API_SECRET]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   BASE_URL = "https://ws.audioscrobbler.com/2.0/"
   JSON_HEADER = {
-    "Accept": "application/json",
+    Accept: "application/json",
     "Content-Type": "application/json",
-    "Accept-Encoding": "br,gzip,deflate"
-  }
+    "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT
+  }.freeze
   CACHE_TAG = "CACHE".yellow
 
   class Error < StandardError; end
+
   class ApiError < Error
     attr_reader :code
 
@@ -26,6 +27,7 @@ module LastFM
 
   class Client
     include HTTParty
+
     persistent_connection_adapter name: "lastfm",
       pool_size: 2,
       idle_timeout: 10,
@@ -44,7 +46,7 @@ module LastFM
         format: "json",
         limit:,
         method: "user.getRecentTracks",
-        user:,
+        user:
       }
       log_tag = "LastFM.get_recent_tracks".yellow
       cache_key = "LASTFM/#{user}/RECENT_TRACKS"
@@ -56,11 +58,8 @@ module LastFM
         return Rails.cache.fetch(cache_key)
       end
 
-
       res = self.class.get("/", headers:, query:)
-      unless res.success?
-        raise ApiError.new(res["message"], res["error"])
-      end
+      raise ApiError.new(res["message"], res["error"]) unless res.success?
 
       Rails.cache.write(cache_key, res["recenttracks"]["track"], expires_in: 2.minutes)
       res["recenttracks"]["track"]
@@ -82,7 +81,7 @@ module LastFM
         limit:,
         method: "user.getTopArtists",
         period:,
-        user:,
+        user:
       }
       log_tag = "LastFM.get_top_artists".yellow
 
@@ -98,9 +97,7 @@ module LastFM
         end
         top_artists = Rails.cache.fetch(cache_key, expires_in: 1.month, skip_nil: true) do
           res = self.class.get("/", headers:, query:)
-          unless res.success?
-            raise ApiError.new(res["message"], res["error"])
-          end
+          raise ApiError.new(res["message"], res["error"]) unless res.success?
 
           res["topartists"]["artist"]
         end
@@ -124,7 +121,8 @@ module LastFM
   end
 
   def self.get_cover_art_url(track)
-    url = T.let(track&.[]("image")&.[](2)&.[]("#text"), T.nilable(String))
+    image = track&.[]("image")&.[](2)
+    url = T.let(image&.[]("#text"), T.nilable(String))
     return nil unless url.present? && url.is_a?(String) && url.exclude?("2a96cbd8b46e442fc41c2b86b821562f")
 
     cache_key = "LASTFM/COVER_ART/#{Digest::SHA256.hexdigest(url)}"
@@ -136,9 +134,7 @@ module LastFM
       return Rails.cache.fetch(cache_key)
     end
 
-    if url_exists?(url)
-      Rails.cache.write(cache_key, url, expires_in: 1.month)
-    end
+    Rails.cache.write(cache_key, url, expires_in: 1.month) if url_exists?(url)
 
     url
   end

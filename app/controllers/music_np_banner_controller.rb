@@ -46,31 +46,52 @@ class MusicNpBannerController < ActionController::API
   rescue LastFM::ApiError, Net::OpenTimeout, Net::ReadTimeout
     @data = {}
   ensure
-    if stale?(etag: [@data.except(:elapsed_time), @background, @foreground, @bottom_line], public: true)
+    if @data[:track_name].blank?
+      expires_now
       respond_to do |format|
-        # format.png do
-        #   browser = Ferrum::Browser.new(**FERRUM_OPTIONS)
-        #   browser.go_to("#{ENV.fetch('RAILS_HOST')}#{request.fullpath.gsub('.png', '.html')}")
-        #   screenshot = browser.screenshot(format: :png, encoding: :binary)
-        #   browser.quit
-        #   send_data(screenshot, type: "image/png", disposition: :inline)
-        # end
-        # format.jpg do
-        #   browser = Ferrum::Browser.new(**FERRUM_OPTIONS)
-        #   browser.go_to("#{ENV.fetch('RAILS_HOST')}#{request.fullpath.gsub('.jpg', '.html')}")
-        #   screenshot = browser.screenshot(format: :jpeg, encoding: :binary, quality: 100)
-        #   browser.quit
-        #   send_data(screenshot, type: "image/jpg", disposition: :inline)
-        # end
         format.html do
           render layout: true
         end
         format.svg do
-          response.set_header("Pragma", "no-cache")
-          response.set_header("Expires", "0")
-          no_store
-
+          response.set_header("Cross-Origin-Resource-Policy", "cross-origin")
           render layout: false
+        end
+      end
+    elsif stale?(
+      etag: [@data.except(:elapsed_time), @background, @foreground, @bottom_line], public: true
+    )
+      if @data[:track_name].present? || stale?(
+        etag: [@data.except(:elapsed_time), @background, @foreground, @bottom_line], public: true
+      )
+        respond_to do |format|
+          # format.png do
+          #   browser = Ferrum::Browser.new(**FERRUM_OPTIONS)
+          #   browser.go_to("#{ENV.fetch('RAILS_HOST')}#{request.fullpath.gsub('.png', '.html')}")
+          #   screenshot = browser.screenshot(format: :png, encoding: :binary)
+          #   browser.quit
+          #   send_data(screenshot, type: "image/png", disposition: :inline)
+          # end
+          # format.jpg do
+          #   browser = Ferrum::Browser.new(**FERRUM_OPTIONS)
+          #   browser.go_to("#{ENV.fetch('RAILS_HOST')}#{request.fullpath.gsub('.jpg', '.html')}")
+          #   screenshot = browser.screenshot(format: :jpeg, encoding: :binary, quality: 100)
+          #   browser.quit
+          #   send_data(screenshot, type: "image/jpg", disposition: :inline)
+          # end
+          format.html do
+            render layout: true
+          end
+          format.svg do
+            response.set_header("Cross-Origin-Resource-Policy", "cross-origin")
+
+            if @data[:track_name].present?
+              response.set_header("Pragma", "no-cache")
+              response.set_header("Expires", "0")
+              expires_in 15.seconds, public: true
+            end
+
+            render layout: false
+          end
         end
       end
     end
@@ -81,7 +102,20 @@ class MusicNpBannerController < ActionController::API
   rescue ListenBrainz::ApiError, Net::OpenTimeout, Net::ReadTimeout
     @data = {}
   ensure
-    if stale?(etag: [@data.except(:elapsed_time), @background, @foreground, @bottom_line], public: true)
+    if @data[:track_name].blank?
+      expires_now
+      respond_to do |format|
+        format.html do
+          render layout: true
+        end
+        format.svg do
+          response.set_header("Cross-Origin-Resource-Policy", "cross-origin")
+          render layout: false
+        end
+      end
+    elsif @data[:track_name].present? && stale?(
+      etag: [@data.except(:elapsed_time), @background, @foreground, @bottom_line], public: true
+    )
       respond_to do |format|
         # format.png do
         #   browser = Ferrum::Browser.new(**FERRUM_OPTIONS)
@@ -101,9 +135,13 @@ class MusicNpBannerController < ActionController::API
           render layout: true
         end
         format.svg do
-          response.set_header("Pragma", "no-cache")
-          response.set_header("Expires", "0")
-          expires_in 15.seconds, public: true
+          response.set_header("Cross-Origin-Resource-Policy", "cross-origin")
+
+          if @data[:track_name].present?
+            response.set_header("Pragma", "no-cache")
+            response.set_header("Expires", "0")
+            expires_in 15.seconds, public: true
+          end
 
           render layout: false
         end

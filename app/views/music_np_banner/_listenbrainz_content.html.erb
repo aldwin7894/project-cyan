@@ -2,7 +2,7 @@
   <div class="listenbrainz-logo">
     <img src="<%= vite_url_to_base64(vite_asset_url("images/listenbrainz-logo.svg")) %>" height="30" alt="logo"/>
   </div>
-  <% if @data.present? %>
+  <% if @data[:track_name].present? %>
     <div class="album-container">
       <div class="album-cover">
       </div>

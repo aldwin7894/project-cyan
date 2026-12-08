@@ -1,12 +1,16 @@
 # frozen_string_literal: true
 
 module DiscordAPI
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   JSON_HEADER = {
-    "Accept": "text/plain",
+    Accept: "text/plain",
     "Content-Type": "application/json",
-  }
+    "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT
+  }.freeze
 
   class Error < StandardError; end
+
   class ApiError < Error
     attr_reader :code
 
@@ -18,6 +22,7 @@ module DiscordAPI
 
   class Client
     include HTTParty
+
     base_uri "https://discord.com/api/v10"
     default_timeout 30
     open_timeout 10
@@ -30,7 +35,7 @@ module DiscordAPI
           **JSON_HEADER
         },
         timeout: 10,
-        format: :plain,
+        format: :plain
       }
     end
 
@@ -51,9 +56,7 @@ module DiscordAPI
       end
 
       res = self.class.get(url, **@options)
-      unless res.success?
-        raise ApiError.new(res.body.to_json, res.code)
-      end
+      raise ApiError.new(res.body.to_json, res.code) unless res.success?
 
       res = JSON.parse res.body, symbolize_names: true
       game_icon_hash = res[:icon]
