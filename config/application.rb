@@ -56,8 +56,8 @@ module Aldwin7894
     config.autoload_paths += %W(#{config.root}/lib/discord_bot)
     config.eager_load_paths += %W(#{config.root}/lib/discord_bot)
     config.action_dispatch.default_headers.merge!({
-      "Cross-Origin-Resource-Policy" => "cross-origin",
-      "Cross-Origin-Embedder-Policy-Report-Only" => "require-corp",
+      "Cross-Origin-Resource-Policy" => "same-site",
+      "Cross-Origin-Embedder-Policy" => "credentialless",
       "Cross-Origin-Opener-Policy" => "same-origin"
     })
 

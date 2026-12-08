@@ -2,15 +2,19 @@
 
 # lib/turnstile_verifier.rb
 class TurnstileVerifier
-  TURNSTILE_SECRET_KEY = Rails.application.credentials.config.dig(:CF_TURNSTILE_SECRET_KEY)
+  TURNSTILE_SECRET_KEY = Rails.application.credentials.config[:CF_TURNSTILE_SECRET_KEY]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   BASE_URL = "https://challenges.cloudflare.com"
   MAX_RETRIES = 3
   JSON_HEADER = {
-    "Accept": "application/json",
+    Accept: "application/json",
     "Content-Type": "application/json",
-  }
+    "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT
+  }.freeze
 
   class Error < StandardError; end
+
   class ApiError < Error
     attr_reader :code
 
@@ -22,6 +26,7 @@ class TurnstileVerifier
 
   class Client
     include HTTParty
+
     persistent_connection_adapter name: "turnstile_verifier",
       pool_size: 2,
       idle_timeout: 10,
@@ -58,9 +63,7 @@ class TurnstileVerifier
           }.to_json,
           headers: JSON_HEADER
         )
-        unless response.success?
-          raise ApiError.new(response.body.to_json, response.code)
-        end
+        raise ApiError.new(response.body.to_json, response.code) unless response.success?
 
         response = JSON.parse response.body, symbolize_names: true
         if response[:success]
@@ -71,7 +74,7 @@ class TurnstileVerifier
           return true
         else
           error_codes = response[:"error-codes"] || []
-          raise ApiError.new("Verification failed: #{error_codes.join(", ")}", nil)
+          raise ApiError.new("Verification failed: #{error_codes.join(', ')}", nil)
         end
       rescue HTTParty::Error, ApiError, JSON::ParserError => e
         Rails.logger.tagged("TURNSTILE".yellow, log_tag) do
