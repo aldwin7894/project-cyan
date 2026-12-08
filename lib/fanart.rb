@@ -2,17 +2,20 @@
 # typed: true
 
 require "sorbet-runtime"
-require "colorize"
 
 module Fanart
-  FANARTTV_API_KEY = Rails.application.credentials.config.dig(:FANARTTV_API_KEY)
+  FANARTTV_API_KEY = Rails.application.credentials.config[:FANARTTV_API_KEY]
+  USER_AGENT = Rails.application.credentials.config[:USER_AGENT]
   BASE_URL = ENV.fetch("FANART_BASE_URL")
   JSON_HEADER = {
-    "Accept": "text/plain",
+    Accept: "text/plain",
     "Content-Type": "application/json",
-  }
+    "Accept-Encoding": "br,gzip,deflate",
+    "User-Agent": USER_AGENT
+  }.freeze
 
   class Error < StandardError; end
+
   class ApiError < Error
     attr_reader :code
 
@@ -24,6 +27,7 @@ module Fanart
 
   class Client
     include HTTParty
+
     base_uri BASE_URL
     default_timeout 30
     open_timeout 10
@@ -41,7 +45,7 @@ module Fanart
           api_key: FANARTTV_API_KEY
         },
         timeout: 10,
-        format: :plain,
+        format: :plain
       }
     end
 
@@ -63,9 +67,7 @@ module Fanart
       end
 
       res = self.class.get(url, **@options)
-      unless res.success?
-        raise ApiError.new(res.body.to_json, res.code)
-      end
+      raise ApiError.new(res.body.to_json, res.code) unless res.success?
 
       res = JSON.parse res.body, symbolize_names: true
       unless res&.[](:moviebackground).is_a?(Array)
@@ -75,7 +77,7 @@ module Fanart
         return fanart_url
       end
 
-      fanart = res[:moviebackground]&.sort_by { |x| [-x[:likes].to_i, -x[:id].to_i] }&.first
+      fanart = res[:moviebackground]&.min_by { |x| [-x[:likes].to_i, -x[:id].to_i] }
       if fanart.blank?
         Rails.logger.tagged(FANART_TAG, log_tag, tmdb_id.to_s.yellow) do
           Rails.logger.info(NO_FANARTS)
@@ -116,9 +118,7 @@ module Fanart
       end
 
       res = self.class.get(url, **@options)
-      unless res.success?
-        raise ApiError.new(res.body.to_json, res.code)
-      end
+      raise ApiError.new(res.body.to_json, res.code) unless res.success?
 
       res = JSON.parse res.body, symbolize_names: true
       unless res&.[](:showbackground).is_a?(Array)
@@ -128,7 +128,7 @@ module Fanart
         return fanart_url
       end
 
-      fanart = res[:showbackground]&.sort_by { |x| [-x[:likes].to_i, -x[:id].to_i] }&.first
+      fanart = res[:showbackground]&.min_by { |x| [-x[:likes].to_i, -x[:id].to_i] }
       if fanart.blank?
         Rails.logger.tagged(FANART_TAG, log_tag, tvdb_id.to_s.yellow) do
           Rails.logger.info(NO_FANARTS)
@@ -169,9 +169,7 @@ module Fanart
       end
 
       res = self.class.get(url, **@options)
-      unless res.success?
-        raise ApiError.new(res.body.to_json, res.code)
-      end
+      raise ApiError.new(res.body.to_json, res.code) unless res.success?
 
       res = JSON.parse res.body, symbolize_names: true
       unless res&.[](:artistthumb).is_a?(Array)
@@ -181,7 +179,7 @@ module Fanart
         return fanart_url
       end
 
-      fanart = res[:artistthumb]&.sort_by { |x| [-x[:likes].to_i, -x[:id].to_i] }&.first
+      fanart = res[:artistthumb]&.min_by { |x| [-x[:likes].to_i, -x[:id].to_i] }
       if fanart.blank?
         Rails.logger.tagged(FANART_TAG, log_tag, mbid_id.to_s.yellow) do
           Rails.logger.info(NO_FANARTS)
