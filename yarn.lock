@@ -2229,10 +2229,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"caniuse-lite@npm:^1.0.0, caniuse-lite@npm:^1.0.30001810, caniuse-lite@npm:^1.0.30001826, caniuse-lite@npm:^1.0.30001828, caniuse-lite@npm:^1.0.30001829":
+"caniuse-lite@npm:^1.0.0, caniuse-lite@npm:^1.0.30001810, caniuse-lite@npm:^1.0.30001826, caniuse-lite@npm:^1.0.30001828":
   version: 1.0.30001830
   resolution: "caniuse-lite@npm:1.0.30001830"
   checksum: 10/e5e5e002c58fe2d65b44c673db17f8178c8036ea58383f4a0aec18c7270a9c7d313aa30a6ff7d4f528464f41fc52a2e1cd643894623db31b06d01933c2612af5
+  languageName: node
+  linkType: hard
+
+"caniuse-lite@npm:^1.0.30001830":
+  version: 1.0.30001832
+  resolution: "caniuse-lite@npm:1.0.30001832"
+  checksum: 10/076944aa5a800842028be5c54540be4825d083807e1a5c8d2b8f6adc4c1cc6d9e1b382c582148bba3d5e75de447cd4f694276b77653332577d2306ff8a9066e2
   languageName: node
   linkType: hard
 
@@ -2450,18 +2457,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cssnano@npm:^10.0.1":
-  version: 10.0.1
-  resolution: "cssnano@npm:10.0.1"
+"cssnano@npm:^10.0.2":
+  version: 10.0.2
+  resolution: "cssnano@npm:10.0.2"
   dependencies:
     "@colordx/core": "npm:^7.5.0"
     "@csstools/css-tokenizer": "npm:^4.0.3"
     browserslist: "npm:^4.29.6"
-    caniuse-lite: "npm:^1.0.30001829"
+    caniuse-lite: "npm:^1.0.30001830"
     postcss-calc: "npm:^11.3.0"
   peerDependencies:
     postcss: ^8.5.34
-  checksum: 10/ce4ed8dc54d86e647ca5ac53ad8fe962ff78fed9975d1af103fe7b3e3cfac7c2f8c9094c0d95dcb5b894b0d9d7940f78aec1b250b8c7fb4007287b9396f89dcc
+  checksum: 10/fc74597ec88a3ef1b5ad946409873968c3598db7df55da15f0dd6b05d7310a375973fd57c73c1caab82e7db22ae7897b22986bb70336f8ff97d5bed14b3111e8
   languageName: node
   linkType: hard
 
@@ -6139,7 +6146,7 @@ __metadata:
     "@typescript-eslint/parser": "npm:^8.74.0"
     autoprefixer: "npm:^10.7.1"
     chart.js: "npm:^4.6.2"
-    cssnano: "npm:^10.0.1"
+    cssnano: "npm:^10.0.2"
     cssnano-preset-advanced: "npm:^10.0.0"
     dompurify: "npm:^3.5.1"
     eslint: "npm:^10.16.0"
