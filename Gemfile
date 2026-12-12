@@ -88,7 +88,7 @@ gem "rack-cors", "~> 3.0", require: "rack/cors"
 
 gem "addressable", "~> 2.10"
 
-gem "jwt", "~> 3.3"
+gem "jwt", "~> 3.4"
 
 
 # gem "ferrum", "~> 0.13"
