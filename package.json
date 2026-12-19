@@ -1,18 +1,18 @@
 {
   "name": "project-cyan",
-  "type": "module",
   "version": "0.1.0",
   "repository": "git@github.com:aldwin7894/project-cyan.git",
   "license": "GPL-3.0-only",
   "author": "aldwin7894 <cyan@aldwin7894.dev>",
+  "type": "module",
   "scripts": {
     "anilist:schema:dump": "rails anilist:dump_anilist_graphql",
     "docker:build": ". ./.env && docker compose build web",
     "docker:push": "docker compose push web",
     "prettier": "prettier --write .",
     "rails:dev": "RUN_DISCORD_BOT=true bin/rails s -b 0.0.0.0",
-    "vite:dev": "bin/vite dev --debug",
-    "sidekiq:dev": "RUN_DISCORD_BOT=false bin/sidekiq"
+    "sidekiq:dev": "RUN_DISCORD_BOT=false bin/sidekiq",
+    "vite:dev": "bin/vite dev --debug"
   },
   "browserslist": [
     "defaults",
@@ -21,6 +21,15 @@
     "safari >= 16",
     "edge >= 107"
   ],
+  "resolutions": {
+    "@eslint/config-array/minimatch": "npm:^3.1.5",
+    "@eslint/eslintrc/minimatch": "npm:^3.1.5",
+    "@typescript-eslint/typescript-estree/minimatch": "npm:^3.1.5",
+    "eslint-plugin-import/minimatch": "npm:^3.1.5",
+    "eslint/minimatch": "npm:^3.1.5",
+    "glob/minimatch": "npm:^11.0.10",
+    "tar@^7.5.2": "8.1.0"
+  },
   "dependencies": {
     "@alpinejs/csp": "^3.17.6",
     "@hotwired/turbo-rails": "^8.0.23",
@@ -35,16 +44,16 @@
     "@eslint/compat": "^2.1.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@rolldown/binding-wasm32-wasi": "^1.4.0",
+    "@rolldown/binding-wasm32-wasi": "^1.5.1",
     "@tailwindcss/aspect-ratio": "^0.4.2",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/typography": "^0.5.20",
-    "@types/node": "^26.6.11",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/parser": "^8.76.0",
     "autoprefixer": "^10.7.1",
-    "cssnano": "^10.1.1",
+    "cssnano": "^10.2.0",
     "cssnano-preset-advanced": "^10.0.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-alias": "^1.1.2",
     "eslint-plugin-import": "^2.32.0",
@@ -52,11 +61,11 @@
     "eslint-plugin-tailwindcss": "~3.18.3",
     "globals": "^17.15.0",
     "iconify-icon": "^3.0.5",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "postcss-flexbugs-fixes": "^5.0.2",
     "postcss-import": "^17.0.1",
     "postcss-preset-env": "^11.6.3",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "rollup-plugin-gzip": "^4.2.3",
     "rollup-plugin-visualizer": "^7.3.0",
     "sass-embedded": "1.109.0",
@@ -64,23 +73,14 @@
     "tailwindcss-animatecss": "^3.0.5",
     "terser": "^5.51.4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
     "vite-plugin-full-reload": "^1.2.0",
     "vite-plugin-ruby": "^5.2.6"
   },
-  "resolutions": {
-    "tar@^7.5.2": "8.1.0",
-    "glob/minimatch": "npm:^11.0.10",
-    "@eslint/eslintrc/minimatch": "npm:^3.1.5",
-    "@eslint/config-array/minimatch": "npm:^3.1.5",
-    "eslint/minimatch": "npm:^3.1.5",
-    "eslint-plugin-import/minimatch": "npm:^3.1.5",
-    "@typescript-eslint/typescript-estree/minimatch": "npm:^3.1.5"
-  },
+  "packageManager": "yarn@4.19.0",
   "engines": {
     "node": "26.13.1",
     "npm": ">= 11.8.0"
-  },
-  "packageManager": "yarn@4.19.0"
+  }
 }
