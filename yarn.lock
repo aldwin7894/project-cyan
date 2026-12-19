@@ -1174,6 +1174,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@oxc-project/types@npm:0.162.0":
+  version: 0.162.0
+  resolution: "@oxc-project/types@npm:0.162.0"
+  checksum: 10/5b6974855f28b4f46aeef6cfa2836d5bd5274debdd30476fc48f26f7a4c572eb989839d4bb3f7ec7c7438c1567553a76484a49f1a1d91b1c8c49fad7534571f5
+  languageName: node
+  linkType: hard
+
 "@parcel/watcher-android-arm64@npm:2.5.1":
   version: 2.5.1
   resolution: "@parcel/watcher-android-arm64@npm:2.5.1"
@@ -1444,12 +1451,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-wasm32-wasi@npm:1.4.0, @rolldown/binding-wasm32-wasi@npm:^1.4.0":
+"@rolldown/binding-wasm32-wasi@npm:1.4.0":
   version: 1.4.0
   resolution: "@rolldown/binding-wasm32-wasi@npm:1.4.0"
   dependencies:
     "@oxc-project/types": "npm:0.161.0"
-  checksum: 10/8af033d148311509b3cbf2fe4784af4230c5703c7d090c27e30156bf1d3bec3d000eb8d984f17ae81285085589f5ab3948dbf544d6e632885176fe437c6c4c65
+  conditions: cpu=wasm32
+  languageName: node
+  linkType: hard
+
+"@rolldown/binding-wasm32-wasi@npm:^1.5.0":
+  version: 1.5.0
+  resolution: "@rolldown/binding-wasm32-wasi@npm:1.5.0"
+  dependencies:
+    "@oxc-project/types": "npm:0.162.0"
+  checksum: 10/1406a89b065931db55fd86457e248346ffd962fbf28e0a45743543318d78fe5d98bb317256d367a5363476fb65a166dd6a2df916bacc3d35120009cac4f60af2
   conditions: cpu=wasm32
   languageName: node
   linkType: hard
@@ -6206,7 +6222,7 @@ __metadata:
     "@eslint/js": "npm:^10.0.1"
     "@hotwired/turbo-rails": "npm:^8.0.23"
     "@rails/actioncable": "npm:^8.1.401"
-    "@rolldown/binding-wasm32-wasi": "npm:^1.4.0"
+    "@rolldown/binding-wasm32-wasi": "npm:^1.5.0"
     "@tailwindcss/aspect-ratio": "npm:^0.4.2"
     "@tailwindcss/forms": "npm:^0.5.11"
     "@tailwindcss/typography": "npm:^0.5.20"
