@@ -100,4 +100,10 @@ Rails.application.configure do
     name = event.payload[:identifier]&.split("/app/views/")&.last
     Rails.logger.debug("    -> #{name} Allocations: #{event.allocations}")
   end
+
+  config.action_dispatch.default_headers.merge!(
+    'Cross-Origin-Resource-Policy' => 'cross-origin',
+    'Cross-Origin-Embedder-Policy' => 'unsafe-none',
+    'Cross-Origin-Opener-Policy' => 'same-origin-allow-popups'
+  )
 end

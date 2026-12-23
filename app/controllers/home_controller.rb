@@ -9,12 +9,16 @@ class HomeController < ApplicationController
   include FormatDateHelper
   include Turbo::Frames::FrameRequest
   include ListenBrainzTracker
-  layout "application"
-  before_action :check_if_turbo_frame, only: %i(music_stats music_top_artists anilist_user_statistics anilist_user_activities watched_anime_section watched_movie_section)
 
-  ANIME_FORMATS = ["TV", "TV_SHORT", "ONA"]
-  IGNORED_USER_STATUS = ["plans to watch", "paused watching", "dropped"]
-  ANIME_RELATIONS = ["PREQUEL", "SEQUEL", "PARENT", "SIDE_STORY", "ALTERNATIVE"]
+  layout "application"
+  before_action :check_if_turbo_frame,
+    only: %i[music_stats music_top_artists anilist_user_statistics anilist_user_activities watched_anime_section
+             watched_movie_section]
+
+  ANIME_FORMATS = %w[TV TV_SHORT ONA].freeze
+  IGNORED_USER_STATUS = ["plans to watch", "paused watching", "dropped"].freeze
+  ANIME_RELATIONS = %w[PREQUEL SEQUEL PARENT SIDE_STORY ALTERNATIVE].freeze
+  ALTERNATIVE_FORMATS = %w[TV ONA MOVIE].freeze
 
   def index
     @game_ids = GameId.where(status: 1).order(id: :asc)
@@ -90,17 +94,17 @@ class HomeController < ApplicationController
       @total_watched_anime_movie_time_mins = @user_statistics["formats"]
                                                .to_a
                                                .select { |x| ANIME_FORMATS.exclude? x["format"] }
-                                               .map { |x| x&.[]("minutesWatched").to_i }.sum
+                                               .sum { |x| x&.[]("minutesWatched").to_i }
       @total_watched_anime_movie_time = format_date(@total_watched_anime_movie_time_mins * 60)
       @total_watched_anime_movie = @user_statistics["formats"].to_a
                                      .select { |x| ANIME_FORMATS.exclude? x["format"] }
-                                     .map { |x| x&.[]("count").to_i }.sum
+                                     .sum { |x| x&.[]("count").to_i }
     else return render nothing: true
     end
 
     render template: "home/#{turbo_frame_request_id}", layout: false if turbo_frame_request?
-  rescue StandardError => error
-    render_empty(error)
+  rescue StandardError => e
+    render_empty(e)
   end
 
   def anilist_user_activities
@@ -128,23 +132,21 @@ class HomeController < ApplicationController
       @last_watched_movie = user_activity_fetch_fanart(activity: last_watched_movie)
     when /watched_anime_\d+_\d+/
       @index = turbo_frame_request_id.scan(/\d+/).first.to_i
-      @watched_anime = AnilistActivity
-                         .order(id: :desc)
-                         .where.in("media.format": ANIME_FORMATS)
-                         .and.not_in(status: IGNORED_USER_STATUS)
-                         &.each_slice(6)
-                         &.to_a
-                         &.[](@index)
+      sliced = AnilistActivity
+                 .order(id: :desc)
+                 .where.in("media.format": ANIME_FORMATS)
+                 .and.not_in(status: IGNORED_USER_STATUS)
+                 &.each_slice(6)
+      @watched_anime = sliced&.to_a&.[](@index)
       turbo_frame = "watched_anime"
     when /watched_movie_\d+_\d+/
       @index = turbo_frame_request_id.scan(/\d+/).first.to_i
-      @watched_movie = AnilistActivity
-                         .order(id: :desc)
-                         .not_in("media.format": ANIME_FORMATS)
-                         .and.not_in(status: IGNORED_USER_STATUS)
-                         &.each_slice(6)
-                         &.to_a
-                         &.[](@index)
+      sliced = AnilistActivity
+                 .order(id: :desc)
+                 .not_in("media.format": ANIME_FORMATS)
+                 .and.not_in(status: IGNORED_USER_STATUS)
+                 &.each_slice(6)
+      @watched_movie = sliced&.to_a&.[](@index)
       turbo_frame = "watched_movie"
     when "total_watched_anime_last_week"
       watched_last_week = AnilistActivity
@@ -152,8 +154,7 @@ class HomeController < ApplicationController
                             .where(createdAt: { "$gte": last_week_start, "$lte": last_week_end })
                             .and.not_in(status: IGNORED_USER_STATUS)
       @total_watched_anime_time_last_week_mins = watched_last_week
-                                                   .map { |x| x&.[]("media")&.[]("duration").to_i }
-                                                   .sum
+                                                   .sum { |x| media = x&.[]("media"); media&.[]("duration").to_i }
       @total_watched_anime_time_last_week = format_date(@total_watched_anime_time_last_week_mins * 60)
       @total_watched_anime_ep_last_week = watched_last_week.size
     when "total_watched_anime_movie_last_week"
@@ -163,16 +164,15 @@ class HomeController < ApplicationController
                             .and(createdAt: { "$gte": last_week_start, "$lte": last_week_end })
                             .and.not_in(status: IGNORED_USER_STATUS)
       @total_watched_anime_movie_time_last_week_mins = watched_last_week
-                                                         .map { |x| x&.[]("media")&.[]("duration").to_i }
-                                                         .sum
+                                                         .sum { |x| media = x&.[]("media"); media&.[]("duration").to_i }
       @total_watched_anime_movie_time_last_week = format_date(@total_watched_anime_movie_time_last_week_mins * 60)
       @total_watched_anime_movie_last_week = watched_last_week.size
     else return render nothing: true
     end
 
     render template: "home/#{turbo_frame}", layout: false if turbo_frame_request?
-  rescue StandardError => error
-    render_empty(error)
+  rescue StandardError => e
+    render_empty(e)
   end
 
   def watched_anime_section
@@ -181,8 +181,8 @@ class HomeController < ApplicationController
                        .where.in("media.format": ANIME_FORMATS)
                        .and.not_in(status: IGNORED_USER_STATUS)
     render template: "home/#{turbo_frame_request_id}", layout: false if turbo_frame_request?
-  rescue StandardError => error
-    render_empty(error)
+  rescue StandardError => e
+    render_empty(e)
   end
 
   def watched_movie_section
@@ -193,8 +193,8 @@ class HomeController < ApplicationController
                        .and
                        .not_in(status: IGNORED_USER_STATUS)
     render template: "home/#{turbo_frame_request_id}", layout: false if turbo_frame_request?
-  rescue StandardError => error
-    render_empty(error)
+  rescue StandardError => e
+    render_empty(e)
   end
 
   def music_stats
@@ -211,7 +211,8 @@ class HomeController < ApplicationController
     listenbrainz = ListenBrainz::Client.new
     subsonic = Subsonic::Client.new
     fanart = Fanart::Client.new
-    @music_top_artists = listenbrainz.get_top_artists(user: ENV.fetch("LISTENBRAINZ_USERNAME"), period: "all_time", limit: 20)
+    @music_top_artists = listenbrainz.get_top_artists(user: ENV.fetch("LISTENBRAINZ_USERNAME"), period: "all_time",
+      limit: 20)
 
     @music_top_artists.map! do |artist|
       image = subsonic.get_artist_image(name: artist[:name])
@@ -240,8 +241,11 @@ class HomeController < ApplicationController
 
   private
     def render_empty(exception)
-      logger.tagged("ERROR", "HomeController", action_name) do
-        logger.error(exception)
+      safe_action = action_name.to_s.gsub(/[\r\n]/, " ")
+      logger.tagged("ERROR", "HomeController", safe_action) do
+        sanitized_class = exception.class.to_s.gsub(/[\r\n]/, " ")
+        sanitized = exception.message.gsub(/[\r\n]/, " ")
+        logger.error("#{sanitized_class}: #{sanitized}")
       end
 
       respond_to do |format|
@@ -256,15 +260,19 @@ class HomeController < ApplicationController
       return {} if activity.blank?
 
       user_activity = activity.deep_dup
-      name = user_activity["media"]["format"] === "TV" && user_activity["media"]["countryOfOrigin"] != "CN" ?
-        user_activity["media"]["title"]["userPreferred"] :
-        user_activity["media"]["title"]["english"]
+      name = if user_activity["media"]["format"] == "TV" && user_activity["media"]["countryOfOrigin"] != "CN"
+               user_activity["media"]["title"]["userPreferred"]
+             else
+               user_activity["media"]["title"]["english"]
+             end
       name ||= user_activity["media"]["title"]["userPreferred"]
       year = user_activity["media"]["seasonYear"]
       mal_id = user_activity["media"]["idMal"]
-      alternatives = user_activity["media"]["relations"]["edges"].select do |x|
-        ANIME_RELATIONS.include?(x["relationType"]) && ["TV", "ONA", "MOVIE"].include?(x["node"]["format"])
-      end.map do |x|
+      edges = user_activity["media"]["relations"]["edges"]
+      filtered_edges = edges.select do |x|
+        ANIME_RELATIONS.include?(x["relationType"]) && ALTERNATIVE_FORMATS.include?(x["node"]["format"])
+      end
+      alternatives = filtered_edges.map do |x|
         {
           name: x["node"]["title"]["userPreferred"],
           year: x["node"]["seasonYear"],
@@ -278,9 +286,11 @@ class HomeController < ApplicationController
 
       fanart_url = shoko.get_fanart_by_series(series:)
 
-      tvdb_id = series&.[](:IDs)&.[](:TvDB)&.first
-      tmdb_id = series&.[](:IDs)&.[](:TMDB)&.[](:Movie)&.first
-      tmdb_id ||= series&.[](:IDs)&.[](:TMDB)&.[](:Show)&.first
+      ids = series&.[](:IDs)
+      tvdb_id = ids&.[](:TvDB)&.first
+      tmdb_ids = ids&.[](:TMDB)
+      tmdb_id = tmdb_ids&.[](:Movie)&.first
+      tmdb_id ||= tmdb_ids&.[](:Show)&.first
 
       if fanart_url.blank? && (tvdb_id.present? || tmdb_id.present?)
         fanart = Fanart::Client.new

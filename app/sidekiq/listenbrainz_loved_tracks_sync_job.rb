@@ -5,6 +5,8 @@ require "listen_brainz"
 
 class ListenbrainzLovedTracksSyncJob
   include Sidekiq::Job
+
+  sidekiq_options queue: "high"
   sidekiq_options retry: 10
 
   TAG = "[LISTENBRAINZ FAVORITES SYNC] ".yellow

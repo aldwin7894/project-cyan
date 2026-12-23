@@ -3,6 +3,7 @@
 
 class AnilistUserStatisticsSyncJob
   include Sidekiq::Job
+
   sidekiq_options retry: 10
 
   TAG = "[ANILIST STATS SYNC] ".yellow
@@ -14,21 +15,21 @@ class AnilistUserStatisticsSyncJob
 
     genres = user["statistics"]["anime"]["genres"]
     user["statistics"]["anime"]["genres"] = genres
-                                              .map do |genre|
-                                                genre["weightedScore"] = (genre["meanScore"].to_f * (genre["count"].to_i / (genre["count"].to_i + 10.0))).round(2)
-                                                genre
-                                              end
-                                              .sort_by { |genre| genre["weightedScore"] }.reverse
+      .map { |genre| genre.merge("weightedScore" => weighted_score(genre["meanScore"], genre["count"])) }
+      .sort_by { |genre| genre["weightedScore"] }.reverse
 
     studios = user["statistics"]["anime"]["studios"]
     user["statistics"]["anime"]["studios"] = studios
-                                               .map do |studio|
-                                                 studio["weightedScore"] = (studio["meanScore"].to_f * (studio["count"].to_i / (studio["count"].to_i + 10.0))).round(2)
-                                                 studio
-                                               end
-                                               .sort_by { |studio| studio["weightedScore"] }.reverse
+      .map { |studio| studio.merge("weightedScore" => weighted_score(studio["meanScore"], studio["count"])) }
+      .sort_by { |studio| studio["weightedScore"] }.reverse
 
     AnilistUserStatistic.new(user).upsert(replace: true)
     logger.info(TAG + "SYNCING DONE".green)
   end
+
+  private
+    def weighted_score(mean_score, count)
+      count = count.to_i
+      (mean_score.to_f * (count / (count + 10.0))).round(2)
+    end
 end

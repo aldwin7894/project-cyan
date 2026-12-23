@@ -68,7 +68,8 @@ class AnilistController < ApplicationController
 
     if @user.sync_in_progress?
       @user.save
-      return @error = "User <strong>#{username}</strong> is already in the queue and is being processed!<br />Please wait for the result."
+      return @error = "User <strong>#{username}</strong> is already in the queue and is being processed!" \
+                      "<br />Please wait for the result."
     end
 
     @user.sync_in_progress = true
