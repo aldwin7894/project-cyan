@@ -17,6 +17,7 @@ module ApplicationHelper
   def cached_image_url_to_base64(url)
     image = nil
     return image if url.blank?
+    return url if url.starts_with? "data:"
 
     filetype = Addressable::URI.parse(url).extname.remove(".")
     cache_hash = Digest::SHA256.hexdigest(url)

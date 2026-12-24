@@ -55,6 +55,11 @@ module SafeHttp
         return default
       rescue *NETWORK_ERRORS => e
         if attempts <= max_retries
+          Rails.logger.tagged("SafeHttp.safe_get".yellow, log_tag) do
+            Rails.logger.debug do
+              "Attempt #{attempts} failed for GET #{url}: #{e.class} - #{e.message}, retrying...".yellow
+            end
+          end
           sleep_with_backoff(retry_delay, attempts)
           next
         end

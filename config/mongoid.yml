@@ -70,7 +70,7 @@ development:
         max_pool_size: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
         # The minimum number of connections in the connection pool. (default: 1)
-        # min_pool_size: 1
+        min_pool_size: 2
 
         # The time to wait, in seconds, in the connection pool for a connection
         # to be checked in before timing out. (default: 5)
