@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+FORMATTER = Lograge::Formatters::Logstash.new
+
 HttpLog.configure do |config|
   # Enable or disable all logging
   config.enabled = true
@@ -27,7 +29,7 @@ HttpLog.configure do |config|
   config.json_log = true
 
   # Prettify the output - see below
-  config.color = :green
+  config.color = :hotpink
 
   # Limit logging based on URL patterns
   config.url_whitelist_pattern = /.*/
@@ -42,7 +44,7 @@ HttpLog.configure do |config|
   config.json_parser = JSON
 
   # When using graylog, you can supply a formatter here - see below for details
-  config.graylog_formatter = nil
+  config.graylog_formatter = FORMATTER
 
   # Mask the values of sensitive request parameters
   config.filter_parameters = %w[password api_key apikey authorization]

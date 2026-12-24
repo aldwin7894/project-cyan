@@ -2,21 +2,31 @@
 # typed: true
 
 require "listen_brainz"
-require "spotify"
 
 module ListenBrainzTracker
   extend ActiveSupport::Concern
 
   def fetch_listenbrainz_user_activity(album_art_size: 250)
     listenbrainz = ListenBrainz::Client.new
-    spotify = Spotify::Client.new
     listenbrainz_url = ListenBrainz::LISTENBRAINZ_URL
-    now_playing = listenbrainz.get_now_playing(user: ENV.fetch("LISTENBRAINZ_USERNAME"))
+
+    now_playing_future = Concurrent::Promises.future do
+      listenbrainz.get_now_playing(user: ENV.fetch("LISTENBRAINZ_USERNAME"))
+    end
+    recent_tracks_future = Concurrent::Promises.future do
+      listenbrainz.get_recent_tracks(user: ENV.fetch("LISTENBRAINZ_USERNAME"), limit: 1)
+    end
+
+    now_playing, recent_tracks = Concurrent::Promises.zip(
+      now_playing_future,
+      recent_tracks_future
+    ).value!
+
     recent = T.let({}, T.nilable(T::Hash[String, Symbol]))
+    is_now_playing = T.let(false, T::Boolean)
 
     if now_playing&.[]("listens").blank?
-      recent = listenbrainz.get_recent_tracks(user: ENV.fetch("LISTENBRAINZ_USERNAME"), limit: 1)
-      recent = recent&.[]("listens")&.first || {}
+      recent = recent_tracks&.[]("listens")&.first || {}
     else
       recent = now_playing&.[]("listens")&.first || {}
       is_now_playing = true
@@ -45,17 +55,25 @@ module ListenBrainzTracker
     recording_url = "#{listenbrainz_url}/recording/#{recording_mbid || recording_msid}"
     track_name = recent&.[]("track_metadata")&.[]("track_name")
 
-    spotify_album_id = additional_info&.[]("spotify_album_id")
-    album_art = if spotify_album_id
-                  spotify.get_album_art(album_id: spotify_album_id&.split("/")&.pop)
-                else
-                  ListenBrainz.get_cover_art_url(track: recent, size: album_art_size)
-                end
+    is_loved_future = Concurrent::Promises.future do
+      criteria = []
+      criteria << { recording_mbid: } if recording_mbid.present?
+      criteria << { recording_msid: } if recording_msid.present?
 
-    criteria = []
-    criteria << { recording_mbid: } if recording_mbid.present?
-    criteria << { recording_msid: } if recording_msid.present?
-    is_loved = ListenbrainzLovedTrack.or(*criteria).exists?
+      if criteria.any?
+        ListenbrainzLovedTrack.any_of(*criteria).exists?
+      else
+        false
+      end
+    end
+    album_art_future = Concurrent::Promises.future do
+      ListenBrainz.get_cover_art_url(track: recent, size: album_art_size)
+    end
+
+    is_loved, album_art = Concurrent::Promises.zip(
+      is_loved_future,
+      album_art_future
+    ).value!
 
     @data = {
       track_name:,

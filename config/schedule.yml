@@ -12,3 +12,7 @@ listenbrainz_loved_tracks_sync_job:
   cron: "every day at 3"
   class: "ListenbrainzLovedTracksSyncJob"
   queue: low
+listenbrainz_tracker_poll_job:
+  cron: "every 10 minutes"
+  class: "ListenbrainzTrackerPollJob"
+  queue: low

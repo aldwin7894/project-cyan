@@ -33,13 +33,15 @@ module ListenBrainz
     include HTTParty
     extend SafeHttp
 
-    persistent_connection_adapter name: "listenbrainz",
-      pool_size: 2,
-      idle_timeout: 10,
-      keep_alive: 30
     base_uri BASE_URL
-    default_timeout 20
     open_timeout 10
+    read_timeout 25
+    persistent_connection_adapter name: "listenbrainz",
+      pool_size: 4,
+      idle_timeout: 10,
+      keep_alive: 30,
+      open_timeout: 10,
+      read_timeout: 25
 
     def get_recent_tracks(user:, limit:)
       headers = {
@@ -59,7 +61,7 @@ module ListenBrainz
         return cached[:data]
       end
 
-      res = self.class.safe_get("/user/#{user}/listens", headers:, query:)
+      res = self.class.safe_get("/user/#{user}/listens", headers:, query:, max_retries: 1)
       raise ApiError.new("ListenBrainz request failed", 503) unless res
       raise ApiError.new(res["error"], res["code"]) unless res.success?
 
@@ -111,7 +113,7 @@ module ListenBrainz
         Rails.logger.info("MISS".red)
       end
 
-      res = self.class.safe_get("/user/#{user}/playing-now", headers:)
+      res = self.class.safe_get("/user/#{user}/playing-now", headers:, max_retries: 1)
       raise ApiError.new("ListenBrainz request failed", 503) unless res
       raise ApiError.new(res["error"], res["code"]) unless res.success?
 
@@ -119,9 +121,12 @@ module ListenBrainz
         Rails.logger.debug { "RESPONSE: #{res}" }
       end
 
-      return {} if res&.[]("payload")&.[]("listens").blank?
+      if res&.[]("payload")&.[]("listens").blank?
+        Rails.cache.write(cache_key, {}, expires_in: 2.minutes)
+        return {}
+      end
 
-      Rails.cache.write(cache_key, res["payload"], expires_in: 30.seconds)
+      Rails.cache.write(cache_key, res["payload"], expires_in: 1.minute)
       res["payload"]
     rescue HTTParty::Error, ApiError => e
       Rails.logger.tagged("LISTENBRAINZ".yellow, log_tag, user.to_s.yellow) do
@@ -216,74 +221,88 @@ module ListenBrainz
     end
   end
 
-  def self.url_exists?(url)
-    response = HTTParty.head(url, follow_redirects: true, timeout: 5, maintain_method_across_redirects: true)
-    response.request.last_uri.to_s if response.success?
-  rescue StandardError
-    false
-  end
-
   def self.get_cover_art_url(track:, size:)
-    url = T.let(nil, T.nilable(String))
     track_metadata = track&.dig("track_metadata")
-    return url unless track_metadata.present? && size.present?
+    return nil unless track_metadata.present? && size.present?
 
-    track_artist = track_metadata&.dig("artist_name")
-    track_name = track_metadata&.dig("track_name")
-    release_mbid = track_metadata&.dig("mbid_mapping", "release_mbid")
-    release_group_mbid = track_metadata&.dig("mbid_mapping", "release_group_mbid")
-    caa_id = track_metadata&.dig("mbid_mapping", "caa_id") || track_metadata&.dig("additional_info", "caa_id")
-    caa_release_mbid = track_metadata&.dig("mbid_mapping",
-      "caa_release_mbid") || track_metadata&.dig("additional_info", "caa_release_mbid")
-    fallback_release_mbid = track_metadata&.dig("additional_info", "release_mbid")
-    fallback_release_group_mbid = track_metadata&.dig("additional_info", "release_group_mbid")
+    track_artist = track_metadata["artist_name"]
+    track_name = track_metadata["track_name"]
+    release_mbid = track_metadata.dig("mbid_mapping", "release_mbid")
+    release_group_mbid = track_metadata.dig("mbid_mapping", "release_group_mbid")
+    caa_id = track_metadata.dig("mbid_mapping", "caa_id") || track_metadata.dig("additional_info", "caa_id")
+    caa_release_mbid = track_metadata.dig("mbid_mapping", "caa_release_mbid") ||
+                       track_metadata.dig("additional_info", "caa_release_mbid")
+    fallback_release_mbid = track_metadata.dig("additional_info", "release_mbid")
+    fallback_release_group_mbid = track_metadata.dig("additional_info", "release_group_mbid")
 
-    identifier = release_mbid || release_group_mbid || caa_id ||
+    identifier = caa_release_mbid || release_mbid || release_group_mbid || caa_id ||
                  fallback_release_mbid || fallback_release_group_mbid ||
                  "#{track_artist} #{track_name}".parameterize
     cache_hash = Digest::SHA256.hexdigest("#{identifier}-#{size}").upcase
     cache_key = "LISTENBRAINZ/COVER_ART/#{cache_hash}"
 
-    if Rails.cache.exist?(cache_key)
+    cached = Rails.cache.read(cache_key)
+    unless cached.nil?
       Rails.logger.tagged("CACHE".yellow, "ListenBrainz.get_cover_art_url".yellow,
-        "#{track_artist}-#{track_name}-#{size}".yellow, cache_key) do
+        "#{track_artist}-#{track_name}-#{size}".yellow, cache_key.yellow) do
         Rails.logger.info("HIT".green)
       end
-      return Rails.cache.fetch(cache_key)
+      return cached.presence
     end
 
     candidate_urls = []
-    candidate_urls << "#{CAA_BASE_URL}release/#{release_mbid}/front-#{size}" if release_mbid.present?
-    candidate_urls << "#{CAA_BASE_URL}release-group/#{release_group_mbid}/front-#{size}" if release_group_mbid.present?
+    # 1. Exact CAA ID from ListenBrainz mapping (highest hit accuracy)
     if caa_id.present? && caa_release_mbid.present?
       candidate_urls << "#{CAA_BASE_URL}release/#{caa_release_mbid}/#{caa_id}-#{size}"
     end
+    # 2. Mapped release & release-group
+    candidate_urls << "#{CAA_BASE_URL}release/#{release_mbid}/front-#{size}" if release_mbid.present?
+    candidate_urls << "#{CAA_BASE_URL}release-group/#{release_group_mbid}/front-#{size}" if release_group_mbid.present?
+    # 3. Submitted additional_info fallbacks
     candidate_urls << "#{CAA_BASE_URL}release/#{fallback_release_mbid}/front-#{size}" if fallback_release_mbid.present?
     if fallback_release_group_mbid.present?
       candidate_urls << "#{CAA_BASE_URL}release-group/#{fallback_release_group_mbid}/front-#{size}"
     end
 
+    unique_urls = candidate_urls.uniq
     Rails.logger.tagged("LISTENBRAINZ".yellow, "get_cover_art_url".yellow, "candidate_urls".yellow) do
-      Rails.logger.debug(candidate_urls)
+      Rails.logger.debug(unique_urls)
     end
 
-    candidate_urls.uniq.each do |candidate_url|
-      final_url = url_exists?(candidate_url)
-      next if final_url.blank?
+    url = T.let(nil, T.nilable(String))
+    unique_urls.each do |candidate_url|
+      res = HTTParty.get(
+        candidate_url,
+        follow_redirects: true,
+        format: :plain,
+        open_timeout: 10,
+        read_timeout: 30,
+        headers: {
+          "Accept-Encoding": "br,gzip,deflate",
+          "User-Agent" => USER_AGENT
+        }
+      )
 
-      url = final_url
-      Rails.cache.write(cache_key, url, expires_in: 1.month)
+      next unless res.success? && res.body.present?
+
+      mime_type = res.content_type.presence || "image/jpeg"
+      url = "data:#{mime_type};base64,#{Base64.strict_encode64(res.body)}"
       break
+    rescue StandardError
+      next
     end
 
-    if url.blank?
+    if url.present?
+      Rails.cache.write(cache_key, url, expires_in: 1.month)
+      url
+    else
       Rails.logger.tagged("LISTENBRAINZ".yellow, "get_cover_art_url".yellow,
         "#{track_artist}-#{track_name}-#{size}".yellow, cache_key) do
         Rails.logger.warn("No cover art found".red)
       end
-      Rails.cache.write(cache_key, url, expires_in: 1.day)
+      # Write "" instead of nil so Rails.cache.read distinguishes a cached miss from an uncached key
+      Rails.cache.write(cache_key, "", expires_in: 1.day)
+      nil
     end
-
-    url
   end
 end
