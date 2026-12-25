@@ -19,6 +19,8 @@ class AnilistUser
   field :sync_in_progress, type: Boolean, default: false
   field :job_id, type: String, default: nil
   field :remote_ip, type: String, default: nil
+  field :sync_current_page, type: Integer, default: 1
+  field :sync_total_pages, type: Integer, default: 1
 
   index({ username: 1 }, { collation: { locale: "en", strength: 2 } })
   index({ job_id: 1 }, { name: "anilist_user_job_id_index", sparse: true })

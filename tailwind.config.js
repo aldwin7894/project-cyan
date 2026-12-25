@@ -11,8 +11,15 @@ export default {
   darkMode: "media", // or 'class'
   theme: {
     extend: {
+      keyframes: {
+        shimmer: {
+          "0%": { backgroundPosition: "200% 0" },
+          "100%": { backgroundPosition: "-200% 0" },
+        },
+      },
       animation: {
         "spin-reduce": "spin 1.5s linear infinite",
+        shimmer: "shimmer 3s linear infinite",
       },
       backgroundColor: {
         white: "#fafafa",
