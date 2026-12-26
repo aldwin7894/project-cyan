@@ -18,6 +18,9 @@ class AnilistController < ApplicationController
     @followers = @user.followers.order(username: :asc).pluck(:username) || []
     @following_count = @following.size
     @followers_count = @followers.size
+    return unless @user.sync_total_pages > 1
+
+    @progress = ((@user.sync_current_page.to_d / @user.sync_total_pages.to_d) * 100.0).round.clamp(1..100)
   end
 
   def new

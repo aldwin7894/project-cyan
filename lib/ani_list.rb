@@ -32,6 +32,7 @@ module AniList
         pageInfo {
           total
           hasNextPage
+          lastPage
         }
         followers(userId: $user_id, sort: USERNAME) {
           name
@@ -41,6 +42,7 @@ module AniList
         pageInfo {
           total
           hasNextPage
+          lastPage
         }
         following(userId: $user_id, sort: USERNAME) {
           name

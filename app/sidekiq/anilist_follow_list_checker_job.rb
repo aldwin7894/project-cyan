@@ -47,7 +47,11 @@ class AnilistFollowListCheckerJob
       fetch_following:)
 
     followers_page = response&.data&.followers_page
+    followers_page_info = followers_page&.page_info
+    followers_last_page = followers_page_info&.last_page.to_i
     following_page = response&.data&.following_page
+    following_page_info = following_page&.page_info
+    following_last_page = following_page_info&.last_page.to_i
 
     follower_ops = (followers_page&.followers || []).map(&:name).map do |username|
       {
@@ -91,8 +95,12 @@ class AnilistFollowListCheckerJob
     AnilistUserFollower.collection.bulk_write(follower_ops, ordered: false) if follower_ops.any?
     AnilistUserFollowing.collection.bulk_write(following_ops, ordered: false) if following_ops.any?
 
-    fetch_followers = followers_page&.page_info&.has_next_page? || false
-    fetch_following = following_page&.page_info&.has_next_page? || false
+    last_page = [followers_last_page, following_last_page, 1].max
+    user.sync_total_pages = last_page
+    user.sync_current_page = page
+
+    fetch_followers = followers_page_info&.has_next_page? || false
+    fetch_following = following_page_info&.has_next_page? || false
     page += 1
 
     if fetch_followers || fetch_following
