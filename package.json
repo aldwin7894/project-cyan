@@ -35,7 +35,7 @@
     "@hotwired/turbo-rails": "^8.0.23",
     "@rails/actioncable": "^8.1.401",
     "chart.js": "^4.6.3",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "smartcrop": "^2.0.5",
     "swiper": "^14.5.0",
     "tippy.js": "^6.3.7"
