@@ -59,7 +59,7 @@
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-tailwindcss": "~3.18.3",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "iconify-icon": "^3.0.5",
     "postcss": "^8.5.35",
     "postcss-flexbugs-fixes": "^5.0.2",
