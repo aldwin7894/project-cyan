@@ -1174,13 +1174,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:0.163.0":
-  version: 0.163.0
-  resolution: "@oxc-project/types@npm:0.163.0"
-  checksum: 10/f9580afccd38b049faa015023da0d9136e886e9883e5d3912fcd8189d92930df94e3bfece5eae4f48919f86b27f1740b09007f73fa12440ca136120e88013bc1
-  languageName: node
-  linkType: hard
-
 "@oxc-project/types@npm:0.164.0, @oxc-project/types@npm:=0.164.0":
   version: 0.164.0
   resolution: "@oxc-project/types@npm:0.164.0"
@@ -1458,21 +1451,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-wasm32-wasi@npm:1.6.0":
+"@rolldown/binding-wasm32-wasi@npm:1.6.0, @rolldown/binding-wasm32-wasi@npm:^1.6.0":
   version: 1.6.0
   resolution: "@rolldown/binding-wasm32-wasi@npm:1.6.0"
   dependencies:
     "@oxc-project/types": "npm:0.164.0"
-  conditions: cpu=wasm32
-  languageName: node
-  linkType: hard
-
-"@rolldown/binding-wasm32-wasi@npm:^1.5.1":
-  version: 1.5.1
-  resolution: "@rolldown/binding-wasm32-wasi@npm:1.5.1"
-  dependencies:
-    "@oxc-project/types": "npm:0.163.0"
-  checksum: 10/d491c157697b33820b5b3914ebea24c60e6a1504f0cd140921c969ad20a223f9b5ec8c70673b70ec95f10eed35ca41062a6ac588e76899efd46183ccf7149480
+  checksum: 10/8fe4eb0f5406ea193e99f0cf84573a3c2083df012d4bc68611b87790f02aa280750c2af7d9e9094854a180d6b918c55936c84a2b7ba99ac88c935f855c751348
   conditions: cpu=wasm32
   languageName: node
   linkType: hard
@@ -6130,7 +6114,7 @@ __metadata:
     "@eslint/js": "npm:^10.0.1"
     "@hotwired/turbo-rails": "npm:^8.0.23"
     "@rails/actioncable": "npm:^8.1.401"
-    "@rolldown/binding-wasm32-wasi": "npm:^1.5.1"
+    "@rolldown/binding-wasm32-wasi": "npm:^1.6.0"
     "@tailwindcss/aspect-ratio": "npm:^0.4.2"
     "@tailwindcss/forms": "npm:^0.5.11"
     "@tailwindcss/typography": "npm:^0.5.20"
