@@ -440,15 +440,15 @@ GEM
       concurrent-ruby (~> 1.0, >= 1.0.5)
       sidekiq (>= 7.0.0, < 9.0.0)
       thor (>= 1.0, < 3.0)
-    sorbet (0.6.13817)
-      sorbet-static (= 0.6.13817)
-    sorbet-runtime (0.6.13817)
-    sorbet-static (0.6.13817-aarch64-linux)
-    sorbet-static (0.6.13817-universal-darwin)
-    sorbet-static (0.6.13817-x86_64-linux)
-    sorbet-static-and-runtime (0.6.13817)
-      sorbet (= 0.6.13817)
-      sorbet-runtime (= 0.6.13817)
+    sorbet (0.6.13819)
+      sorbet-static (= 0.6.13819)
+    sorbet-runtime (0.6.13819)
+    sorbet-static (0.6.13819-aarch64-linux)
+    sorbet-static (0.6.13819-universal-darwin)
+    sorbet-static (0.6.13819-x86_64-linux)
+    sorbet-static-and-runtime (0.6.13819)
+      sorbet (= 0.6.13819)
+      sorbet-runtime (= 0.6.13819)
     spoom (1.8.14)
       erubi (>= 1.10.0)
       prism (>= 0.28.0)
@@ -751,12 +751,12 @@ CHECKSUMS
   sidekiq (8.1.8) sha256=27cde03db00d3b683b75225733a37f9b6537ef8067e7b377e216e553d21f9104
   sidekiq-cron (2.4.0) sha256=25595c5aee0c16d13a89466e5108af047fa4cfbf388199b39e1a600ca39472d4
   sidekiq-unique-jobs (8.1.0) sha256=6a7eaa61ac408197a542350df905687b506acae2f485da03b11d28b1c367dc35
-  sorbet (0.6.13817) sha256=2838adc8c28e62000caa5b4613d9cc3874b769dd63473ad0bb8bdf04240a4457
-  sorbet-runtime (0.6.13817) sha256=926676bd1eb78f0c2ae7b32a25e4d93d010192f7ece5e6c2ba39357d850f650f
-  sorbet-static (0.6.13817-aarch64-linux) sha256=cec4e4edfe547b6ccb6e29a3a674d3cc726bd0df9e5386a4e71e46feb79368af
-  sorbet-static (0.6.13817-universal-darwin) sha256=6929205c8a7b1d3e387d377807b98c28478a7e6590dce8f99dc66bd03217ce24
-  sorbet-static (0.6.13817-x86_64-linux) sha256=cc2cf9780c340fbacf228ec245ee6e237d84c030ac27c6adad9075f998172ffa
-  sorbet-static-and-runtime (0.6.13817) sha256=7af06faa40b49cf5fbc74aeebd8affd72afeaa7884d9f74414514283d4c7ca08
+  sorbet (0.6.13819) sha256=ae6e4055a5c3b7974a8cf0399fbe8b05e304f5a97dd383976048629a2d8319c1
+  sorbet-runtime (0.6.13819) sha256=4037881dd98d02777d986a6b5ff5abb8c29a0841519a26ff2d6a7e6beea9b30a
+  sorbet-static (0.6.13819-aarch64-linux) sha256=f41b9419a7948b39d1a0ed4104c802909ec6da37e029c9be5b2391ceda911364
+  sorbet-static (0.6.13819-universal-darwin) sha256=63af98eb97c1534f39171a253dd33d1f550edd4599006fde51e990b84eb2bd78
+  sorbet-static (0.6.13819-x86_64-linux) sha256=364c62d16787c54281ecbab8ad79a68cf038400bf84cba1e7a6fdcd9c5b6b37b
+  sorbet-static-and-runtime (0.6.13819) sha256=6d0421a4bfb4f0bc308786f9bd244d961a68f7c6f53fb30c82313c3c2c72299d
   spoom (1.8.14) sha256=7527a38ec7ea908f1bf98ec261130084d68e17c086775ddd17976f44db2d0953
   syntax_tree (6.3.0) sha256=56e25a9692c798ec94c5442fe94c5e94af76bef91edc8bb02052cbdecf35f13d
   tapioca (0.20.0) sha256=b375ed7bf51d2c86c09543eafedd0de85513634187c0f7a062615af8bb9347a0
