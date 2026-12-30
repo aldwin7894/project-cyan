@@ -8,20 +8,34 @@
 
 Rails.application.configure do
   config.content_security_policy do |policy|
-    policy.default_src      :self, :https
+    policy.default_src      :self
 
     policy.base_uri         :self
     policy.form_action      :self
     policy.frame_ancestors  :self # Preventing ClickJacking
 
     policy.object_src       :none
-    policy.script_src       :self, :https, :blob, "https://googletagmanager.com", "https://google-analytics.com", "https://cloudflareinsights.com", "https://challenges.cloudflare.com", "'sha256-n8EGvd+f0qUCWGy8Y7UVeKDrBiP6td4UjWKroJeastE='", "'sha256-LJhEdH7TCH2my2ee+lO5zIarIZDL6/6YdK5o015X690='"
-    policy.style_src        :self, :https, "'sha256-9JJvcYqsjovNvMTFzSQT8HnqmafuZ7uDHwh90zF4JpE='"
+    policy.script_src       :self, :blob,
+                            "www.googletagmanager.com",
+                            "static.cloudflareinsights.com",
+                            "challenges.cloudflare.com",
+                            "'sha256-n8EGvd+f0qUCWGy8Y7UVeKDrBiP6td4UjWKroJeastE='",
+                            "'sha256-LJhEdH7TCH2my2ee+lO5zIarIZDL6/6YdK5o015X690='",
+                            "'sha256-90ksYemlFvFJpYKBsZxwIGxFbyBQe949S8GhQ8herQI='"
+    policy.style_src        :self,
+                            "'sha256-9JJvcYqsjovNvMTFzSQT8HnqmafuZ7uDHwh90zF4JpE='"
     policy.style_src_attr   :unsafe_inline
-    policy.connect_src      :self, :https, :ws, :wss, "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com",  "https://cloudflareinsights.com", "https://challenges.cloudflare.com"
-    policy.img_src          :self, :https, :data, "https://*.google-analytics.com", "https://*.googletagmanager.com"
-    policy.font_src         :self, :https, :data
-    policy.frame_src        :self, :https, "https://challenges.cloudflare.com"
+    policy.connect_src      :self, :ws, :wss,
+                            "cloudflareinsights.com",
+                            "challenges.cloudflare.com",
+                            "api.iconify.design",
+                            "api2.iconify.design",
+                            "analytics.google.com",
+                            "stats.g.doubleclick.net"
+    policy.img_src          :self, :https, :data
+    policy.font_src         :self, :data
+    policy.frame_src        :self,
+                            "challenges.cloudflare.com"
     policy.media_src        :self
     policy.manifest_src     :self
     policy.worker_src       :self

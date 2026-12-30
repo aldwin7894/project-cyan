@@ -22,13 +22,8 @@
     "edge >= 107"
   ],
   "resolutions": {
-    "@eslint/config-array/minimatch": "npm:^3.1.5",
-    "@eslint/eslintrc/minimatch": "npm:^3.1.5",
-    "@typescript-eslint/typescript-estree/minimatch": "npm:^3.1.5",
-    "eslint-plugin-import/minimatch": "npm:^3.1.5",
-    "eslint/minimatch": "npm:^3.1.5",
-    "glob/minimatch": "npm:^11.0.10",
-    "tar@^7.5.2": "8.1.0"
+    "postcss-selector-parser": "npm:^7.0.0",
+    "tar@^7.5.2": "^8.1.0"
   },
   "dependencies": {
     "@alpinejs/csp": "^3.17.6",
@@ -44,14 +39,14 @@
     "@eslint/compat": "^2.1.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@rolldown/binding-wasm32-wasi": "^1.5.1",
+    "@rolldown/binding-wasm32-wasi": "^1.6.0",
     "@tailwindcss/aspect-ratio": "^0.4.2",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/parser": "^8.76.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "autoprefixer": "^10.7.1",
-    "cssnano": "^10.2.0",
+    "cssnano": "^10.3.0",
     "cssnano-preset-advanced": "^10.0.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
@@ -73,7 +68,7 @@
     "tailwindcss-animatecss": "^3.0.5",
     "terser": "^5.51.4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vite-plugin-full-reload": "^1.2.0",
     "vite-plugin-ruby": "^5.2.6"
