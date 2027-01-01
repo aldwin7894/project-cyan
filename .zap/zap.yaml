@@ -7,6 +7,9 @@ env:
         - "${DAST_TARGET_URL}"
       includePaths:
         - "${DAST_TARGET_URL}.*"
+      excludePaths:
+        - "https?://[^/]+/cdn-cgi/.*"
+        - "https?://[^/]+/metrics(/.*)?$"
   parameters:
     failOnError: true
     failOnWarning: false
@@ -19,42 +22,110 @@ jobs:
       maxAlertsPerRule: 10
       scanOnlyInScope: true
 
-  # 2. Crawl the target application
+  # 2. Crawl static HTML links first
   - type: spider
     parameters:
       context: default
       maxDuration: 5
 
-  # 3. Wait for passive scan queue to finish
+  # 3. Crawl JavaScript / Turbo-rendered endpoints using headless Firefox
+  - type: spiderAjax
+    parameters:
+      context: default
+      maxDuration: 10
+      maxCrawlDepth: 5
+      numberOfBrowsers: 2
+      browserId: firefox-headless
+      eventWait: 3000
+      reloadWait: 3000
+      clickDefaultElems: true
+      clickElemsOnce: true
+    excludedElements:
+      - description: "Skip AniList external links"
+        element: "a"
+        attributeName: "href"
+        attributeValue: ".*anilist\\.co.*"
+      - description: "Skip ListenBrainz external links"
+        element: "a"
+        attributeName: "href"
+        attributeValue: ".*listenbrainz\\.org.*"
+      - description: "Skip Last.fm external links"
+        element: "a"
+        attributeName: "href"
+        attributeValue: ".*last\\.fm.*"
+
+  # 4. Configure Active Scanner with safe limits for production
+  - type: activeScan-config
+    parameters:
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 15
+      threadPerHost: 2
+      handleAntiCSRFTokens: true
+      injectPluginIdInHeader: false
+      maxAlertsPerRule: 10
+
+  # 5. Run Active Scan against discovered in-scope routes
+  - type: activeScan
+    parameters:
+      context: default
+      policy: Default Policy
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 15
+
+  # 6. Wait for passive scan queue to finish
   - type: passiveScan-wait
     parameters:
       maxDuration: 5
 
-  # 4. Suppress specific Cloudflare scripts & CSP wildcard sub-rule
+  # 7. Suppress noisy passive rules & specific Cloudflare / Google Tag Gateway scripts
   - type: alertFilter
     parameters:
       deleteGlobalAlerts: true
     alertFilters:
-      # Ignore 10055-4 (CSP: Wildcard Directive) only
+      # Re-examine Cache-control Directives
+      - ruleId: 10015
+        newRisk: "False Positive"
+
+      # Non-Storable Content
+      - ruleId: 10049
+        newRisk: "False Positive"
+
+      # Retrieved from Cache
+      - ruleId: 10050
+        newRisk: "False Positive"
+
+      # CSP: Wildcard Directive (sub-rule only)
       - ruleId: "10055-4"
         newRisk: "False Positive"
 
-      # Ignore 10017 (Cross-Domain JS) only for Cloudflare Turnstile & Insights
+      # Timestamp Disclosure - Unix
+      - ruleId: 10096
+        newRisk: "False Positive"
+
+      # Modern Web Application
+      - ruleId: 10109
+        newRisk: "False Positive"
+
+      # Cross-Origin-Resource-Policy Header Missing or Invalid
+      - ruleId: 90004
+        newRisk: "False Positive"
+
+      # Cross-Domain JavaScript Source File Inclusion (Cloudflare Turnstile & Insights only)
       - ruleId: 10017
         newRisk: "False Positive"
         evidence: ".*(challenges\\.cloudflare\\.com/turnstile/v0/api\\.js|static\\.cloudflareinsights\\.com/beacon\\.min\\.js).*"
         evidenceRegex: true
 
-      # Ignore 90003 (SRI Missing) only for Cloudflare Turnstile & Insights
+      # Subresource Integrity (SRI) Attribute Missing (Cloudflare Turnstile, Insights & /metrics gateway)
       - ruleId: 90003
         newRisk: "False Positive"
-        evidence: ".*(challenges\\.cloudflare\\.com/turnstile/v0/api\\.js|static\\.cloudflareinsights\\.com/beacon\\.min\\.js).*"
+        evidence: ".*(challenges\\.cloudflare\\.com/turnstile/v0/api\\.js|static\\.cloudflareinsights\\.com/beacon\\.min\\.js|/metrics(/|\\?|\")).*"
         evidenceRegex: true
 
-  # 5. Generate native SARIF report (ZAP outputs results.sarif.json)
+  # 8. Generate native SARIF report (ZAP outputs results.sarif.json)
   - type: report
     parameters:
       template: sarif-json
       reportDir: /zap/wrk
       reportFile: results.sarif
-      reportTitle: "OWASP ZAP Baseline Scan"
+      reportTitle: "OWASP ZAP Active & Baseline Scan"

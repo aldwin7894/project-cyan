@@ -1268,7 +1268,7 @@ class Faraday::Connection
   # pkg:gem/faraday#lib/faraday/connection.rb:185
   sig do
     params(
-      klass: T.nilable(T.any(::String, ::Symbol, T::Module[T.untyped])),
+      klass: T.nilable(T.any(::String, ::Symbol, Module)),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))
@@ -1843,7 +1843,7 @@ class Faraday::Connection
   # pkg:gem/faraday#lib/faraday/connection.rb:144
   sig do
     params(
-      klass: T.any(::Symbol, T::Module[T.untyped]),
+      klass: T.any(::Symbol, Module),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))
@@ -3038,7 +3038,7 @@ module Faraday::MiddlewareRegistry
   # one, which {#lookup_middleware} resolves on first use.
   #
   # pkg:gem/faraday#lib/faraday/middleware_registry.rb:21
-  sig { returns(T::Hash[::Symbol, T.any(::Proc, ::String, ::Symbol, T::Module[T.untyped])]) }
+  sig { returns(T::Hash[::Symbol, T.any(::Proc, ::String, ::Symbol, Module)]) }
   def registered_middleware; end
 
   # Unregister a previously registered middleware class.
@@ -3047,7 +3047,7 @@ module Faraday::MiddlewareRegistry
   # @return what was registered under +key+, if anything
   #
   # pkg:gem/faraday#lib/faraday/middleware_registry.rb:52
-  sig { params(key: ::Symbol).returns(T.nilable(T.any(::Proc, ::String, ::Symbol, T::Module[T.untyped]))) }
+  sig { params(key: ::Symbol).returns(T.nilable(T.any(::Proc, ::String, ::Symbol, Module))) }
   def unregister_middleware(key); end
 
   private
@@ -3676,7 +3676,7 @@ class Faraday::RackBuilder
   # pkg:gem/faraday#lib/faraday/rack_builder.rb:201
   sig do
     params(
-      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, T::Module[T.untyped], ::String, ::Symbol),
+      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, Module, ::String, ::Symbol),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))
@@ -3694,7 +3694,7 @@ class Faraday::RackBuilder
   # pkg:gem/faraday#lib/faraday/rack_builder.rb:216
   sig do
     params(
-      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, T::Module[T.untyped], ::String, ::Symbol),
+      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, Module, ::String, ::Symbol),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))
@@ -3705,7 +3705,7 @@ class Faraday::RackBuilder
   # pkg:gem/faraday#lib/faraday/rack_builder.rb:208
   sig do
     params(
-      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, T::Module[T.untyped], ::String, ::Symbol),
+      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, Module, ::String, ::Symbol),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))
@@ -3764,7 +3764,7 @@ class Faraday::RackBuilder
   # pkg:gem/faraday#lib/faraday/rack_builder.rb:227
   sig do
     params(
-      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, T::Module[T.untyped], ::String, ::Symbol),
+      index: T.any(::Integer, ::Faraday::RackBuilder::Handler, Module, ::String, ::Symbol),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))
@@ -3789,7 +3789,7 @@ class Faraday::RackBuilder
   # pkg:gem/faraday#lib/faraday/rack_builder.rb:149
   sig do
     params(
-      klass: T.any(T::Module[T.untyped], ::Symbol),
+      klass: T.any(Module, ::Symbol),
       args: T.untyped,
       kwargs: T.untyped,
       block: T.nilable(T.proc.params(arg0: T.untyped).returns(T.untyped))

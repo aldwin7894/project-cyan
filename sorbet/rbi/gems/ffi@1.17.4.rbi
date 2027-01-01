@@ -367,15 +367,15 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 module FFI
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def custom_typedefs; end
 
   class << self
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def _async_cb_dispatcher_atfork_child; end
 
     # (see FFI.typedef)
@@ -455,455 +455,455 @@ module FFI
     # Truffleruby and JRuby don't support Ractor so far.
     # So they don't need separation between builtin and custom types.
     #
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def custom_typedefs; end
   end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::AbstractMemory
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def [](_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def __copy_from__(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def clear; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def freeze; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_char(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_double(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_float(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_float32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_float64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_int(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_int16(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_int32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_int64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_int8(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_long_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_pointer(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_short(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_string(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_uchar(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_uint(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_uint16(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_uint32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_uint64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_uint8(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_ulong(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_ulong_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_array_of_ushort(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_bytes(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_char(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_double(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_float(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_float32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_float64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_int(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_int16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_int32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_int64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_int8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_long_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_pointer(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_short(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_string(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_uchar(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_uint(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_uint16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_uint32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_uint64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_uint8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_ulong(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_ulong_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get_ushort(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put(_arg0, _arg1, _arg2); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_char(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_double(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_float(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_float32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_float64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_int(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_int16(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_int32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_int64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_int8(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_long_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_pointer(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_short(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_uchar(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_uint(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_uint16(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_uint32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_uint64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_uint8(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_ulong(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_ulong_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_array_of_ushort(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_bytes(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_char(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_double(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_float(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_float32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_float64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_int(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_int16(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_int32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_int64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_int8(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_long_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_pointer(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_short(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_string(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_uchar(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_uint(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_uint16(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_uint32(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_uint64(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_uint8(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_ulong(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_ulong_long(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put_ushort(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_char(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_double(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_float(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_int(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_int16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_int32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_int64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_int8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_long_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_pointer(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_short(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_string(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_uchar(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_uint(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_uint16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_uint32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_uint64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_uint8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_ulong(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_ulong_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_array_of_ushort(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_bytes(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_char; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_double; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_float; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_int; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_int16; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_int32; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_int64; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_int8; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_long; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_long_long; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_pointer; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_short; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_uchar; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_uint; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_uint16; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_uint32; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_uint64; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_uint8; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_ulong; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_ulong_long; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def read_ushort; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def size; end
 
   # Return +true+ if +self+ has a size limit.
@@ -913,154 +913,154 @@ class FFI::AbstractMemory
   # pkg:gem/ffi#lib/ffi/abstract_memory.rb:40
   def size_limit?; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def total; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def type_size; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_char(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_double(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_float(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_int(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_int16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_int32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_int64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_int8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_long_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_pointer(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_short(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_uchar(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_uint(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_uint16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_uint32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_uint64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_uint8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_ulong(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_ulong_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_array_of_ushort(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_bytes(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_char(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_double(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_float(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_int(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_int16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_int32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_int64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_int8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_long_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_pointer(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_short(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_uchar(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_uint(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_uint16(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_uint32(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_uint64(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_uint8(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_ulong(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_ulong_long(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def write_ushort(_arg0); end
 end
 
 # pkg:gem/ffi#lib/ffi/abstract_memory.rb:34
 FFI::AbstractMemory::LONG_MAX = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::ArrayType < ::FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def elem_type; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def length; end
 end
 
@@ -1266,48 +1266,48 @@ class FFI::Bitmask < ::FFI::Enum
   def to_native(query, ctx); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Buffer < ::FFI::AbstractMemory
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def +(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def inspect; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def length; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def order(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def slice(_arg0, _arg1); end
 
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize_copy(_arg0); end
 
   class << self
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def alloc_in(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def alloc_inout(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def alloc_out(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def new_in(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def new_inout(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def new_out(*_arg0); end
   end
 end
@@ -1347,31 +1347,31 @@ module FFI::DataConverter
   def to_native(value, ctx); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::DynamicLibrary
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def find_function(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def find_symbol(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def find_variable(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def last_error; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def name; end
 
   class << self
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def last_error; end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def open(_arg0, _arg1); end
 
     private
@@ -1403,14 +1403,14 @@ FFI::DynamicLibrary::SEARCH_PATH = T.let(T.unsafe(nil), Array)
 # pkg:gem/ffi#lib/ffi/dynamic_library.rb:67
 FFI::DynamicLibrary::SEARCH_PATH_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::DynamicLibrary::Symbol < ::FFI::Pointer
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def inspect; end
 
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize_copy(_arg0); end
 end
 
@@ -1522,31 +1522,31 @@ class FFI::Enums
   def find(query); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Function < ::FFI::Pointer
   include ::FFI::Function::RegisterAttach
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
   # Use a workaround for https://github.com/libffi/libffi/issues/905
   #
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def attach(mod, name); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def autorelease; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def autorelease=(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def autorelease?; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def call(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def free; end
 
   # Retrieve Array of parameter types
@@ -1569,10 +1569,10 @@ class FFI::Function < ::FFI::Pointer
 
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize_copy(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def type; end
 end
 
@@ -1587,15 +1587,15 @@ end
 
 FFI::FunctionInfo = FFI::FunctionType
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::FunctionType < ::FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def param_types; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def return_type; end
 end
 
@@ -1627,21 +1627,21 @@ module FFI::IO
   end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 module FFI::LastError
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def error; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def error=(_arg0); end
 
   class << self
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def error; end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def error=(_arg0); end
   end
 end
@@ -2098,13 +2098,13 @@ class FFI::ManagedStruct < ::FFI::Struct
   def initialize(pointer = T.unsafe(nil)); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::MemoryPointer < ::FFI::Pointer
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
   class << self
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def from_string(_arg0); end
   end
 end
@@ -2117,7 +2117,7 @@ end
 
 FFI::NativeLibrary = FFI::DynamicLibrary
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 module FFI::NativeType; end
 
 FFI::NativeType::BOOL = T.let(T.unsafe(nil), FFI::Type::Builtin)
@@ -2150,13 +2150,13 @@ class FFI::NotFoundError < ::LoadError
   def initialize(function, *libraries); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::NullPointerError < ::RuntimeError; end
 
 # This module defines different constants and class methods to play with
 # various platforms.
 #
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 module FFI::Platform
   class << self
     # Test if current OS is a *BSD (include MAC)
@@ -2286,36 +2286,36 @@ FFI::Platform::OSVERSION = T.let(T.unsafe(nil), Integer)
 # pkg:gem/ffi#lib/ffi/platform.rb:35
 class FFI::PlatformError < ::LoadError; end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Pointer < ::FFI::AbstractMemory
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def +(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def ==(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def address; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def autorelease=(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def autorelease?; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def free; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def inspect; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def null?; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def order(*_arg0); end
 
   # @param [Symbol,Type] type of data to read
@@ -2366,10 +2366,10 @@ class FFI::Pointer < ::FFI::AbstractMemory
   # pkg:gem/ffi#lib/ffi/pointer.rb:81
   def read_string_to_null; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def slice(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_i; end
 
   # @return [self]
@@ -2377,10 +2377,10 @@ class FFI::Pointer < ::FFI::AbstractMemory
   # pkg:gem/ffi#lib/ffi/pointer.rb:142
   def to_ptr; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_s; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def type_size; end
 
   # @param [Symbol,Type] type of data to read
@@ -2427,7 +2427,7 @@ class FFI::Pointer < ::FFI::AbstractMemory
 
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize_copy(_arg0); end
 
   class << self
@@ -2469,15 +2469,15 @@ class FFI::StrPtrConverter
   end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Struct
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def [](_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def []=(_arg0, _arg1); end
 
   # pkg:gem/ffi#lib/ffi/struct.rb:53
@@ -2494,7 +2494,7 @@ class FFI::Struct
   # pkg:gem/ffi#lib/ffi/struct.rb:78
   def clear; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def layout; end
 
   # (see FFI::StructLayout#members)
@@ -2502,7 +2502,7 @@ class FFI::Struct
   # pkg:gem/ffi#lib/ffi/struct.rb:61
   def members; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def null?; end
 
   # (see FFI::StructLayout#offset_of)
@@ -2515,10 +2515,10 @@ class FFI::Struct
   # pkg:gem/ffi#lib/ffi/struct.rb:72
   def offsets; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def order(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def pointer; end
 
   # Get struct size
@@ -2541,13 +2541,13 @@ class FFI::Struct
 
   private
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize_copy(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def layout=(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def pointer=(_arg0); end
 
   class << self
@@ -2556,13 +2556,13 @@ class FFI::Struct
     # pkg:gem/ffi#lib/ffi/struct.rb:104
     def alignment; end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def alloc_in(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def alloc_inout(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def alloc_out(*_arg0); end
 
     # pkg:gem/ffi#lib/ffi/struct.rb:165
@@ -2618,13 +2618,13 @@ class FFI::Struct
     # pkg:gem/ffi#lib/ffi/struct.rb:109
     def members; end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def new_in(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def new_inout(*_arg0); end
 
-    # pkg:gem/ffi#lib/ffi.rb:3
+    # pkg:gem/ffi#lib/ffi.rb:5
     def new_out(*_arg0); end
 
     # (see FFI::StructLayout#offset_of)
@@ -2705,29 +2705,29 @@ class FFI::Struct
   end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Struct::InlineArray
   include ::Enumerable
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def [](_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def []=(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def each; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def size; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_a; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_ptr; end
 end
 
@@ -2781,33 +2781,33 @@ class FFI::StructByReference
   def to_native(value, ctx); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructByValue < ::FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def layout; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def struct_class; end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout < ::FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0, _arg1, _arg2); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def [](_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def __union!; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def fields; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def members; end
 
   # @return [Integer]
@@ -2822,25 +2822,25 @@ class FFI::StructLayout < ::FFI::Type
   # pkg:gem/ffi#lib/ffi/struct_layout.rb:40
   def offsets; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_a; end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::Array < ::FFI::StructLayout::Field
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put(_arg0, _arg1); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::CharArray < ::FFI::Struct::InlineArray
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_s; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_str; end
 end
 
@@ -2864,39 +2864,39 @@ class FFI::StructLayout::Enum < ::FFI::StructLayout::Field
   def put(ptr, value); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::Field
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def alignment; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def name; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def offset; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put(_arg0, _arg1); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def size; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def type; end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::Function < ::FFI::StructLayout::Field
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def get(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def put(_arg0, _arg1); end
 end
 
@@ -2921,13 +2921,13 @@ class FFI::StructLayout::Mapped < ::FFI::StructLayout::Field
   def put(ptr, value); end
 end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::Number < ::FFI::StructLayout::Field; end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::Pointer < ::FFI::StructLayout::Field; end
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::StructLayout::String < ::FFI::StructLayout::Field; end
 
 # Build a {StructLayout struct layout}.
@@ -3069,18 +3069,18 @@ FFI::TYPE_ULONG = T.let(T.unsafe(nil), FFI::Type::Builtin)
 FFI::TYPE_VARARGS = T.let(T.unsafe(nil), FFI::Type::Builtin)
 FFI::TYPE_VOID = T.let(T.unsafe(nil), FFI::Type::Builtin)
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def alignment; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def inspect; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def size; end
 end
 
@@ -3090,9 +3090,9 @@ FFI::Type::BUFFER_IN = T.let(T.unsafe(nil), FFI::Type::Builtin)
 FFI::Type::BUFFER_INOUT = T.let(T.unsafe(nil), FFI::Type::Builtin)
 FFI::Type::BUFFER_OUT = T.let(T.unsafe(nil), FFI::Type::Builtin)
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Type::Builtin < ::FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def inspect; end
 end
 
@@ -3111,24 +3111,24 @@ FFI::Type::LONG = T.let(T.unsafe(nil), FFI::Type::Builtin)
 FFI::Type::LONGDOUBLE = T.let(T.unsafe(nil), FFI::Type::Builtin)
 FFI::Type::LONG_LONG = T.let(T.unsafe(nil), FFI::Type::Builtin)
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::Type::Mapped < ::FFI::Type
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def converter; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def from_native(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def native_type; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def to_native(*_arg0); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def type; end
 end
 
@@ -3168,9 +3168,9 @@ end
 # pkg:gem/ffi#lib/ffi/version.rb:2
 FFI::VERSION = T.let(T.unsafe(nil), String)
 
-# pkg:gem/ffi#lib/ffi.rb:3
+# pkg:gem/ffi#lib/ffi.rb:5
 class FFI::VariadicInvoker
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def initialize(_arg0, _arg1, _arg2, _arg3); end
 
   # Attach the invoker to module +mod+ as +mname+
@@ -3181,7 +3181,7 @@ class FFI::VariadicInvoker
   # pkg:gem/ffi#lib/ffi/variadic.rb:35
   def call(*args, &block); end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def invoke(_arg0, _arg1); end
 
   # Retrieve Array of parameter types
@@ -3193,7 +3193,7 @@ class FFI::VariadicInvoker
   # pkg:gem/ffi#lib/ffi/variadic.rb:76
   def param_types; end
 
-  # pkg:gem/ffi#lib/ffi.rb:3
+  # pkg:gem/ffi#lib/ffi.rb:5
   def return_type; end
 end
 

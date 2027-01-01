@@ -254,24 +254,6 @@ class ActiveJob::Base
   # pkg:gem/activejob#lib/active_job/base.rb:69
   def rescue_handlers?; end
 
-  # pkg:gem/activejob#lib/active_job/base.rb:76
-  def sidekiq_options_hash; end
-
-  # pkg:gem/activejob#lib/active_job/base.rb:76
-  def sidekiq_options_hash=(_arg0); end
-
-  # pkg:gem/activejob#lib/active_job/base.rb:76
-  def sidekiq_retries_exhausted_block; end
-
-  # pkg:gem/activejob#lib/active_job/base.rb:76
-  def sidekiq_retries_exhausted_block=(_arg0); end
-
-  # pkg:gem/activejob#lib/active_job/base.rb:76
-  def sidekiq_retry_in_block; end
-
-  # pkg:gem/activejob#lib/active_job/base.rb:76
-  def sidekiq_retry_in_block=(_arg0); end
-
   class << self
     # pkg:gem/activejob#lib/active_job/base.rb:70
     def __callbacks; end
@@ -390,24 +372,6 @@ class ActiveJob::Base
     # pkg:gem/activejob#lib/active_job/base.rb:71
     def retry_jitter=(value); end
 
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def sidekiq_options_hash; end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def sidekiq_options_hash=(val); end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def sidekiq_retries_exhausted_block; end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def sidekiq_retries_exhausted_block=(val); end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def sidekiq_retry_in_block; end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def sidekiq_retry_in_block=(val); end
-
     private
 
     # pkg:gem/activejob#lib/active_job/base.rb:70
@@ -487,15 +451,6 @@ class ActiveJob::Base
 
     # pkg:gem/activejob#lib/active_job/base.rb:71
     def __class_attr_retry_jitter=(new_value); end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def __synchronized_sidekiq_options_hash; end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def __synchronized_sidekiq_retries_exhausted_block; end
-
-    # pkg:gem/activejob#lib/active_job/base.rb:76
-    def __synchronized_sidekiq_retry_in_block; end
   end
 end
 

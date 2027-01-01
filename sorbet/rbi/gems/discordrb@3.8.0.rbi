@@ -6935,17 +6935,17 @@ end
 
 # OAuth2 application limit reached
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:211
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::ApplicationLimitReached < ::Discordrb::Errors::CodeError; end
 
 # A message can only be pinned to the channel it was sent in
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:229
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::CannotPinInDifferentChannel < ::Discordrb::Errors::CodeError; end
 
 # Maximum number of guild channels reached (500)
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:172
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::ChannelLimitReached < ::Discordrb::Errors::CodeError; end
 
 # Raised when the bot gets a HTTP 502 error, which is usually caused by Cloudflare.
@@ -7005,42 +7005,42 @@ end
 
 # Embed Disabled
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:190
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::EmbedDisabled < ::Discordrb::Errors::CodeError; end
 
 # Bots cannot use this endpoint
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:151
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::EndpointNotForBots < ::Discordrb::Errors::CodeError; end
 
 # Only bots can use this endpoint
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:154
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::EndpointOnlyForBots < ::Discordrb::Errors::CodeError; end
 
 # Maximum number of friends reached (1000)
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:160
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::FriendLimitReached < ::Discordrb::Errors::CodeError; end
 
 # Invalid Account Type
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:184
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidAccountType < ::Discordrb::Errors::CodeError; end
 
 # Cannot execute action on a DM channel
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:187
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidActionForDM < ::Discordrb::Errors::CodeError; end
 
 # Cannot execute action on a system message
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:232
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidActionForSystemMessage < ::Discordrb::Errors::CodeError; end
 
 # Invalid authentication token
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:220
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidAuthToken < ::Discordrb::Errors::CodeError; end
 
 # Raised when authentication data is invalid or incorrect.
@@ -7055,27 +7055,27 @@ end
 
 # Provided too few or too many messages to delete. Must provide at least 2 and fewer than 100 messages to delete.
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:226
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidBulkDeleteCount < ::Discordrb::Errors::CodeError; end
 
 # Invalid Form Body
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:238
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidFormBody < ::Discordrb::Errors::CodeError; end
 
 # Invalid OAuth State
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:214
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::InvalidOAuthState < ::Discordrb::Errors::CodeError; end
 
 # Cannot edit a message authored by another user
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:193
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::MessageAuthoredByOtherUser < ::Discordrb::Errors::CodeError; end
 
 # Cannot send an empty message
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:196
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::MessageEmpty < ::Discordrb::Errors::CodeError; end
 
 # Raised when a message is over the character limit
@@ -7085,37 +7085,37 @@ class Discordrb::Errors::MessageTooLong < ::RuntimeError; end
 
 # A message provided was too old to bulk delete
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:235
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::MessageTooOld < ::Discordrb::Errors::CodeError; end
 
 # Missing Access
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:181
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::MissingAccess < ::Discordrb::Errors::CodeError; end
 
 # An invite was accepted to a guild the application's bot is not in
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:241
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::MissingBotMember < ::Discordrb::Errors::CodeError; end
 
 # Missing Permissions
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:217
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::MissingPermissions < ::Discordrb::Errors::CodeError; end
 
 # OAuth2 application does not have a bot
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:208
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::NoBotForApplication < ::Discordrb::Errors::CodeError; end
 
 # Cannot send messages in a voice channel
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:202
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::NoMessagesInVoiceChannel < ::Discordrb::Errors::CodeError; end
 
 # Cannot send messages to this user
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:199
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::NoMessagesToUser < ::Discordrb::Errors::CodeError; end
 
 # Raised when the bot can't do something because its permissions on the server are insufficient
@@ -7125,40 +7125,40 @@ class Discordrb::Errors::NoPermission < ::RuntimeError; end
 
 # Note is too long
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:223
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::NoteTooLong < ::Discordrb::Errors::CodeError; end
 
 # Maximum number of pins reached (50)
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:163
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::PinLimitReached < ::Discordrb::Errors::CodeError; end
 
 # Reaction Blocked
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:244
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::ReactionBlocked < ::Discordrb::Errors::CodeError; end
 
 # Too many reactions
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:169
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::ReactionLimitReached < ::Discordrb::Errors::CodeError; end
 
 # Maximum number of guild roles reached (250)
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:166
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::RoleLimitReached < ::Discordrb::Errors::CodeError; end
 
 # Maximum number of servers reached (100)
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:157
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::ServerLimitReached < ::Discordrb::Errors::CodeError; end
 
 # Unable to bulk ban any users
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:178
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnableToBulkBanUsers < ::Discordrb::Errors::CodeError; end
 
-# pkg:gem/discordrb#lib/discordrb/errors.rb:175
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::Unauthorised < ::Discordrb::Errors::CodeError; end
 
 # Unauthorized
@@ -7173,82 +7173,82 @@ class Discordrb::Errors::UnauthorizedWebhook < ::RuntimeError; end
 
 # Unknown Account
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:109
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownAccount < ::Discordrb::Errors::CodeError; end
 
 # Unknown Application
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:112
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownApplication < ::Discordrb::Errors::CodeError; end
 
 # Unknown Channel
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:115
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownChannel < ::Discordrb::Errors::CodeError; end
 
 # Unknown Emoji
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:148
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownEmoji < ::Discordrb::Errors::CodeError; end
 
 # Used when Discord doesn't provide a more specific code
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:106
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownError < ::Discordrb::Errors::CodeError; end
 
 # Unknown Integration
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:121
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownIntegration < ::Discordrb::Errors::CodeError; end
 
 # Unknown Invite
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:124
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownInvite < ::Discordrb::Errors::CodeError; end
 
 # Unknown Member
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:127
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownMember < ::Discordrb::Errors::CodeError; end
 
 # Unknown Message
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:130
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownMessage < ::Discordrb::Errors::CodeError; end
 
 # Unknown Overwrite
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:133
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownOverwrite < ::Discordrb::Errors::CodeError; end
 
 # Unknown Provider
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:136
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownProvider < ::Discordrb::Errors::CodeError; end
 
 # Unknown Role
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:139
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownRole < ::Discordrb::Errors::CodeError; end
 
 # Unknown Server
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:118
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownServer < ::Discordrb::Errors::CodeError; end
 
 # Unknown Token
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:142
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownToken < ::Discordrb::Errors::CodeError; end
 
 # Unknown User
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:145
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::UnknownUser < ::Discordrb::Errors::CodeError; end
 
 # Channel verification level is too high
 #
-# pkg:gem/discordrb#lib/discordrb/errors.rb:205
+# pkg:gem/discordrb#lib/discordrb/errors.rb:89
 class Discordrb::Errors::VerificationLevelTooHigh < ::Discordrb::Errors::CodeError; end
 
 # This module provides the functionality required for events and awaits. It is separated

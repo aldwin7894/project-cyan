@@ -455,6 +455,9 @@ class OpenStruct
   def remove_ivar!(name); end
 
   # pkg:gem/ostruct#lib/ostruct.rb:481
+  def require_without_bootsnap!(name); end
+
+  # pkg:gem/ostruct#lib/ostruct.rb:481
   def send!(*_arg0); end
 
   # pkg:gem/ostruct#lib/ostruct.rb:481
@@ -471,6 +474,9 @@ class OpenStruct
 
   # pkg:gem/ostruct#lib/ostruct.rb:409
   def table; end
+
+  # pkg:gem/ostruct#lib/ostruct.rb:410
+  def table!; end
 
   # pkg:gem/ostruct#lib/ostruct.rb:481
   def tap!; end
@@ -533,11 +539,6 @@ class OpenStruct
 
   # pkg:gem/ostruct#lib/ostruct.rb:481
   def you_must!(*args, **, &block); end
-
-  protected
-
-  # pkg:gem/ostruct#lib/ostruct.rb:410
-  def table!; end
 
   private
 

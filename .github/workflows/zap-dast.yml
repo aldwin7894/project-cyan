@@ -16,6 +16,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Create ZAP Auth Config
+        env:
+          ZAP_DAST_TOKEN: ${{ secrets.ZAP_DAST_TOKEN }}
+        run: |
+          cat << 'EOF' > zap-auth.prop
+          replacer.full_list(0).description=dast-auth
+          replacer.full_list(0).enabled=true
+          replacer.full_list(0).matchtype=REQ_HEADER
+          replacer.full_list(0).matchstr=X-ZAP-DAST-Token
+          replacer.full_list(0).regex=false
+          EOF
+          printf 'replacer.full_list(0).url=https://([^/]+\\.)?%s.*\n' "${{ vars.ZAP_AUTH_HEADER_SITE }}" >> zap-auth.prop
+          printf 'replacer.full_list(0).replacement=%s\n' "$ZAP_DAST_TOKEN" >> zap-auth.prop
+
       - name: Run ZAP Automation Framework Scan
         uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
         continue-on-error: true
@@ -23,38 +37,59 @@ jobs:
           DAST_TARGET_URL: ${{ vars.DAST_TARGET_URL }}
         with:
           plan: '.zap/zap.yaml'
-          cmd_options: >-
-            -config replacer.full_list(0).description=dast-auth
-            -config replacer.full_list(0).enabled=true
-            -config replacer.full_list(0).matchtype=REQ_HEADER
-            -config replacer.full_list(0).matchstr=X-ZAP-DAST-Token
-            -config replacer.full_list(0).regex=false
-            -config 'replacer.full_list(0).url=https://([^/]+\.)?${{ vars.ZAP_AUTH_HEADER_SITE }}.*'
-            -config 'replacer.full_list(0).replacement=${{ secrets.ZAP_DAST_TOKEN }}'
+          cmd_options: '-configfile /zap/wrk/zap-auth.prop'
           docker_env_vars: |
             DAST_TARGET_URL
 
-      - name: Normalize SARIF URIs for GitHub Code Scanning
+      - name: Clean up ZAP Auth Config
+        if: always()
+        run: rm -f zap-auth.prop
+
+      - name: Map SARIF URIs to Rails Controllers and Scrub Secrets
         if: always() && hashFiles('results.sarif.json') != ''
+        env:
+          ZAP_DAST_TOKEN: ${{ secrets.ZAP_DAST_TOKEN }}
         run: |
-          jq '
-            .runs[].results[].locations[]?.physicalLocation.artifactLocation |= (
-              .uri |= (
-                sub("^https?://[^/]+/?"; "")
-                | sub("[?#].*$"; "")
-                | if . == "" then "index.html" else . end
+          ruby -rjson -e '
+            map = {}
+            File.readlines("config/routes.rb").each_with_index do |line, idx|
+              ln = idx + 1
+              if line =~ /^\s*root\s+(?:to:\s*)?["\x27]([^"#]+)#/
+                ctrl_file = "app/controllers/#{$1}_controller.rb"
+                map[""] = { "file" => File.exist?(ctrl_file) ? ctrl_file : "config/routes.rb", "line" => File.exist?(ctrl_file) ? 1 : ln }
+              elsif line =~ /^\s*(?:get|post|put|patch|delete|match)\s+["\x27]\/?([^"\x27]+)["\x27].*?to:\s*["\x27]([^"#]+)#/
+                path, ctrl = $1.sub(/^\//, ""), $2
+                ctrl_file = "app/controllers/#{ctrl}_controller.rb"
+                map[path] = { "file" => File.exist?(ctrl_file) ? ctrl_file : "config/routes.rb", "line" => File.exist?(ctrl_file) ? 1 : ln }
+              elsif line =~ /^\s*resources?\s+:([a-z0-9_]+)(?:.*?path:\s*["\x27]\/?([^"\x27]+)["\x27])?/
+                res, custom_path = $1, $2
+                path = (custom_path || res).sub(/^\//, "")
+                ctrl_file = "app/controllers/#{res}_controller.rb"
+                map[path] = { "file" => File.exist?(ctrl_file) ? ctrl_file : "config/routes.rb", "line" => File.exist?(ctrl_file) ? 1 : ln }
+              end
+            end
+            File.write("route_map.json", JSON.generate(map))
+          '
+
+          jq --arg token "$ZAP_DAST_TOKEN" --slurpfile rmap route_map.json '
+            ($rmap[0]) as $routes
+            | walk(if type == "string" then gsub($token; "[REDACTED]") else . end)
+            | .runs[].results[] |= (
+              . as $res
+              | ($res.locations[0].physicalLocation.artifactLocation.uri // "" | sub("^https?://[^/]+"; "") | if . == "" then "/" else . end) as $orig_path
+              | .message.text = (.message.text + "\n\nEndpoint: " + $orig_path)
+              | .locations[]?.physicalLocation |= (
+                (.artifactLocation.uri | sub("^https?://[^/]+/?"; "") | sub("[?#].*$"; "")) as $clean_path
+                | ($clean_path | split("/")[0] // "") as $prefix
+                | ($routes[$clean_path] // $routes[$prefix] // { "file": "config/routes.rb", "line": 1 }) as $target
+                | .artifactLocation.uri = $target.file
+                | .artifactLocation.uriBaseId = "%SRCROOT%"
+                | .region = { "startLine": $target.line }
               )
-              | .uriBaseId = "%SRCROOT%"
             )
           ' results.sarif.json > results.fixed.sarif.json
           mv results.fixed.sarif.json results.sarif.json
-
-      - name: Upload SARIF Artifact
-        if: always() && hashFiles('results.sarif.json') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ZAProxy-sarif-report
-          path: results.sarif.json
+          rm -f route_map.json
 
       - name: Upload SARIF to GitHub Code Scanning
         if: always() && hashFiles('results.sarif.json') != ''

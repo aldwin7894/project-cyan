@@ -296,7 +296,7 @@ class Net::HTTP < ::Net::Protocol
   def connect; end
 
   # pkg:gem/httplog#lib/httplog/adapters/net_http.rb:5
-  def orig_request(*args, &block); end
+  def orig_request(request, *, **, &); end
 
   # pkg:gem/httplog#lib/httplog/adapters/net_http.rb:8
   def request(req, body = T.unsafe(nil), &block); end
