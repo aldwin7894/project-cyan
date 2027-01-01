@@ -243,7 +243,7 @@ module ListenBrainz
 
     cached = Rails.cache.read(cache_key)
     unless cached.nil?
-      Rails.logger.tagged("CACHE".yellow, "ListenBrainz.get_cover_art_url".yellow,
+      Rails.logger.tagged("CACHE".yellow, "ListenBrainz.get_cover_art_url".yellow, cache_key.yellow,
         "#{track_artist}-#{track_name}-#{size}".yellow, cache_key.yellow) do
         Rails.logger.info("HIT".green)
       end
@@ -270,6 +270,7 @@ module ListenBrainz
     end
 
     url = T.let(nil, T.nilable(String))
+    had_failure = T.let(false, T::Boolean)
     unique_urls.each do |candidate_url|
       res = HTTParty.get(
         candidate_url,
@@ -289,6 +290,7 @@ module ListenBrainz
       url = "data:#{mime_type};base64,#{Base64.strict_encode64(res.body)}"
       break
     rescue StandardError
+      had_failure = true
       next
     end
 
@@ -301,7 +303,8 @@ module ListenBrainz
         Rails.logger.warn("No cover art found".red)
       end
       # Write "" instead of nil so Rails.cache.read distinguishes a cached miss from an uncached key
-      Rails.cache.write(cache_key, "", expires_in: 1.day)
+      # Cache for 1 hour on failure, 1 day if confirmed not found
+      Rails.cache.write(cache_key, "", expires_in: had_failure ? 1.hour : 1.day)
       nil
     end
   end

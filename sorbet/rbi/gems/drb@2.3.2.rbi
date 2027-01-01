@@ -300,7 +300,7 @@ module DRb
   # If there is no current server, this returns the default configuration.
   # See #current_server and DRbServer::make_config.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1882
+  # pkg:gem/drb#lib/drb/drb.rb:1928
   def config; end
 
   # Get the 'current' server.
@@ -314,14 +314,14 @@ module DRb
   # If the above rule fails to find a server, a DRbServerNotFound
   # error is raised.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1839
+  # pkg:gem/drb#lib/drb/drb.rb:1885
   def current_server; end
 
   # Retrieves the server with the given +uri+.
   #
   # See also regist_server and remove_server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1984
+  # pkg:gem/drb#lib/drb/drb.rb:2030
   def fetch_server(uri); end
 
   # Get the front object of the current server.
@@ -329,19 +329,19 @@ module DRb
   # This raises a DRbServerNotFound error if there is no current server.
   # See #current_server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1893
+  # pkg:gem/drb#lib/drb/drb.rb:1939
   def front; end
 
   # Is +uri+ the URI for the current local server?
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1872
+  # pkg:gem/drb#lib/drb/drb.rb:1918
   def here?(uri); end
 
   # Set the default ACL to +acl+.
   #
   # See DRb::DRbServer.default_acl.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1938
+  # pkg:gem/drb#lib/drb/drb.rb:1984
   def install_acl(acl); end
 
   # Set the default id conversion object.
@@ -351,24 +351,24 @@ module DRb
   #
   # See DRbServer#default_id_conv.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1930
+  # pkg:gem/drb#lib/drb/drb.rb:1976
   def install_id_conv(idconv); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1944
+  # pkg:gem/drb#lib/drb/drb.rb:1990
   def mutex; end
 
   # The primary local dRuby server.
   #
   # This is the server created by the #start_service call.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1826
+  # pkg:gem/drb#lib/drb/drb.rb:1872
   def primary_server; end
 
   # The primary local dRuby server.
   #
   # This is the server created by the #start_service call.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1826
+  # pkg:gem/drb#lib/drb/drb.rb:1872
   def primary_server=(_arg0); end
 
   # Registers +server+ with DRb.
@@ -384,12 +384,12 @@ module DRb
   #  s = DRb::DRbServer.new # automatically calls regist_server
   #  DRb.fetch_server s.uri #=> #<DRb::DRbServer:0x...>
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1962
+  # pkg:gem/drb#lib/drb/drb.rb:2008
   def regist_server(server); end
 
   # Removes +server+ from the list of registered servers.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1971
+  # pkg:gem/drb#lib/drb/drb.rb:2017
   def remove_server(server); end
 
   # Start a dRuby server locally.
@@ -408,7 +408,7 @@ module DRb
   #
   # See DRbServer::new.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1818
+  # pkg:gem/drb#lib/drb/drb.rb:1864
   def start_service(uri = T.unsafe(nil), front = T.unsafe(nil), config = T.unsafe(nil)); end
 
   # Stop the local dRuby server.
@@ -416,14 +416,14 @@ module DRb
   # This operates on the primary server.  If there is no primary
   # server currently running, it is a noop.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1851
+  # pkg:gem/drb#lib/drb/drb.rb:1897
   def stop_service; end
 
   # Get the thread of the primary server.
   #
   # This returns nil if there is no primary server.  See #primary_server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1919
+  # pkg:gem/drb#lib/drb/drb.rb:1965
   def thread; end
 
   # Get a reference id for an object using the current server.
@@ -431,7 +431,7 @@ module DRb
   # This raises a DRbServerNotFound error if there is no current server.
   # See #current_server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1910
+  # pkg:gem/drb#lib/drb/drb.rb:1956
   def to_id(obj); end
 
   # Convert a reference into an object using the current server.
@@ -439,69 +439,69 @@ module DRb
   # This raises a DRbServerNotFound error if there is no current server.
   # See #current_server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1902
+  # pkg:gem/drb#lib/drb/drb.rb:1948
   def to_obj(ref); end
 
   # Get the URI defining the local dRuby space.
   #
   # This is the URI of the current server.  See #current_server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1860
+  # pkg:gem/drb#lib/drb/drb.rb:1906
   def uri; end
 
   class << self
-    # pkg:gem/drb#lib/drb/drb.rb:1887
+    # pkg:gem/drb#lib/drb/drb.rb:1933
     def config; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1845
+    # pkg:gem/drb#lib/drb/drb.rb:1891
     def current_server; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1987
+    # pkg:gem/drb#lib/drb/drb.rb:2033
     def fetch_server(uri); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1896
+    # pkg:gem/drb#lib/drb/drb.rb:1942
     def front; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1876
+    # pkg:gem/drb#lib/drb/drb.rb:1922
     def here?(uri); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1941
+    # pkg:gem/drb#lib/drb/drb.rb:1987
     def install_acl(acl); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1933
+    # pkg:gem/drb#lib/drb/drb.rb:1979
     def install_id_conv(idconv); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1947
+    # pkg:gem/drb#lib/drb/drb.rb:1993
     def mutex; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1827
+    # pkg:gem/drb#lib/drb/drb.rb:1873
     def primary_server; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1827
+    # pkg:gem/drb#lib/drb/drb.rb:1873
     def primary_server=(_arg0); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1968
+    # pkg:gem/drb#lib/drb/drb.rb:2014
     def regist_server(server); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1979
+    # pkg:gem/drb#lib/drb/drb.rb:2025
     def remove_server(server); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1821
+    # pkg:gem/drb#lib/drb/drb.rb:1867
     def start_service(uri = T.unsafe(nil), front = T.unsafe(nil), config = T.unsafe(nil)); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1855
+    # pkg:gem/drb#lib/drb/drb.rb:1901
     def stop_service; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1922
+    # pkg:gem/drb#lib/drb/drb.rb:1968
     def thread; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1913
+    # pkg:gem/drb#lib/drb/drb.rb:1959
     def to_id(obj); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1914
+    # pkg:gem/drb#lib/drb/drb.rb:1960
     def to_obj(ref); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1869
+    # pkg:gem/drb#lib/drb/drb.rb:1915
     def uri; end
   end
 end
@@ -509,7 +509,7 @@ end
 # This is an internal singleton instance. This must not be used
 # by users.
 #
-# pkg:gem/drb#lib/drb/drb.rb:382
+# pkg:gem/drb#lib/drb/drb.rb:374
 DRb::DRB_OBJECT_SPACE = T.let(T.unsafe(nil), DRb::DRbObjectSpace)
 
 # An Array wrapper that can be sent to another server via DRb.
@@ -517,19 +517,19 @@ DRb::DRB_OBJECT_SPACE = T.let(T.unsafe(nil), DRb::DRbObjectSpace)
 # All entries in the array will be dumped or be references that point to
 # the local server.
 #
-# pkg:gem/drb#lib/drb/drb.rb:546
+# pkg:gem/drb#lib/drb/drb.rb:538
 class DRb::DRbArray
   # Creates a new DRbArray that either dumps or wraps all the items in the
   # Array +ary+ so they can be loaded by a remote DRb server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:551
+  # pkg:gem/drb#lib/drb/drb.rb:543
   def initialize(ary); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:570
+  # pkg:gem/drb#lib/drb/drb.rb:562
   def _dump(lv); end
 
   class << self
-    # pkg:gem/drb#lib/drb/drb.rb:566
+    # pkg:gem/drb#lib/drb/drb.rb:558
     def _load(s); end
   end
 end
@@ -544,31 +544,31 @@ end
 # This class is used internally by DRbObject.  The user does
 # not normally need to deal with it directly.
 #
-# pkg:gem/drb#lib/drb/drb.rb:1284
+# pkg:gem/drb#lib/drb/drb.rb:1313
 class DRb::DRbConn
-  # pkg:gem/drb#lib/drb/drb.rb:1345
+  # pkg:gem/drb#lib/drb/drb.rb:1374
   def initialize(remote_uri); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1361
+  # pkg:gem/drb#lib/drb/drb.rb:1390
   def alive?; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1356
+  # pkg:gem/drb#lib/drb/drb.rb:1385
   def close; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1351
+  # pkg:gem/drb#lib/drb/drb.rb:1380
   def send_message(ref, msg_id, arg, block); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1349
+  # pkg:gem/drb#lib/drb/drb.rb:1378
   def uri; end
 
   class << self
-    # pkg:gem/drb#lib/drb/drb.rb:1287
+    # pkg:gem/drb#lib/drb/drb.rb:1316
     def make_pool; end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1325
+    # pkg:gem/drb#lib/drb/drb.rb:1354
     def open(remote_uri); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1320
+    # pkg:gem/drb#lib/drb/drb.rb:1349
     def stop_pool; end
   end
 end
@@ -583,14 +583,14 @@ end
 # For alternative mechanisms, see DRb::TimerIdConv in drb/timeridconv.rb
 # and DRbNameIdConv in sample/name.rb in the full drb distribution.
 #
-# pkg:gem/drb#lib/drb/drb.rb:393
+# pkg:gem/drb#lib/drb/drb.rb:385
 class DRb::DRbIdConv
   # Convert an object into a reference id.
   #
   # This implementation returns the object's __id__ in the local
   # object space.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:407
+  # pkg:gem/drb#lib/drb/drb.rb:399
   def to_id(obj); end
 
   # Convert an object reference id to an object.
@@ -598,8 +598,27 @@ class DRb::DRbIdConv
   # This implementation looks up the reference id in the local object
   # space and returns the object it refers to.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:399
+  # pkg:gem/drb#lib/drb/drb.rb:391
   def to_obj(ref); end
+end
+
+# Class wrapping the keyword arguments of a remote method call.
+#
+# DRbObject sends the keywords of a call as its last argument, wrapped
+# in a DRbKeywords, and DRbServer passes them on to the method as
+# keywords.
+#
+# pkg:gem/drb#lib/drb/drb.rb:573
+class DRb::DRbKeywords
+  # Creates a new DRbKeywords carrying the keyword arguments +hash+.
+  #
+  # pkg:gem/drb#lib/drb/drb.rb:577
+  def initialize(hash); end
+
+  # The keyword arguments as a Hash.
+  #
+  # pkg:gem/drb#lib/drb/drb.rb:583
+  def to_h; end
 end
 
 # Handler for sending and receiving drb messages.
@@ -612,32 +631,38 @@ end
 # The user does not have to directly deal with this object in
 # normal use.
 #
-# pkg:gem/drb#lib/drb/drb.rb:584
+# pkg:gem/drb#lib/drb/drb.rb:597
 class DRb::DRbMessage
-  # pkg:gem/drb#lib/drb/drb.rb:585
+  # pkg:gem/drb#lib/drb/drb.rb:598
   def initialize(config); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:590
+  # pkg:gem/drb#lib/drb/drb.rb:603
   def dump(obj, error = T.unsafe(nil)); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:607
+  # pkg:gem/drb#lib/drb/drb.rb:624
   def load(soc); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:667
+  # pkg:gem/drb#lib/drb/drb.rb:684
   def recv_reply(stream); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:647
+  # pkg:gem/drb#lib/drb/drb.rb:664
   def recv_request(stream); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:661
+  # pkg:gem/drb#lib/drb/drb.rb:678
   def send_reply(stream, succ, result); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:633
+  # pkg:gem/drb#lib/drb/drb.rb:650
   def send_request(stream, ref, msg_id, arg, b); end
 
   private
 
-  # pkg:gem/drb#lib/drb/drb.rb:674
+  # Proxies only the values that can't be marshalled so that they're
+  # still keyword arguments.
+  #
+  # pkg:gem/drb#lib/drb/drb.rb:693
+  def make_keywords_proxy(keywords); end
+
+  # pkg:gem/drb#lib/drb/drb.rb:703
   def make_proxy(obj, error = T.unsafe(nil)); end
 end
 
@@ -654,7 +679,7 @@ class DRb::DRbObject
   # this is +nil+.  +uri+ is the URI of the remote object that this
   # will be a stub for.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1117
+  # pkg:gem/drb#lib/drb/drb.rb:1146
   def initialize(obj, uri = T.unsafe(nil)); end
 
   # pkg:gem/drb#lib/drb/eq.rb:4
@@ -662,19 +687,19 @@ class DRb::DRbObject
 
   # Get the reference of the object, if local.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1143
+  # pkg:gem/drb#lib/drb/drb.rb:1172
   def __drbref; end
 
   # Get the URI of the remote object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1138
+  # pkg:gem/drb#lib/drb/drb.rb:1167
   def __drburi; end
 
   # Marshall this object.
   #
   # The URI and ref of the object are marshalled.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1108
+  # pkg:gem/drb#lib/drb/drb.rb:1137
   def _dump(lv); end
 
   # pkg:gem/drb#lib/drb/eq.rb:13
@@ -683,18 +708,20 @@ class DRb::DRbObject
   # pkg:gem/drb#lib/drb/eq.rb:9
   def hash; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1163
-  def method_missing(msg_id, *a, **, &b); end
+  # Routes method calls to the referenced remote object.
+  #
+  # pkg:gem/drb#lib/drb/drb.rb:1191
+  def method_missing(msg_id, *a, **kw, &b); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1215
+  # pkg:gem/drb#lib/drb/drb.rb:1244
   def pretty_print(q); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1219
+  # pkg:gem/drb#lib/drb/drb.rb:1248
   def pretty_print_cycle(q); end
 
   # Routes respond_to? to the referenced remote object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1151
+  # pkg:gem/drb#lib/drb/drb.rb:1179
   def respond_to?(msg_id, priv = T.unsafe(nil)); end
 
   class << self
@@ -704,44 +731,44 @@ class DRb::DRbObject
     # the object itself is returned.  Otherwise, a new DRbObject is
     # created to act as a stub for the remote referenced object.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1079
+    # pkg:gem/drb#lib/drb/drb.rb:1108
     def _load(s); end
 
     # Creates a DRb::DRbObject given the reference information to the remote
     # host +uri+ and object +ref+.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1093
+    # pkg:gem/drb#lib/drb/drb.rb:1122
     def new_with(uri, ref); end
 
     # Create a new DRbObject from a URI alone.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1101
+    # pkg:gem/drb#lib/drb/drb.rb:1130
     def new_with_uri(uri); end
 
     # Returns a modified backtrace from +result+ with the +uri+ where each call
     # in the backtrace came from.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1201
+    # pkg:gem/drb#lib/drb/drb.rb:1230
     def prepare_backtrace(uri, result); end
 
     # Given the +uri+ of another host executes the block provided.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1188
+    # pkg:gem/drb#lib/drb/drb.rb:1217
     def with_friend(uri); end
   end
 end
 
-# pkg:gem/drb#lib/drb/drb.rb:351
+# pkg:gem/drb#lib/drb/drb.rb:345
 class DRb::DRbObjectSpace
   include ::MonitorMixin
 
-  # pkg:gem/drb#lib/drb/drb.rb:357
+  # pkg:gem/drb#lib/drb/drb.rb:351
   def initialize; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:362
+  # pkg:gem/drb#lib/drb/drb.rb:356
   def to_id(obj); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:369
+  # pkg:gem/drb#lib/drb/drb.rb:363
   def to_obj(ref); end
 end
 
@@ -812,16 +839,16 @@ end
 # and HTTP0 in sample/http0.rb and sample/http0serv.rb in the full
 # drb distribution.
 #
-# pkg:gem/drb#lib/drb/drb.rb:749
+# pkg:gem/drb#lib/drb/drb.rb:778
 module DRb::DRbProtocol
   private
 
   # Add a new protocol to the DRbProtocol module.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:752
+  # pkg:gem/drb#lib/drb/drb.rb:781
   def add_protocol(prot); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:830
+  # pkg:gem/drb#lib/drb/drb.rb:859
   def auto_load(uri); end
 
   # Open a client connection to +uri+ with the configuration +config+.
@@ -832,7 +859,7 @@ module DRb::DRbProtocol
   # URI, then a DRbBadURI error is raised.  If a protocol accepts the
   # URI, but an error occurs in opening it, a DRbConnError is raised.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:764
+  # pkg:gem/drb#lib/drb/drb.rb:793
   def open(uri, config, first = T.unsafe(nil)); end
 
   # Open a server listening for connections at +uri+ with
@@ -845,7 +872,7 @@ module DRb::DRbProtocol
   # accepts the URI, but an error occurs in opening it, the underlying
   # error is passed on to the caller.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:792
+  # pkg:gem/drb#lib/drb/drb.rb:821
   def open_server(uri, config, first = T.unsafe(nil)); end
 
   # Parse +uri+ into a [uri, option] pair.
@@ -855,39 +882,39 @@ module DRb::DRbProtocol
   # URI by raising a DRbBadScheme error.  If no protocol recognises the
   # URI, then a DRbBadURI error is raised.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:813
+  # pkg:gem/drb#lib/drb/drb.rb:842
   def uri_option(uri, config, first = T.unsafe(nil)); end
 
   class << self
-    # pkg:gem/drb#lib/drb/drb.rb:755
+    # pkg:gem/drb#lib/drb/drb.rb:784
     def add_protocol(prot); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:835
+    # pkg:gem/drb#lib/drb/drb.rb:864
     def auto_load(uri); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:781
+    # pkg:gem/drb#lib/drb/drb.rb:810
     def open(uri, config, first = T.unsafe(nil)); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:805
+    # pkg:gem/drb#lib/drb/drb.rb:834
     def open_server(uri, config, first = T.unsafe(nil)); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:828
+    # pkg:gem/drb#lib/drb/drb.rb:857
     def uri_option(uri, config, first = T.unsafe(nil)); end
   end
 end
 
 # An exception wrapping an error object
 #
-# pkg:gem/drb#lib/drb/drb.rb:459
+# pkg:gem/drb#lib/drb/drb.rb:451
 class DRb::DRbRemoteError < ::DRb::DRbError
   # Creates a new remote error that wraps the Exception +error+
   #
-  # pkg:gem/drb#lib/drb/drb.rb:462
+  # pkg:gem/drb#lib/drb/drb.rb:454
   def initialize(error); end
 
   # the class of the error, as a string.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:469
+  # pkg:gem/drb#lib/drb/drb.rb:461
   def reason; end
 end
 
@@ -903,7 +930,7 @@ end
 # Unless multiple servers are being used, the local DRbServer is normally
 # started by calling DRb.start_service.
 #
-# pkg:gem/drb#lib/drb/drb.rb:1378
+# pkg:gem/drb#lib/drb/drb.rb:1407
 class DRb::DRbServer
   # Create a new DRbServer instance.
   #
@@ -948,12 +975,12 @@ class DRb::DRbServer
   #
   # The server will immediately start running in its own thread.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1479
+  # pkg:gem/drb#lib/drb/drb.rb:1508
   def initialize(uri = T.unsafe(nil), front = T.unsafe(nil), config_or_acl = T.unsafe(nil)); end
 
   # Is this server alive?
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1534
+  # pkg:gem/drb#lib/drb/drb.rb:1563
   def alive?; end
 
   # Check that a method is callable via dRuby.
@@ -965,12 +992,12 @@ class DRb::DRbServer
   # SecurityError is thrown.  If the method is private or undefined,
   # a NameError is thrown.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1622
+  # pkg:gem/drb#lib/drb/drb.rb:1651
   def check_insecure_method(obj, msg_id); end
 
   # The configuration of this DRbServer
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1521
+  # pkg:gem/drb#lib/drb/drb.rb:1550
   def config; end
 
   # The front object of the DRbServer.
@@ -978,17 +1005,17 @@ class DRb::DRbServer
   # This object receives remote method calls made on the server's
   # URI alone, with an object id.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1518
+  # pkg:gem/drb#lib/drb/drb.rb:1547
   def front; end
 
   # Is +uri+ the URI for this server?
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1539
+  # pkg:gem/drb#lib/drb/drb.rb:1568
   def here?(uri); end
 
   # Stop this server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1544
+  # pkg:gem/drb#lib/drb/drb.rb:1573
   def stop_service; end
 
   # The main thread of this DRbServer.
@@ -997,36 +1024,36 @@ class DRb::DRbServer
   # from clients, not that handles each client's request-response
   # session.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1512
+  # pkg:gem/drb#lib/drb/drb.rb:1541
   def thread; end
 
   # Convert a local object to a dRuby reference.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1561
+  # pkg:gem/drb#lib/drb/drb.rb:1590
   def to_id(obj); end
 
   # Convert a dRuby reference to the local object it refers to.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1554
+  # pkg:gem/drb#lib/drb/drb.rb:1583
   def to_obj(ref); end
 
   # The URI of this DRbServer.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1505
+  # pkg:gem/drb#lib/drb/drb.rb:1534
   def uri; end
 
   # Get whether the server is in verbose mode.
   #
   # In verbose mode, failed calls are logged to stdout.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1531
+  # pkg:gem/drb#lib/drb/drb.rb:1560
   def verbose; end
 
   # Set whether to operate in verbose mode.
   #
   # In verbose mode, failed calls are logged to stdout.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1526
+  # pkg:gem/drb#lib/drb/drb.rb:1555
   def verbose=(v); end
 
   private
@@ -1034,15 +1061,15 @@ class DRb::DRbServer
   # Coerce an object to a string, providing our own representation if
   # to_s is not defined for the object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1608
+  # pkg:gem/drb#lib/drb/drb.rb:1637
   def any_to_s(obj); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1746
+  # pkg:gem/drb#lib/drb/drb.rb:1791
   def error_print(exception); end
 
   # Has a method been included in the list of insecure methods?
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1602
+  # pkg:gem/drb#lib/drb/drb.rb:1631
   def insecure_method?(msg_id); end
 
   # The main loop performed by a DRbServer's internal thread.
@@ -1053,15 +1080,15 @@ class DRb::DRbServer
   # returning responses, until the client closes the connection
   # or a local method call fails.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1764
+  # pkg:gem/drb#lib/drb/drb.rb:1809
   def main_loop; end
 
   # Starts the DRb main loop in a new thread.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1583
+  # pkg:gem/drb#lib/drb/drb.rb:1612
   def run; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1568
+  # pkg:gem/drb#lib/drb/drb.rb:1597
   def shutdown; end
 
   class << self
@@ -1069,73 +1096,81 @@ class DRb::DRbServer
     #
     # See also DRb::ACL and #new()
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1403
+    # pkg:gem/drb#lib/drb/drb.rb:1432
     def default_acl(acl); end
 
     # Set the default value for the :argc_limit option.
     #
     # See #new().  The initial default value is 256.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1389
+    # pkg:gem/drb#lib/drb/drb.rb:1418
     def default_argc_limit(argc); end
 
     # Set the default value for the :id_conv option.
     #
     # See #new().  The initial default value is a DRbIdConv instance.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1410
+    # pkg:gem/drb#lib/drb/drb.rb:1439
     def default_id_conv(idconv); end
 
     # Set the default value for the :load_limit option.
     #
     # See #new().  The initial default value is 25 MB.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1396
+    # pkg:gem/drb#lib/drb/drb.rb:1425
     def default_load_limit(sz); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:1426
+    # pkg:gem/drb#lib/drb/drb.rb:1455
     def make_config(hash = T.unsafe(nil)); end
 
     # Get the default value of the :verbose option.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1422
+    # pkg:gem/drb#lib/drb/drb.rb:1451
     def verbose; end
 
     # Set the default value of the :verbose option.
     #
     # See #new().  The initial default value is false.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:1417
+    # pkg:gem/drb#lib/drb/drb.rb:1446
     def verbose=(on); end
   end
 end
 
-# pkg:gem/drb#lib/drb/drb.rb:1652
+# pkg:gem/drb#lib/drb/drb.rb:1681
 class DRb::DRbServer::InvokeMethod
-  # pkg:gem/drb#lib/drb/drb.rb:1653
+  # pkg:gem/drb#lib/drb/drb.rb:1682
   def initialize(drb_server, client); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1658
+  # pkg:gem/drb#lib/drb/drb.rb:1687
   def perform; end
 
   private
 
-  # pkg:gem/drb#lib/drb/drb.rb:1704
+  # pkg:gem/drb#lib/drb/drb.rb:1749
   def block_yield(x); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1695
+  # pkg:gem/drb#lib/drb/drb.rb:1740
   def check_insecure_method; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1687
+  # pkg:gem/drb#lib/drb/drb.rb:1716
   def init_with_client; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1711
+  # Takes the keyword arguments off the end of +argv+.
+  #
+  # A client of drb 2.3 or older sends them as a Hash flagged by
+  # ruby2_keywords.
+  #
+  # pkg:gem/drb#lib/drb/drb.rb:1729
+  def keywords(argv); end
+
+  # pkg:gem/drb#lib/drb/drb.rb:1756
   def perform_with_block; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1731
+  # pkg:gem/drb#lib/drb/drb.rb:1776
   def perform_without_block; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1699
+  # pkg:gem/drb#lib/drb/drb.rb:1744
   def setup_message; end
 end
 
@@ -1144,7 +1179,7 @@ end
 # The DRb TCP protocol URI looks like:
 # <code>druby://<host>:<port>?<option></code>.  The option is optional.
 #
-# pkg:gem/drb#lib/drb/drb.rb:843
+# pkg:gem/drb#lib/drb/drb.rb:872
 class DRb::DRbTCPSocket
   # Create a new DRbTCPSocket instance.
   #
@@ -1152,19 +1187,19 @@ class DRb::DRbTCPSocket
   # +soc+ is the tcp socket we are bound to.  +config+ is our
   # configuration.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:931
+  # pkg:gem/drb#lib/drb/drb.rb:960
   def initialize(uri, soc, config = T.unsafe(nil)); end
 
   # On the server side, for an instance returned by #open_server,
   # accept a client connection and return a new instance to handle
   # the server's side of this client-server session.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:999
+  # pkg:gem/drb#lib/drb/drb.rb:1028
   def accept; end
 
   # Check to see if this connection is alive.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1029
+  # pkg:gem/drb#lib/drb/drb.rb:1058
   def alive?; end
 
   # Close the connection.
@@ -1174,65 +1209,65 @@ class DRb::DRbTCPSocket
   # returned by #open or by #accept, then it closes this particular
   # client-server session.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:981
+  # pkg:gem/drb#lib/drb/drb.rb:1010
   def close; end
 
   # Get the address of our TCP peer (the other end of the socket
   # we are bound to.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:946
+  # pkg:gem/drb#lib/drb/drb.rb:975
   def peeraddr; end
 
   # On the client side, receive a reply from the server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:969
+  # pkg:gem/drb#lib/drb/drb.rb:998
   def recv_reply; end
 
   # On the server side, receive a request from the client.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:959
+  # pkg:gem/drb#lib/drb/drb.rb:988
   def recv_request; end
 
   # On the server side, send a reply to the client.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:964
+  # pkg:gem/drb#lib/drb/drb.rb:993
   def send_reply(succ, result); end
 
   # On the client side, send a request to the server.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:954
+  # pkg:gem/drb#lib/drb/drb.rb:983
   def send_request(ref, msg_id, arg, b); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1038
+  # pkg:gem/drb#lib/drb/drb.rb:1067
   def set_sockopt(soc); end
 
   # Graceful shutdown
   #
-  # pkg:gem/drb#lib/drb/drb.rb:1024
+  # pkg:gem/drb#lib/drb/drb.rb:1053
   def shutdown; end
 
   # Get the socket.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:951
+  # pkg:gem/drb#lib/drb/drb.rb:980
   def stream; end
 
   # Get the URI that we are connected to.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:942
+  # pkg:gem/drb#lib/drb/drb.rb:971
   def uri; end
 
   private
 
-  # pkg:gem/drb#lib/drb/drb.rb:1014
+  # pkg:gem/drb#lib/drb/drb.rb:1043
   def accept_or_shutdown; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:990
+  # pkg:gem/drb#lib/drb/drb.rb:1019
   def close_shutdown_pipe; end
 
   class << self
     # Returns the hostname of this server
     #
-    # pkg:gem/drb#lib/drb/drb.rb:873
+    # pkg:gem/drb#lib/drb/drb.rb:902
     def getservername; end
 
     # Open a client connection to +uri+ (DRb URI string) using configuration
@@ -1242,28 +1277,28 @@ class DRb::DRbTCPSocket
     # recognized protocol.  See DRb::DRbServer.new for information on built-in
     # URI protocols.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:866
+    # pkg:gem/drb#lib/drb/drb.rb:895
     def open(uri, config); end
 
     # Open a server listening for connections at +uri+ using
     # configuration +config+.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:904
+    # pkg:gem/drb#lib/drb/drb.rb:933
     def open_server(uri, config); end
 
     # For the families available for +host+, returns a TCPServer on +port+.
     # If +port+ is 0 the first available port is used.  IPv4 servers are
     # preferred over IPv6 servers.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:889
+    # pkg:gem/drb#lib/drb/drb.rb:918
     def open_server_inaddr_any(host, port); end
 
-    # pkg:gem/drb#lib/drb/drb.rb:846
+    # pkg:gem/drb#lib/drb/drb.rb:875
     def parse_uri(uri); end
 
     # Parse +uri+ into a [uri, option] pair.
     #
-    # pkg:gem/drb#lib/drb/drb.rb:921
+    # pkg:gem/drb#lib/drb/drb.rb:950
     def uri_option(uri, config); end
   end
 end
@@ -1275,16 +1310,16 @@ end
 #
 # pkg:gem/drb#lib/drb/unix.rb:15
 class DRb::DRbUNIXSocket < ::DRb::DRbTCPSocket
-  # pkg:gem/drb#lib/drb/unix.rb:62
+  # pkg:gem/drb#lib/drb/unix.rb:71
   def initialize(uri, soc, config = T.unsafe(nil), server_mode = T.unsafe(nil)); end
 
-  # pkg:gem/drb#lib/drb/unix.rb:105
+  # pkg:gem/drb#lib/drb/unix.rb:119
   def accept; end
 
-  # pkg:gem/drb#lib/drb/unix.rb:95
+  # pkg:gem/drb#lib/drb/unix.rb:104
   def close; end
 
-  # pkg:gem/drb#lib/drb/unix.rb:111
+  # pkg:gem/drb#lib/drb/unix.rb:125
   def set_sockopt(soc); end
 
   class << self
@@ -1299,37 +1334,37 @@ class DRb::DRbUNIXSocket < ::DRb::DRbTCPSocket
     # pkg:gem/drb#lib/drb/unix.rb:17
     def parse_uri(uri); end
 
-    # pkg:gem/drb#lib/drb/unix.rb:72
+    # pkg:gem/drb#lib/drb/unix.rb:81
     def temp_server; end
 
-    # pkg:gem/drb#lib/drb/unix.rb:57
+    # pkg:gem/drb#lib/drb/unix.rb:66
     def uri_option(uri, config); end
   end
 end
 
 # import from tempfile.rb
 #
-# pkg:gem/drb#lib/drb/unix.rb:70
+# pkg:gem/drb#lib/drb/unix.rb:79
 DRb::DRbUNIXSocket::Max_try = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/drb#lib/drb/drb.rb:1049
+# pkg:gem/drb#lib/drb/drb.rb:1078
 class DRb::DRbURIOption
-  # pkg:gem/drb#lib/drb/drb.rb:1050
+  # pkg:gem/drb#lib/drb/drb.rb:1079
   def initialize(option); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1056
+  # pkg:gem/drb#lib/drb/drb.rb:1085
   def ==(other); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1065
+  # pkg:gem/drb#lib/drb/drb.rb:1094
   def eql?(other); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1061
+  # pkg:gem/drb#lib/drb/drb.rb:1090
   def hash; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1053
+  # pkg:gem/drb#lib/drb/drb.rb:1082
   def option; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1054
+  # pkg:gem/drb#lib/drb/drb.rb:1083
   def to_s; end
 end
 
@@ -1340,9 +1375,9 @@ end
 # and a reference to the object is returned, rather than the
 # object being marshalled and moved into the client space.
 #
-# pkg:gem/drb#lib/drb/drb.rb:418
+# pkg:gem/drb#lib/drb/drb.rb:410
 module DRb::DRbUndumped
-  # pkg:gem/drb#lib/drb/drb.rb:419
+  # pkg:gem/drb#lib/drb/drb.rb:411
   def _dump(dummy); end
 end
 
@@ -1360,7 +1395,7 @@ end
 # +name+ attribute.  The marshalled object is held in the +buf+
 # attribute.
 #
-# pkg:gem/drb#lib/drb/drb.rb:485
+# pkg:gem/drb#lib/drb/drb.rb:477
 class DRb::DRbUnknown
   # Create a new DRbUnknown object.
   #
@@ -1369,20 +1404,20 @@ class DRb::DRbUnknown
   # when the unmarshalling failed.  It is used to determine the
   # name of the unmarshalled object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:493
+  # pkg:gem/drb#lib/drb/drb.rb:485
   def initialize(err, buf); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:522
+  # pkg:gem/drb#lib/drb/drb.rb:514
   def _dump(lv); end
 
   # Buffer contained the marshalled, unknown object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:512
+  # pkg:gem/drb#lib/drb/drb.rb:504
   def buf; end
 
   # Create a DRbUnknownError exception containing this object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:536
+  # pkg:gem/drb#lib/drb/drb.rb:528
   def exception; end
 
   # The name of the unknown thing.
@@ -1390,7 +1425,7 @@ class DRb::DRbUnknown
   # Class name for unknown objects; variable name for unknown
   # constants.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:509
+  # pkg:gem/drb#lib/drb/drb.rb:501
   def name; end
 
   # Attempt to load the wrapped marshalled object again.
@@ -1399,68 +1434,68 @@ class DRb::DRbUnknown
   # will be unmarshalled and returned.  Otherwise, a new
   # but identical DRbUnknown object will be returned.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:531
+  # pkg:gem/drb#lib/drb/drb.rb:523
   def reload; end
 
   class << self
-    # pkg:gem/drb#lib/drb/drb.rb:514
+    # pkg:gem/drb#lib/drb/drb.rb:506
     def _load(s); end
   end
 end
 
 # An exception wrapping a DRb::DRbUnknown object
 #
-# pkg:gem/drb#lib/drb/drb.rb:438
+# pkg:gem/drb#lib/drb/drb.rb:430
 class DRb::DRbUnknownError < ::DRb::DRbError
   # Create a new DRbUnknownError for the DRb::DRbUnknown object +unknown+
   #
-  # pkg:gem/drb#lib/drb/drb.rb:441
+  # pkg:gem/drb#lib/drb/drb.rb:433
   def initialize(unknown); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:453
+  # pkg:gem/drb#lib/drb/drb.rb:445
   def _dump(lv); end
 
   # Get the wrapped DRb::DRbUnknown object.
   #
-  # pkg:gem/drb#lib/drb/drb.rb:447
+  # pkg:gem/drb#lib/drb/drb.rb:439
   def unknown; end
 
   class << self
-    # pkg:gem/drb#lib/drb/drb.rb:449
+    # pkg:gem/drb#lib/drb/drb.rb:441
     def _load(s); end
   end
 end
 
-# pkg:gem/drb#lib/drb/drb.rb:1227
+# pkg:gem/drb#lib/drb/drb.rb:1256
 class DRb::ThreadObject
   include ::MonitorMixin
 
-  # pkg:gem/drb#lib/drb/drb.rb:1230
+  # pkg:gem/drb#lib/drb/drb.rb:1259
   def initialize(&blk); end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1265
+  # pkg:gem/drb#lib/drb/drb.rb:1294
   def _execute; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1241
+  # pkg:gem/drb#lib/drb/drb.rb:1270
   def alive?; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1245
+  # pkg:gem/drb#lib/drb/drb.rb:1274
   def kill; end
 
-  # pkg:gem/drb#lib/drb/drb.rb:1250
+  # pkg:gem/drb#lib/drb/drb.rb:1279
   def method_missing(msg, *arg, &blk); end
 end
 
 # pkg:gem/drb#lib/drb/version.rb:2
 DRb::VERSION = T.let(T.unsafe(nil), String)
 
-# pkg:gem/drb#lib/drb/drb.rb:1993
+# pkg:gem/drb#lib/drb/drb.rb:2039
 DRbIdConv = DRb::DRbIdConv
 
 # :stopdoc:
 #
-# pkg:gem/drb#lib/drb/drb.rb:1991
+# pkg:gem/drb#lib/drb/drb.rb:2037
 DRbObject = DRb::DRbObject
 
-# pkg:gem/drb#lib/drb/drb.rb:1992
+# pkg:gem/drb#lib/drb/drb.rb:2038
 DRbUndumped = DRb::DRbUndumped

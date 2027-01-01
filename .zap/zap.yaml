@@ -1,0 +1,60 @@
+env:
+  vars:
+    DAST_TARGET_URL: ""
+  contexts:
+    - name: default
+      urls:
+        - "${DAST_TARGET_URL}"
+      includePaths:
+        - "${DAST_TARGET_URL}.*"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  # 1. Configure passive scanner to stay within scope
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+
+  # 2. Crawl the target application
+  - type: spider
+    parameters:
+      context: default
+      maxDuration: 5
+
+  # 3. Wait for passive scan queue to finish
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  # 4. Suppress specific Cloudflare scripts & CSP wildcard sub-rule
+  - type: alertFilter
+    parameters:
+      deleteGlobalAlerts: true
+    alertFilters:
+      # Ignore 10055-4 (CSP: Wildcard Directive) only
+      - ruleId: "10055-4"
+        newRisk: "False Positive"
+
+      # Ignore 10017 (Cross-Domain JS) only for Cloudflare Turnstile & Insights
+      - ruleId: 10017
+        newRisk: "False Positive"
+        evidence: ".*(challenges\\.cloudflare\\.com/turnstile/v0/api\\.js|static\\.cloudflareinsights\\.com/beacon\\.min\\.js).*"
+        evidenceRegex: true
+
+      # Ignore 90003 (SRI Missing) only for Cloudflare Turnstile & Insights
+      - ruleId: 90003
+        newRisk: "False Positive"
+        evidence: ".*(challenges\\.cloudflare\\.com/turnstile/v0/api\\.js|static\\.cloudflareinsights\\.com/beacon\\.min\\.js).*"
+        evidenceRegex: true
+
+  # 5. Generate native SARIF report (ZAP outputs results.sarif.json)
+  - type: report
+    parameters:
+      template: sarif-json
+      reportDir: /zap/wrk
+      reportFile: results.sarif
+      reportTitle: "OWASP ZAP Baseline Scan"

@@ -441,10 +441,10 @@ class GraphQL::Analysis::QueryComplexity < ::GraphQL::Analysis::Analyzer
   # :call-seq:
   #   field_complexity(ScopedTypeComplexity scoped_type_complexity, Numeric max_complexity:, Numeric | nil child_complexity:)
   #
-  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:221
+  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:223
   def field_complexity(scoped_type_complexity, max_complexity:, child_complexity: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:278
+  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:280
   def legacy_merged_max_complexity(query, inner_selections); end
 
   # **Returns**
@@ -468,7 +468,7 @@ class GraphQL::Analysis::QueryComplexity < ::GraphQL::Analysis::Analyzer
   # :call-seq:
   #   merged_max_complexity(query, Array[Hash[String, ScopedTypeComplexity]] inner_selections) -> Integer
   #
-  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:234
+  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:236
   def merged_max_complexity(query, inner_selections); end
 
   # **Parameters**
@@ -487,7 +487,7 @@ class GraphQL::Analysis::QueryComplexity < ::GraphQL::Analysis::Analyzer
   # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:146
   def merged_max_complexity_for_scopes(query, scopes, mode); end
 
-  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:190
+  # pkg:gem/graphql#lib/graphql/analysis/query_complexity.rb:192
   def types_intersect?(query, a, b); end
 end
 
@@ -1954,16 +1954,21 @@ class GraphQL::Execution::FieldResolveStep
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:11
   def initialize(parent_type:, runner:, key:, selections_step:); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:122
-  def add_graphql_error(result, key, err, return_type: T.unsafe(nil)); end
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:127
+  def add_graphql_error(result, key, err, return_type: T.unsafe(nil), is_from_array: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:503
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:510
   def add_non_null_error(is_from_array, return_type: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:277
+  # A list can have one pending step per item. Deleting each from an Array scans the whole list.
+  #
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:41
+  def add_pending_step(step); end
+
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:284
   def any_lazy_results?; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:48
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:53
   def append_selection(ast_node); end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:38
@@ -1974,37 +1979,37 @@ class GraphQL::Execution::FieldResolveStep
 
   # Used for compatibility in Schema::Subscription
   #
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:203
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:210
   def arguments_without_loads; end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
   def ast_node; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:44
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:49
   def ast_nodes; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:496
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:503
   def authorized_finished(step); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:183
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:190
   def build_arguments; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:171
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:178
   def build_errors_result(errors, single_error); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:405
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:412
   def build_leaf_result(result_h, result_key, field_result, return_type, ctx, is_from_array); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:346
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:353
   def build_results; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:90
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:95
   def call; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:435
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:442
   def enqueue_next_steps; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:210
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:217
   def execute_field; end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
@@ -2013,10 +2018,10 @@ class GraphQL::Execution::FieldResolveStep
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
   def field_results; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:299
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:306
   def finish_extensions; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:398
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:405
   def finish_leaf_result(result_h, key, field_result, return_type, ctx); end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
@@ -2028,7 +2033,7 @@ class GraphQL::Execution::FieldResolveStep
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
   def parent_type; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:40
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:45
   def path; end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:38
@@ -2037,7 +2042,7 @@ class GraphQL::Execution::FieldResolveStep
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:38
   def pending_steps=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:142
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:149
   def propagate_nulls; end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
@@ -2046,7 +2051,7 @@ class GraphQL::Execution::FieldResolveStep
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
   def selections_step; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:518
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:525
   def set_current_field(new_value = T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:38
@@ -2055,10 +2060,10 @@ class GraphQL::Execution::FieldResolveStep
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:38
   def static_type=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:72
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:77
   def sync(lazy); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:59
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:64
   def value; end
 
   # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:35
@@ -2069,41 +2074,41 @@ class GraphQL::Execution::FieldResolveStep
   # Stores the (possibly synced) +authorized?+ result for the object at +idx+.
   # A GraphQL::UnauthorizedFieldError raised by +authorized?+ is stored in +@field_authorization_errors+.
   #
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:639
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:646
   def authorize_field_at(idx, ctx); end
 
   # Runs once for each time this step was enqueued for field authorization.
   # The index is taken before +authorized?+ runs, so it's still correct if this Fiber pauses.
   # When the last object is done, the step is enqueued again to call +finish_field_authorizations+.
   #
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:653
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:660
   def authorize_next_field_object; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:725
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:732
   def build_graphql_result(graphql_result, key, field_result, return_type, is_nn, is_list, is_from_array); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:684
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:691
   def clear_field_authorizations; end
 
   # Applies +unauthorized_field+ for denied objects, in object order.
   # Returns the objects to resolve, or +nil+ if none are left.
   #
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:691
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:698
   def collect_field_authorizations; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:913
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:924
   def error_instance_array(size, err_prototype); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:524
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:531
   def execute_authorized_field(authorized_objects); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:667
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:674
   def finish_field_authorizations; end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:622
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:629
   def handle_execute_field_error(err); end
 
-  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:795
+  # pkg:gem/graphql#lib/graphql/execution/field_resolve_step.rb:807
   def resolve_batch(objects, context, args_hash); end
 end
 
@@ -2118,21 +2123,21 @@ class GraphQL::Execution::Finalize
   # pkg:gem/graphql#lib/graphql/execution/finalize.rb:7
   def initialize(query, data, runner); end
 
-  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:62
+  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:64
   def run; end
 
   private
 
-  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:180
+  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:194
   def check_list_result(result_arr, inner_type, ast_selections); end
 
-  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:104
+  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:106
   def check_object_result(result_h, parent_type, ast_selections); end
 
-  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:99
+  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:101
   def finalizers(result_value, key); end
 
-  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:84
+  # pkg:gem/graphql#lib/graphql/execution/finalize.rb:86
   def run_finalizers(result_path, finalizer_or_finalizers, result_data, result_key); end
 end
 
@@ -2191,7 +2196,7 @@ class GraphQL::Execution::InputValues
   # :call-seq:
   #   value_from_ast(GraphQL::Language::Nodes::AbstractNode | Object value_node, Class[GraphQL::Schema::Member] type, bool validate:)
   #
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:206
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:204
   def value_from_ast(value_node, type, validate: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/execution/input_values.rb:18
@@ -2202,53 +2207,53 @@ class GraphQL::Execution::InputValues
   # pkg:gem/graphql#lib/graphql/execution/input_values.rb:59
   def argument_value(argument_values, argument_key, argument_definition, arg_value, override_type, field_resolve_step); end
 
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:310
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:313
   def coerce_leaf_value(value, type); end
 
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:385
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:388
   def coerce_untyped_input(input_value); end
 
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:372
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:375
   def contains_variable?(value_node); end
 
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:316
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:319
   def enum_value_from_ast(value_node, type); end
 
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:328
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:331
   def scalar_value_from_ast(value_node, type); end
 end
 
 # Stands in for a scalar value whose `validate_non_null_input` accepted it without returning a coerced value.
 # [argument_values](rdoc-ref:#argument_values) calls `coerce_input` when it finds one of these.
 #
-# pkg:gem/graphql#lib/graphql/execution/input_values.rb:185
+# pkg:gem/graphql#lib/graphql/execution/input_values.rb:183
 class GraphQL::Execution::InputValues::DeferredCoercion
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:186
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:184
   def initialize(type, value); end
 
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:191
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:189
   def coerce(context); end
 end
 
 # Raised by [value_from_ast](rdoc-ref:#value_from_ast) with `validate: true` when a literal value isn't valid for its type.
 #
-# pkg:gem/graphql#lib/graphql/execution/input_values.rb:165
+# pkg:gem/graphql#lib/graphql/execution/input_values.rb:163
 class GraphQL::Execution::InputValues::InvalidLiteralError < ::GraphQL::Error
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:176
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:174
   def initialize(explanation = T.unsafe(nil), validation_result: T.unsafe(nil)); end
 
   # **Returns**
   #
   # - `String, nil` — A description of the problem, if there is one
   #
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:169
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:167
   def explanation; end
 
   # **Returns**
   #
   # - `GraphQL::Query::InputValidationResult, nil` — The result from `validate_non_null_input`, if there was one
   #
-  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:174
+  # pkg:gem/graphql#lib/graphql/execution/input_values.rb:172
   def validation_result; end
 end
 
@@ -2972,7 +2977,7 @@ class GraphQL::Execution::Lazy::LazyMethodMap
   # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:20
   def initialize(use_concurrent: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:53
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:69
   def each; end
 
   # **Parameters**
@@ -2986,8 +2991,21 @@ class GraphQL::Execution::Lazy::LazyMethodMap
   # :call-seq:
   #   get(Object value) -> Symbol | nil
   #
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:49
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:65
   def get(value); end
+
+  # `@storage` also remembers the result of {#get} for every class it was asked about,
+  # so its size keeps growing while queries run. This only counts the classes passed to {#set}.
+  #
+  # **Returns**
+  #
+  # - `Integer` — The number of classes which were registered with [set](rdoc-ref:#set)
+  #
+  # :call-seq:
+  #   registered_size() -> Integer
+  #
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:51
+  def registered_size; end
 
   # **Parameters**
   #
@@ -2997,52 +3015,55 @@ class GraphQL::Execution::Lazy::LazyMethodMap
   # :call-seq:
   #   set(Class lazy_class, Symbol lazy_value_method)
   #
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:35
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:37
   def set(lazy_class, lazy_value_method); end
 
   protected
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:59
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:75
+  def registered_classes; end
+
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:75
   def storage; end
 
   private
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:63
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:79
   def find_superclass_method(value_class); end
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:24
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:25
   def initialize_copy(other); end
 end
 
 # Mock the Concurrent::Map API
 #
-# pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:71
+# pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:87
 class GraphQL::Execution::Lazy::LazyMethodMap::ConcurrentishMap
   extend ::Forwardable
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:77
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:97
   def initialize; end
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:84
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:104
   def []=(key, value); end
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:90
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:110
   def compute_if_absent(key); end
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:75
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:91
   def each_pair(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:75
-  def size(*, **, &); end
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:93
+  def size; end
 
   protected
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:103
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:123
   def copy_storage; end
 
   private
 
-  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:96
+  # pkg:gem/graphql#lib/graphql/execution/lazy/lazy_method_map.rb:116
   def initialize_copy(other); end
 end
 
@@ -3449,13 +3470,13 @@ class GraphQL::Execution::PrepareObjectStep
   # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:84
   def add_field_error(err); end
 
-  # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:88
+  # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:92
   def authorize; end
 
   # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:52
   def call; end
 
-  # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:113
+  # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:117
   def create_result; end
 
   # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:24
@@ -3469,7 +3490,7 @@ class GraphQL::Execution::PrepareObjectStep
   # - Other `GraphQL::RuntimeError`s are added to the response for this field
   # - Other errors go to `rescue_from` handlers, which might return a `GraphQL::RuntimeError`, or else re-raise
   #
-  # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:158
+  # pkg:gem/graphql#lib/graphql/execution/prepare_object_step.rb:162
   def handle_authorization_error(err, query); end
 end
 
@@ -3660,13 +3681,13 @@ class GraphQL::Execution::VariableValues
 
   private
 
-  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:240
+  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:274
   def add_max_errors_reached_message; end
 
   # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:47
   def build_values(ast_variables); end
 
-  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:190
+  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:224
   def coerce_enum_value(value, type, path, result); end
 
   # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:141
@@ -3675,14 +3696,23 @@ class GraphQL::Execution::VariableValues
   # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:116
   def coerce_list_value(value, item_type, path, result, max_errors); end
 
-  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:208
+  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:242
   def coerce_scalar_value(value, type, path, result); end
 
   # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:92
   def coerce_variable_value(value, type, path, result, max_errors); end
 
-  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:246
+  # Before 2.6.15, input object variables were checked with `validate_non_null_input`,
+  # so classes could override it to add their own checks. Keep calling those overrides.
+  #
+  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:197
+  def custom_input_object_validation?(type); end
+
+  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:280
   def deep_stringify(val); end
+
+  # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:204
+  def validate_custom_input_object(value, type, path, result); end
 end
 
 # pkg:gem/graphql#lib/graphql/execution/variable_values.rb:45
@@ -4215,15 +4245,16 @@ end
 # pkg:gem/graphql#lib/graphql/language/block_string.rb:6
 module GraphQL::Language::BlockString
   class << self
-    # pkg:gem/graphql#lib/graphql/language/block_string.rb:94
-    sig { params(line: ::String, length: ::Integer, block: T.proc.params(arg0: ::String).void).void }
-    def break_line(line, length, &block); end
-
-    # pkg:gem/graphql#lib/graphql/language/block_string.rb:113
+    # pkg:gem/graphql#lib/graphql/language/block_string.rb:95
     sig { params(line: ::String).returns(T::Boolean) }
     def contains_only_whitespace?(line); end
 
-    # pkg:gem/graphql#lib/graphql/language/block_string.rb:60
+    # Print a block string, preserving the line breaks (and lack of line breaks)
+    # in `str`. Lines are never wrapped: adding line breaks to a description
+    # would change its contents (for example, it could break a JSON string inside
+    # a Markdown code block).
+    #
+    # pkg:gem/graphql#lib/graphql/language/block_string.rb:65
     sig { params(str: ::String, indent: ::String).returns(::String) }
     def print(str, indent: T.unsafe(nil)); end
 
@@ -4342,67 +4373,67 @@ class GraphQL::Language::DocumentFromSchemaDefinition
   # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:16
   def initialize(schema, context: T.unsafe(nil), include_introspection_types: T.unsafe(nil), include_built_in_directives: T.unsafe(nil), include_built_in_scalars: T.unsafe(nil), always_include_schema: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:133
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:134
   def build_argument_node(argument); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:250
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:251
   def build_argument_nodes(arguments); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:198
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:199
   def build_default_value(default_value, type); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:266
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:267
   def build_definition_nodes; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:176
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:177
   def build_directive_location_node(location); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:172
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:173
   def build_directive_location_nodes(locations); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:162
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:163
   def build_directive_node(directive); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:260
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:261
   def build_directive_nodes(directives); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:103
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:104
   def build_enum_type_node(enum_type); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:115
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:116
   def build_enum_value_node(enum_value); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:71
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:72
   def build_field_node(field); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:325
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:326
   def build_field_nodes(fields); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:152
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:153
   def build_input_object_node(input_object); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:92
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:93
   def build_interface_type_node(interface_type); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:53
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:54
   def build_object_type_node(object_type); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:124
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:125
   def build_scalar_type_node(scalar_type); end
 
   # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:38
   def build_schema_node; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:231
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:232
   def build_type_definition_node(type); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:313
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:314
   def build_type_definition_nodes(types); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:182
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:183
   def build_type_name_node(type); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:82
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:83
   def build_union_type_node(union_type); end
 
   # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:32
@@ -4410,31 +4441,31 @@ class GraphQL::Language::DocumentFromSchemaDefinition
 
   private
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:383
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:385
   def always_include_schema; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:349
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:351
   def definition_directives(member, directives_method); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:345
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:347
   def directives(member); end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:383
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:385
   def include_built_in_directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:383
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:385
   def include_built_in_scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:383
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:385
   def include_introspection_types; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:333
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:334
   def include_schema_node?; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:383
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:385
   def schema; end
 
-  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:339
+  # pkg:gem/graphql#lib/graphql/language/document_from_schema_definition.rb:341
   def schema_respects_root_name_conventions?(schema); end
 end
 
@@ -4505,13 +4536,13 @@ class GraphQL::Language::Lexer
   # This produces a unique integer for bytes 2 and 3 of each keyword string
   # See https://tenderlovemaking.com/2023/09/02/fast-tokenizers-with-stringscanner.html
   #
-  # pkg:gem/graphql#lib/graphql/language/lexer.rb:278
+  # pkg:gem/graphql#lib/graphql/language/lexer.rb:270
   def _hash(key); end
 
   # pkg:gem/graphql#lib/graphql/language/lexer.rb:35
   def advance; end
 
-  # pkg:gem/graphql#lib/graphql/language/lexer.rb:199
+  # pkg:gem/graphql#lib/graphql/language/lexer.rb:191
   def column_number; end
 
   # pkg:gem/graphql#lib/graphql/language/lexer.rb:130
@@ -4523,13 +4554,13 @@ class GraphQL::Language::Lexer
   # pkg:gem/graphql#lib/graphql/language/lexer.rb:28
   def freeze; end
 
-  # pkg:gem/graphql#lib/graphql/language/lexer.rb:188
+  # pkg:gem/graphql#lib/graphql/language/lexer.rb:180
   def line_number; end
 
   # pkg:gem/graphql#lib/graphql/language/lexer.rb:33
   def pos; end
 
-  # pkg:gem/graphql#lib/graphql/language/lexer.rb:206
+  # pkg:gem/graphql#lib/graphql/language/lexer.rb:198
   def raise_parse_error(message, line = T.unsafe(nil), col = T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/lexer.rb:161
@@ -4544,60 +4575,62 @@ class GraphQL::Language::Lexer
   class << self
     # Replace any escaped unicode or whitespace with the _actual_ characters
     # To avoid allocating more strings, this modifies the string passed into it
+    # Returns false if an escape couldn't be encoded, leaving `raw_string` unmodified
     #
-    # pkg:gem/graphql#lib/graphql/language/lexer.rb:358
+    # pkg:gem/graphql#lib/graphql/language/lexer.rb:352
+    sig { params(raw_string: ::String).returns(T::Boolean) }
     def replace_escaped_characters_in_place(raw_string); end
 
     # This is not used during parsing because the parser
     # doesn't actually need tokens.
     #
-    # pkg:gem/graphql#lib/graphql/language/lexer.rb:385
+    # pkg:gem/graphql#lib/graphql/language/lexer.rb:383
     def tokenize(string); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:312
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:304
 GraphQL::Language::Lexer::BLOCK_QUOTE = T.let(T.unsafe(nil), String)
 
 # Keep repeated alternatives disjoint to avoid exponential backtracking on older Rubies.
 #
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:317
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:309
 GraphQL::Language::Lexer::BLOCK_STRING_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:331
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:323
 module GraphQL::Language::Lexer::ByteFor; end
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:335
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:327
 GraphQL::Language::Lexer::ByteFor::ELLIPSIS = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:336
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:328
 GraphQL::Language::Lexer::ByteFor::IDENTIFIER = T.let(T.unsafe(nil), Integer)
 
 # int or float
 #
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:333
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:325
 GraphQL::Language::Lexer::ByteFor::NAME = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:332
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:324
 GraphQL::Language::Lexer::ByteFor::NUMBER = T.let(T.unsafe(nil), Integer)
 
 # identifier, *not* a keyword
 #
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:337
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:329
 GraphQL::Language::Lexer::ByteFor::PUNCTUATION = T.let(T.unsafe(nil), Integer)
 
 # identifier or keyword
 #
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:334
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:326
 GraphQL::Language::Lexer::ByteFor::STRING = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:211
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:203
 GraphQL::Language::Lexer::COMMENT_BODY_REGEXP = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/graphql#lib/graphql/language/lexer.rb:159
 GraphQL::Language::Lexer::ESCAPED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:313
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:305
 GraphQL::Language::Lexer::ESCAPED_QUOTE = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/graphql#lib/graphql/language/lexer.rb:144
@@ -4609,106 +4642,106 @@ GraphQL::Language::Lexer::ESCAPES_REPLACE = T.let(T.unsafe(nil), Hash)
 # Use this array to check, for a given byte that will start a token,
 # what kind of token might it start?
 #
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:329
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:321
 GraphQL::Language::Lexer::FIRST_BYTES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:214
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:206
 GraphQL::Language::Lexer::FLOAT_DECIMAL_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:215
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:207
 GraphQL::Language::Lexer::FLOAT_EXP_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:308
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:300
 GraphQL::Language::Lexer::FOUR_DIGIT_UNICODE = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:212
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:204
 GraphQL::Language::Lexer::IDENTIFIER_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:210
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:202
 GraphQL::Language::Lexer::IGNORE_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:213
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:205
 GraphQL::Language::Lexer::INT_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:218
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:210
 GraphQL::Language::Lexer::KEYWORDS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:241
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:233
 GraphQL::Language::Lexer::KEYWORD_BY_TWO_BYTES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:240
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:232
 GraphQL::Language::Lexer::KEYWORD_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:216
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:208
 GraphQL::Language::Lexer::NUMERIC_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:309
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:301
 GraphQL::Language::Lexer::N_DIGIT_UNICODE = T.let(T.unsafe(nil), Regexp)
 
 # A sparse array mapping the bytes for each punctuation
 # to a symbol name for that punctuation
 #
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:300
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:292
 GraphQL::Language::Lexer::PUNCTUATION_NAME_FOR_BYTE = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:282
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:274
 module GraphQL::Language::Lexer::Punctuation; end
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:295
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:287
 GraphQL::Language::Lexer::Punctuation::AMP = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:293
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:285
 GraphQL::Language::Lexer::Punctuation::BANG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:289
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:281
 GraphQL::Language::Lexer::Punctuation::COLON = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:291
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:283
 GraphQL::Language::Lexer::Punctuation::DIR_SIGN = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:292
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:284
 GraphQL::Language::Lexer::Punctuation::EQUALS = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:287
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:279
 GraphQL::Language::Lexer::Punctuation::LBRACKET = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:283
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:275
 GraphQL::Language::Lexer::Punctuation::LCURLY = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:285
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:277
 GraphQL::Language::Lexer::Punctuation::LPAREN = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:294
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:286
 GraphQL::Language::Lexer::Punctuation::PIPE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:288
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:280
 GraphQL::Language::Lexer::Punctuation::RBRACKET = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:284
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:276
 GraphQL::Language::Lexer::Punctuation::RCURLY = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:286
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:278
 GraphQL::Language::Lexer::Punctuation::RPAREN = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:290
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:282
 GraphQL::Language::Lexer::Punctuation::VAR_SIGN = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:306
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:298
 GraphQL::Language::Lexer::QUOTE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:315
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:307
 GraphQL::Language::Lexer::QUOTED_STRING_REGEXP = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:314
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:306
 GraphQL::Language::Lexer::STRING_CHAR = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:311
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:303
 GraphQL::Language::Lexer::STRING_ESCAPE = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:307
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:299
 GraphQL::Language::Lexer::UNICODE_DIGIT = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/graphql#lib/graphql/language/lexer.rb:310
+# pkg:gem/graphql#lib/graphql/language/lexer.rb:302
 GraphQL::Language::Lexer::UNICODE_ESCAPE = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/graphql#lib/graphql/language/lexer.rb:155
@@ -5162,9 +5195,9 @@ class GraphQL::Language::Nodes::Enum < ::GraphQL::Language::Nodes::NameOnlyNode
   def visit_method; end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:2160
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:2164
 class GraphQL::Language::Nodes::EnumTypeDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2204
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2208
   sig do
     params(
       name: T.untyped,
@@ -5182,56 +5215,56 @@ class GraphQL::Language::Nodes::EnumTypeDefinition < ::GraphQL::Language::Nodes:
   end
   def initialize(name: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), values: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2189
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2193
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2168
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2172
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2166
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2170
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2177
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2181
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2222
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2226
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2233
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2237
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2181
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2185
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2185
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2189
   def merge_value(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2170
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2174
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2172
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2176
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2179
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2183
   sig { returns(T::Array[::GraphQL::Language::Nodes::EnumValueDefinition]) }
   def values; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2161
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2165
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2218
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2222
     def from_a(filename, line, col, name, description, directives, values, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:2244
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:2248
 class GraphQL::Language::Nodes::EnumTypeExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2284
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2288
   sig do
     params(
       name: T.untyped,
@@ -5246,48 +5279,48 @@ class GraphQL::Language::Nodes::EnumTypeExtension < ::GraphQL::Language::Nodes::
   end
   def initialize(name: T.unsafe(nil), directives: T.unsafe(nil), values: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2269
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2273
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2257
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2261
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2299
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2303
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2309
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2313
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2261
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2265
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2265
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2269
   def merge_value(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2250
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2254
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2252
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2256
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2259
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2263
   sig { returns(T::Array[::GraphQL::Language::Nodes::EnumValueDefinition]) }
   def values; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2245
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2249
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2295
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2299
     def from_a(filename, line, col, name, directives, values, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:2097
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:2101
 class GraphQL::Language::Nodes::EnumValueDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2123
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2127
   sig do
     params(
       name: T.untyped,
@@ -5304,42 +5337,42 @@ class GraphQL::Language::Nodes::EnumValueDefinition < ::GraphQL::Language::Nodes
   end
   def initialize(name: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2120
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2124
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2105
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2109
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2103
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2107
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2114
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2118
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2140
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2144
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2150
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2154
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2116
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2120
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2107
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2111
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2109
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2113
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2098
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2102
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2136
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2140
     def from_a(filename, line, col, name, description, directives, comment: T.unsafe(nil)); end
   end
 end
@@ -5417,9 +5450,9 @@ class GraphQL::Language::Nodes::Field < ::GraphQL::Language::Nodes::AbstractNode
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1525
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1529
 class GraphQL::Language::Nodes::FieldDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1571
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1575
   sig do
     params(
       name: T.untyped,
@@ -5438,64 +5471,64 @@ class GraphQL::Language::Nodes::FieldDefinition < ::GraphQL::Language::Nodes::Ab
   end
   def initialize(name: T.unsafe(nil), type: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), arguments: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1544
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1548
   sig { returns(T::Array[::GraphQL::Language::Nodes::InputValueDefinition]) }
   def arguments; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1556
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1560
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1533
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1537
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1531
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1535
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1546
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1550
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
   # this is so that `children_method_name` of `InputValueDefinition` works properly
   # with `#replace_child`
   #
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1614
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1618
   def fields(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1590
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1594
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1602
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1606
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1615
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1619
   def merge(new_options); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1548
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1552
   def merge_argument(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1552
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1556
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1535
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1539
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1539
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1543
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1537
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1541
   sig do
     returns(T.any(::GraphQL::Language::Nodes::ListType, ::GraphQL::Language::Nodes::NonNullType, ::GraphQL::Language::Nodes::TypeName))
   end
   def type; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1526
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1530
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1586
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1590
     def from_a(filename, line, col, name, type, description, arguments, directives, comment: T.unsafe(nil)); end
   end
 end
@@ -5744,9 +5777,9 @@ class GraphQL::Language::Nodes::InputObject < ::GraphQL::Language::Nodes::Abstra
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:2320
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:2324
 class GraphQL::Language::Nodes::InputObjectTypeDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2364
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2368
   sig do
     params(
       name: T.untyped,
@@ -5764,56 +5797,56 @@ class GraphQL::Language::Nodes::InputObjectTypeDefinition < ::GraphQL::Language:
   end
   def initialize(name: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), fields: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2349
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2353
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2328
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2332
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2326
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2330
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2337
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2341
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2339
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2343
   sig { returns(T::Array[::GraphQL::Language::Nodes::InputValueDefinition]) }
   def fields; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2382
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2386
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2393
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2397
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2341
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2345
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2345
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2349
   def merge_field(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2330
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2334
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2332
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2336
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2321
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2325
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2378
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2382
     def from_a(filename, line, col, name, description, directives, fields, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:2404
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:2408
 class GraphQL::Language::Nodes::InputObjectTypeExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2444
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2448
   sig do
     params(
       name: T.untyped,
@@ -5828,48 +5861,48 @@ class GraphQL::Language::Nodes::InputObjectTypeExtension < ::GraphQL::Language::
   end
   def initialize(name: T.unsafe(nil), directives: T.unsafe(nil), fields: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2429
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2433
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2417
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2421
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2419
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2423
   sig { returns(T::Array[::GraphQL::Language::Nodes::InputValueDefinition]) }
   def fields; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2459
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2463
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2469
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2473
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2421
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2425
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2425
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2429
   def merge_field(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2410
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2414
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2412
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2416
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2405
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2409
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2455
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2459
     def from_a(filename, line, col, name, directives, fields, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1454
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1458
 class GraphQL::Language::Nodes::InputValueDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1484
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1488
   sig do
     params(
       name: T.untyped,
@@ -5888,59 +5921,59 @@ class GraphQL::Language::Nodes::InputValueDefinition < ::GraphQL::Language::Node
   end
   def initialize(name: T.unsafe(nil), type: T.unsafe(nil), default_value: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1481
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1485
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1462
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1466
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1468
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1472
   sig { returns(T.untyped) }
   def default_value; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1460
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1464
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1475
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1479
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1503
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1507
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1515
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1519
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1477
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1481
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1464
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1468
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1470
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1474
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1466
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1470
   sig do
     returns(T.any(::GraphQL::Language::Nodes::ListType, ::GraphQL::Language::Nodes::NonNullType, ::GraphQL::Language::Nodes::TypeName))
   end
   def type; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1455
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1459
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1499
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1503
     def from_a(filename, line, col, name, type, default_value, description, directives, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1791
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1795
 class GraphQL::Language::Nodes::InterfaceTypeDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1842
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1846
   sig do
     params(
       name: T.untyped,
@@ -5959,63 +5992,63 @@ class GraphQL::Language::Nodes::InterfaceTypeDefinition < ::GraphQL::Language::N
   end
   def initialize(name: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), interfaces: T.unsafe(nil), directives: T.unsafe(nil), fields: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1826
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1830
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1799
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1803
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1797
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1801
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1810
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1814
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1812
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1816
   sig { returns(T::Array[::GraphQL::Language::Nodes::FieldDefinition]) }
   def fields; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1808
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1812
   sig { returns(T::Array[::GraphQL::Language::Nodes::TypeName]) }
   def interfaces; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1861
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1865
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1873
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1877
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1818
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1822
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1822
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1826
   def merge_field(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1814
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1818
   def merge_interface(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1801
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1805
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1803
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1807
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1792
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1796
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1857
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1861
     def from_a(filename, line, col, name, description, interfaces, directives, fields, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1885
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1889
 class GraphQL::Language::Nodes::InterfaceTypeExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1932
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1936
   sig do
     params(
       name: T.untyped,
@@ -6031,48 +6064,48 @@ class GraphQL::Language::Nodes::InterfaceTypeExtension < ::GraphQL::Language::No
   end
   def initialize(name: T.unsafe(nil), interfaces: T.unsafe(nil), directives: T.unsafe(nil), fields: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1916
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1920
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1900
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1904
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1902
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1906
   sig { returns(T::Array[::GraphQL::Language::Nodes::FieldDefinition]) }
   def fields; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1898
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1902
   sig { returns(T::Array[::GraphQL::Language::Nodes::TypeName]) }
   def interfaces; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1948
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1952
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1959
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1963
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1908
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1912
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1912
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1916
   def merge_field(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1904
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1908
   def merge_interface(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1891
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1895
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1893
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1897
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1886
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1890
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1944
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1948
     def from_a(filename, line, col, name, interfaces, directives, fields, comment: T.unsafe(nil)); end
   end
 end
@@ -6143,9 +6176,9 @@ class GraphQL::Language::Nodes::NullValue < ::GraphQL::Language::Nodes::NameOnly
   def visit_method; end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1623
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1627
 class GraphQL::Language::Nodes::ObjectTypeDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1669
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1673
   sig do
     params(
       name: T.untyped,
@@ -6164,60 +6197,60 @@ class GraphQL::Language::Nodes::ObjectTypeDefinition < ::GraphQL::Language::Node
   end
   def initialize(name: T.unsafe(nil), interfaces: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), fields: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1654
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1658
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1631
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1635
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1629
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1633
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1642
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1646
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1644
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1648
   sig { returns(T::Array[::GraphQL::Language::Nodes::FieldDefinition]) }
   def fields; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1635
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1639
   sig { returns(T::Array[::GraphQL::Language::Nodes::TypeName]) }
   def interfaces; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1688
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1692
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1700
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1704
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1646
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1650
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1650
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1654
   def merge_field(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1633
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1637
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1637
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1641
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1624
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1628
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1684
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1688
     def from_a(filename, line, col, name, interfaces, description, directives, fields, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1711
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1715
 class GraphQL::Language::Nodes::ObjectTypeExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1753
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1757
   sig do
     params(
       name: T.untyped,
@@ -6233,45 +6266,45 @@ class GraphQL::Language::Nodes::ObjectTypeExtension < ::GraphQL::Language::Nodes
   end
   def initialize(name: T.unsafe(nil), interfaces: T.unsafe(nil), directives: T.unsafe(nil), fields: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1738
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1742
   def children; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1726
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1730
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1728
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1732
   sig { returns(T::Array[::GraphQL::Language::Nodes::FieldDefinition]) }
   def fields; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1719
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1723
   sig { returns(T::Array[::GraphQL::Language::Nodes::TypeName]) }
   def interfaces; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1769
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1773
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1780
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1784
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1730
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1734
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1734
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1738
   def merge_field(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1717
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1721
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1721
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1725
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1712
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1716
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1765
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1769
     def from_a(filename, line, col, name, interfaces, directives, fields, comment: T.unsafe(nil)); end
   end
 end
@@ -6368,9 +6401,9 @@ class GraphQL::Language::Nodes::OperationDefinition < ::GraphQL::Language::Nodes
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1336
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1340
 class GraphQL::Language::Nodes::ScalarTypeDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1362
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1366
   sig do
     params(
       name: T.untyped,
@@ -6387,49 +6420,49 @@ class GraphQL::Language::Nodes::ScalarTypeDefinition < ::GraphQL::Language::Node
   end
   def initialize(name: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1359
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1363
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1344
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1348
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1342
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1346
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1353
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1357
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1379
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1383
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1389
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1393
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1355
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1359
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1346
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1350
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1348
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1352
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1337
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1341
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1375
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1379
     def from_a(filename, line, col, name, description, directives, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1399
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1403
 class GraphQL::Language::Nodes::ScalarTypeExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1421
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1425
   sig do
     params(
       name: T.untyped,
@@ -6443,43 +6476,44 @@ class GraphQL::Language::Nodes::ScalarTypeExtension < ::GraphQL::Language::Nodes
   end
   def initialize(name: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1418
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1422
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1412
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1416
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1435
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1439
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1444
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1448
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1414
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1418
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1405
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1409
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1407
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1411
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1400
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1404
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1431
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1435
     def from_a(filename, line, col, name, directives, comment: T.unsafe(nil)); end
   end
 end
 
 # pkg:gem/graphql#lib/graphql/language/nodes.rb:1209
 class GraphQL::Language::Nodes::SchemaDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1235
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1237
   sig do
     params(
+      description: T.untyped,
       query: T.untyped,
       mutation: T.untyped,
       subscription: T.untyped,
@@ -6492,36 +6526,40 @@ class GraphQL::Language::Nodes::SchemaDefinition < ::GraphQL::Language::Nodes::A
       definition_pos: T.nilable(::Integer)
     ).void
   end
-  def initialize(query: T.unsafe(nil), mutation: T.unsafe(nil), subscription: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
+  def initialize(description: T.unsafe(nil), query: T.unsafe(nil), mutation: T.unsafe(nil), subscription: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1232
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1234
   def children(*args, **, &blk); end
-
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1226
-  sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
-  def directives; end
-
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1252
-  def marshal_dump; end
-
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1263
-  def marshal_load(values); end
-
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1228
-  def merge_directive(**node_opts); end
-
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1217
-  sig { returns(T.nilable(::String)) }
-  def mutation; end
 
   # pkg:gem/graphql#lib/graphql/language/nodes.rb:1215
   sig { returns(T.nilable(::String)) }
-  def query; end
+  def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1221
-  def scalars; end
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1228
+  sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
+  def directives; end
+
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1255
+  def marshal_dump; end
+
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1267
+  def marshal_load(values); end
+
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1230
+  def merge_directive(**node_opts); end
 
   # pkg:gem/graphql#lib/graphql/language/nodes.rb:1219
+  sig { returns(T.nilable(::String)) }
+  def mutation; end
+
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1217
+  sig { returns(T.nilable(::String)) }
+  def query; end
+
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1223
+  def scalars; end
+
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1221
   sig { returns(T.nilable(::String)) }
   def subscription; end
 
@@ -6529,14 +6567,14 @@ class GraphQL::Language::Nodes::SchemaDefinition < ::GraphQL::Language::Nodes::A
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1248
-    def from_a(filename, line, col, query, mutation, subscription, directives, comment: T.unsafe(nil)); end
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1251
+    def from_a(filename, line, col, query, mutation, subscription, directives, description = T.unsafe(nil), comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1273
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1277
 class GraphQL::Language::Nodes::SchemaExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1299
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1303
   sig do
     params(
       query: T.untyped,
@@ -6552,42 +6590,42 @@ class GraphQL::Language::Nodes::SchemaExtension < ::GraphQL::Language::Nodes::Ab
   end
   def initialize(query: T.unsafe(nil), mutation: T.unsafe(nil), subscription: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1296
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1300
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1290
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1294
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1315
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1319
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1326
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1330
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1292
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1296
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1281
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1285
   sig { returns(T.nilable(::String)) }
   def mutation; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1279
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1283
   sig { returns(T.nilable(::String)) }
   def query; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1285
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1289
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1283
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1287
   sig { returns(T.nilable(::String)) }
   def subscription; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1274
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1278
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1311
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:1315
     def from_a(filename, line, col, query, mutation, subscription, directives, comment: T.unsafe(nil)); end
   end
 end
@@ -6600,9 +6638,9 @@ class GraphQL::Language::Nodes::TypeName < ::GraphQL::Language::Nodes::NameOnlyN
   def visit_method; end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:1971
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:1975
 class GraphQL::Language::Nodes::UnionTypeDefinition < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1999
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2003
   sig do
     params(
       name: T.untyped,
@@ -6620,53 +6658,53 @@ class GraphQL::Language::Nodes::UnionTypeDefinition < ::GraphQL::Language::Nodes
   end
   def initialize(name: T.unsafe(nil), types: T.unsafe(nil), description: T.unsafe(nil), comment: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil), definition_pos: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1996
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2000
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1979
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1983
   sig { returns(T.nilable(::String)) }
   def comment; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1977
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1981
   sig { returns(T.nilable(::String)) }
   def description; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1990
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1994
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2017
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2021
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2028
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2032
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1992
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1996
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1983
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1987
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1985
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1989
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1981
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1985
   sig { returns(T::Array[::GraphQL::Language::Nodes::TypeName]) }
   def types; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1972
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:1976
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2013
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2017
     def from_a(filename, line, col, name, types, description, directives, comment: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/nodes.rb:2038
+# pkg:gem/graphql#lib/graphql/language/nodes.rb:2042
 class GraphQL::Language::Nodes::UnionTypeExtension < ::GraphQL::Language::Nodes::AbstractNode
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2062
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2066
   sig do
     params(
       name: T.untyped,
@@ -6681,38 +6719,38 @@ class GraphQL::Language::Nodes::UnionTypeExtension < ::GraphQL::Language::Nodes:
   end
   def initialize(name: T.unsafe(nil), types: T.unsafe(nil), directives: T.unsafe(nil), line: T.unsafe(nil), col: T.unsafe(nil), pos: T.unsafe(nil), filename: T.unsafe(nil), source: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2059
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2063
   def children(*args, **, &blk); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2053
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2057
   sig { returns(T::Array[::GraphQL::Language::Nodes::Directive]) }
   def directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2077
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2081
   def marshal_dump; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2087
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2091
   def marshal_load(values); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2055
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2059
   def merge_directive(**node_opts); end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2046
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2050
   sig { returns(::String) }
   def name; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2048
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2052
   def scalars; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2044
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2048
   sig { returns(T::Array[::GraphQL::Language::Nodes::TypeName]) }
   def types; end
 
-  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2039
+  # pkg:gem/graphql#lib/graphql/language/nodes.rb:2043
   def visit_method; end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2073
+    # pkg:gem/graphql#lib/graphql/language/nodes.rb:2077
     def from_a(filename, line, col, name, types, directives, comment: T.unsafe(nil)); end
   end
 end
@@ -6866,13 +6904,13 @@ class GraphQL::Language::Parser
   # pkg:gem/graphql#lib/graphql/language/parser.rb:107
   def advance_token; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:818
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:839
   def at?(expected_token_name); end
 
   # token_value works for when the scanner matched something
   # which is usually fine and it's good for it to be fast at that.
   #
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:857
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:878
   def debug_token_value; end
 
   # pkg:gem/graphql#lib/graphql/language/parser.rb:130
@@ -6881,15 +6919,15 @@ class GraphQL::Language::Parser
   # pkg:gem/graphql#lib/graphql/language/parser.rb:115
   def document; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:829
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:850
   def expect_one_of(token_names); end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:822
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:843
   def expect_token(expected_token_name); end
 
   # Only use when we care about the expected token's value
   #
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:846
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:867
   def expect_token_value(tok); end
 
   # **Returns**
@@ -6902,67 +6940,67 @@ class GraphQL::Language::Parser
   # pkg:gem/graphql#lib/graphql/language/parser.rb:87
   def lines_at; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:522
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:543
   def list_type; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:474
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:495
   def parse_argument_definitions; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:695
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:716
   def parse_arguments; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:678
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:699
   def parse_directives; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:399
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:420
   def parse_enum_value_definitions; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:455
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:476
   def parse_field_definitions; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:440
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:461
   def parse_implements; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:385
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:406
   def parse_input_object_field_definitions; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:488
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:509
   def parse_input_value_definition; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:600
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:621
   def parse_name; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:666
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:687
   def parse_name_without_on; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:535
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:556
   def parse_operation_type; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:674
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:695
   def parse_type_name; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:423
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:444
   def parse_union_members; end
 
   # pkg:gem/graphql#lib/graphql/language/parser.rb:111
   def pos; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:833
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:854
   def raise_parse_error(message); end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:549
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:570
   def selection_set; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:715
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:736
   def string_value; end
 
   # pkg:gem/graphql#lib/graphql/language/parser.rb:105
   def token_name; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:505
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:526
   def type; end
 
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:721
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:742
   def value(const: T.unsafe(nil)); end
 
   class << self
@@ -6980,9 +7018,9 @@ class GraphQL::Language::Parser
   end
 end
 
-# pkg:gem/graphql#lib/graphql/language/parser.rb:860
+# pkg:gem/graphql#lib/graphql/language/parser.rb:881
 class GraphQL::Language::Parser::SchemaParser < ::GraphQL::Language::Parser
-  # pkg:gem/graphql#lib/graphql/language/parser.rb:861
+  # pkg:gem/graphql#lib/graphql/language/parser.rb:882
   def initialize(*args, **kwargs); end
 end
 
@@ -7034,25 +7072,25 @@ class GraphQL::Language::Printer
   # pkg:gem/graphql#lib/graphql/language/printer.rb:92
   def print_argument(argument); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:312
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:322
   def print_arguments(arguments, indent: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:446
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:458
   def print_comment(node, indent: T.unsafe(nil), first_in_block: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:439
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:451
   def print_description(node, indent: T.unsafe(nil), first_in_block: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:453
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:465
   def print_description_and_comment(node); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:107
   def print_directive(directive); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:415
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:427
   def print_directive_definition(directive); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:474
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:486
   def print_directives(directives); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:85
@@ -7061,19 +7099,19 @@ class GraphQL::Language::Printer
   # pkg:gem/graphql#lib/graphql/language/printer.rb:121
   def print_enum(enum); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:374
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:386
   def print_enum_type_definition(enum_type, extension: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:390
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:402
   def print_enum_value_definition(enum_value); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:129
   def print_field(field, indent: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:337
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:347
   def print_field_definition(field); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:458
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:470
   def print_field_definitions(fields); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:148
@@ -7082,7 +7120,7 @@ class GraphQL::Language::Printer
   # pkg:gem/graphql#lib/graphql/language/printer.rb:164
   def print_fragment_spread(fragment_spread, indent: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:289
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:299
   def print_implements(type); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:171
@@ -7091,19 +7129,19 @@ class GraphQL::Language::Printer
   # pkg:gem/graphql#lib/graphql/language/printer.rb:98
   def print_input_object(input_object); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:397
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:409
   def print_input_object_type_definition(input_object_type, extension: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:301
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:311
   def print_input_value_definition(input_value); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:347
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:357
   def print_interface_type_definition(interface_type, extension: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:182
   def print_list_type(list_type); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:495
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:507
   def print_node(node, indent: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:188
@@ -7112,19 +7150,19 @@ class GraphQL::Language::Printer
   # pkg:gem/graphql#lib/graphql/language/printer.rb:125
   def print_null_value; end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:280
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:288
   def print_object_type_definition(object_type, extension: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:193
   def print_operation_definition(operation_definition, indent: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:273
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:281
   def print_scalar_type_definition(scalar_type, extension: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:238
   def print_schema_definition(schema, extension: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:483
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:495
   def print_selections(selections, indent: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:81
@@ -7133,7 +7171,7 @@ class GraphQL::Language::Printer
   # pkg:gem/graphql#lib/graphql/language/printer.rb:214
   def print_type_name(type_name); end
 
-  # pkg:gem/graphql#lib/graphql/language/printer.rb:356
+  # pkg:gem/graphql#lib/graphql/language/printer.rb:366
   def print_union_type_definition(union_type, extension: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/language/printer.rb:218
@@ -7876,7 +7914,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   initialize(Object items, Object parent:, field:, Query::Context context:, Integer | nil first:, String | nil after:, Integer | nil max_page_size:, Integer | nil default_page_size:, Integer | nil last:, String | nil before:, edge_class:, Hash arguments:)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:108
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:109
   def initialize(items, parent: T.unsafe(nil), field: T.unsafe(nil), context: T.unsafe(nil), first: T.unsafe(nil), after: T.unsafe(nil), max_page_size: T.unsafe(nil), default_page_size: T.unsafe(nil), last: T.unsafe(nil), before: T.unsafe(nil), edge_class: T.unsafe(nil), arguments: T.unsafe(nil)); end
 
   # **Returns**
@@ -7886,31 +7924,31 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   after() -> String | nil
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:80
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:81
   def after; end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def after_value; end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def after_value=(_arg0); end
 
   # **Returns**
   #
   # - `Hash<Symbol => Object>` — The field arguments from the field that returned this connection
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:91
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:92
   def arguments; end
 
   # **Returns**
   #
   # - `Hash<Symbol => Object>` — The field arguments from the field that returned this connection
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:91
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:92
   def arguments=(_arg0); end
 
   # **Returns**
@@ -7920,17 +7958,17 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   before() -> String | nil
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:66
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:67
   def before; end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def before_value; end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def before_value=(_arg0); end
 
   # **Returns**
@@ -7956,36 +7994,36 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   cursor_for(Object item) -> String
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:323
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:324
   def cursor_for(item); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:327
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:328
   def cursor_for_position(item, _position); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:164
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:165
   def default_page_size; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:159
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:160
   def default_page_size=(new_value); end
 
   # **Returns**
   #
   # - `Class` — A wrapper class for edges of this connection
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:238
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:239
   def edge_class; end
 
   # **Returns**
   #
   # - `Class` — A wrapper class for edges of this connection
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:238
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:239
   def edge_class=(_arg0); end
 
   # A dynamic alias for compatibility with [GraphQL::Types::Relay::BaseConnection](rdoc-ref:GraphQL::Types::Relay::BaseConnection).
   # **Deprecated:** use [nodes](rdoc-ref:#nodes) instead
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:262
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:263
   def edge_nodes; end
 
   # **Returns**
@@ -7995,7 +8033,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   edges() -> Array[Edge]
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:227
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:228
   def edges; end
 
   # **Returns**
@@ -8005,21 +8043,21 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   end_cursor() -> String
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:307
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:308
   def end_cursor; end
 
   # **Returns**
   #
   # - `GraphQL::Schema::Field` — The field this connection was returned by
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:243
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:244
   def field; end
 
   # **Returns**
   #
   # - `GraphQL::Schema::Field` — The field this connection was returned by
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:243
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:244
   def field=(_arg0); end
 
   # **Returns**
@@ -8029,7 +8067,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   first() -> Integer | nil
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:183
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:184
   def first; end
 
   # **Returns**
@@ -8039,23 +8077,23 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   first() -> Integer | nil
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:176
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:177
   def first=(_arg0); end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def first_value; end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def first_value=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:172
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:173
   def has_default_page_size_override?; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:155
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:156
   def has_max_page_size_override?; end
 
   # **Returns**
@@ -8065,7 +8103,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   has_next_page() -> bool
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:277
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:278
   def has_next_page; end
 
   # **Returns**
@@ -8075,7 +8113,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   has_previous_page() -> bool
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:287
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:288
   def has_previous_page; end
 
   # **Returns**
@@ -8092,7 +8130,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   last() -> Integer | nil
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:217
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:218
   def last; end
 
   # **Returns**
@@ -8102,37 +8140,37 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   last() -> Integer | nil
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:210
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:211
   def last=(_arg0); end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def last_value; end
 
   # Raw access to client-provided values. (`max_page_size` not applied to first or last.)
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:58
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:59
   def last_value=(_arg0); end
 
   # **Returns**
   #
   # - `GraphQL::Execution::Lookahead` Selections on this connection, set by connection fields
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:248
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:249
   def lookahead; end
 
   # **Returns**
   #
   # - `GraphQL::Execution::Lookahead` Selections on this connection, set by connection fields
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:248
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:249
   def lookahead=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:147
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:148
   def max_page_size; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:142
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:143
   def max_page_size=(new_value); end
 
   # **Returns**
@@ -8142,26 +8180,26 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   nodes() -> Array[Object]
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:256
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:257
   def nodes; end
 
   # The connection object itself implements `PageInfo` fields
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:267
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:268
   def page_info; end
 
   # **Returns**
   #
   # - `Object` — the object this collection belongs to
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:55
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:56
   def parent; end
 
   # **Returns**
   #
   # - `Object` — the object this collection belongs to
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:55
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:56
   def parent=(_arg0); end
 
   # This is called by `Relay::RangeAdd` -- it can be overridden
@@ -8178,7 +8216,7 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   range_add_edge(Object item) -> Edge
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:206
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:207
   def range_add_edge(item); end
 
   # **Returns**
@@ -8188,27 +8226,27 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   start_cursor() -> String
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:297
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:298
   def start_cursor; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:136
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:137
   def was_authorized_by_scope_items=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:138
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:139
   def was_authorized_by_scope_items?; end
 
   private
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:333
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:334
   def cursor_index_for(item, collection); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:374
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:375
   def decode(cursor); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:342
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:343
   def detect_was_authorized_by_scope_items; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:378
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:379
   def encode(cursor); end
 
   # **Parameters**
@@ -8223,8 +8261,14 @@ class GraphQL::Pagination::Connection
   # :call-seq:
   #   limit_pagination_argument(nil | Integer argument, nil | Integer max_page_size) -> nil | Integer
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:363
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:364
   def limit_pagination_argument(argument, max_page_size); end
+
+  # `Schema.cursor_encoder` searches the schema's superclasses,
+  # so look it up once for this connection instead of once for each cursor.
+  #
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:385
+  def schema_cursor_encoder; end
 
   class << self
     # Subclasses may override `cursor_for` to build their own cursors (for example, value-based cursors).
@@ -8241,31 +8285,31 @@ end
 # A wrapper around paginated items. It includes a [cursor](rdoc-ref:#cursor) for pagination
 # and could be extended with custom relationship-level data.
 #
-# pkg:gem/graphql#lib/graphql/pagination/connection.rb:384
+# pkg:gem/graphql#lib/graphql/pagination/connection.rb:391
 class GraphQL::Pagination::Connection::Edge
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:390
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:397
   def initialize(node, connection); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:399
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:406
   def cursor; end
 
   # The zero-based position of this edge in the page
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:388
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:395
   def graphql_connection_position; end
 
   # The zero-based position of this edge in the page
   #
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:388
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:395
   def graphql_connection_position=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:385
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:392
   def node; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:395
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:402
   def parent; end
 
-  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:407
+  # pkg:gem/graphql#lib/graphql/pagination/connection.rb:414
   def was_authorized_by_scope_items?; end
 end
 
@@ -8648,16 +8692,16 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:213
   def initialize(schema, query_string = T.unsafe(nil), query: T.unsafe(nil), document: T.unsafe(nil), context: T.unsafe(nil), variables: T.unsafe(nil), multiplex: T.unsafe(nil), validate: T.unsafe(nil), static_validator: T.unsafe(nil), visibility_profile: T.unsafe(nil), subscription_topic: T.unsafe(nil), operation_name: T.unsafe(nil), root_value: T.unsafe(nil), max_depth: T.unsafe(nil), max_complexity: T.unsafe(nil), warden: T.unsafe(nil), use_visibility_profile: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:504
+  # pkg:gem/graphql#lib/graphql/query.rb:503
   def analysis_errors; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:504
+  # pkg:gem/graphql#lib/graphql/query.rb:503
   def analysis_errors=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:501
+  # pkg:gem/graphql#lib/graphql/query.rb:500
   def analyzers(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:501
+  # pkg:gem/graphql#lib/graphql/query.rb:500
   def ast_analyzers(*, **, &); end
 
   # pkg:gem/graphql#lib/graphql/query.rb:108
@@ -8670,7 +8714,7 @@ class GraphQL::Query
   # :call-seq:
   #   current_trace() -> GraphQL::Tracing::Trace
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:310
+  # pkg:gem/graphql#lib/graphql/query.rb:309
   def current_trace; end
 
   # **Returns**
@@ -8683,7 +8727,7 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:166
   def document; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:404
+  # pkg:gem/graphql#lib/graphql/query.rb:403
   def executed?; end
 
   # This contains a few components:
@@ -8704,25 +8748,32 @@ class GraphQL::Query
   # :call-seq:
   #   fingerprint() -> String
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:473
+  # pkg:gem/graphql#lib/graphql/query.rb:472
   def fingerprint; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:351
+  # pkg:gem/graphql#lib/graphql/query.rb:350
   def fragments; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:517
+  # pkg:gem/graphql#lib/graphql/query.rb:516
   def get_field(owner, field_name); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:513
+  # pkg:gem/graphql#lib/graphql/query.rb:512
   def get_type(type_name); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:336
+  # pkg:gem/graphql#lib/graphql/query.rb:335
   def input_values; end
 
   # pkg:gem/graphql#lib/graphql/query.rb:175
   def inspect; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:583
+  # **Returns**
+  #
+  # - `Logger` — `context[:logger]` or the schema's default; see [Schema.logger_for](rdoc-ref:GraphQL::Schema.logger_for)
+  #
+  # :call-seq:
+  #   logger() -> Logger
+  #
+  # pkg:gem/graphql#lib/graphql/query.rb:588
   def logger; end
 
   # A lookahead for the root selections of this query
@@ -8734,22 +8785,22 @@ class GraphQL::Query
   # :call-seq:
   #   lookahead() -> GraphQL::Execution::Lookahead
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:326
+  # pkg:gem/graphql#lib/graphql/query.rb:325
   def lookahead; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:501
+  # pkg:gem/graphql#lib/graphql/query.rb:500
   def max_complexity(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:501
+  # pkg:gem/graphql#lib/graphql/query.rb:500
   def max_depth(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:302
+  # pkg:gem/graphql#lib/graphql/query.rb:301
   def multiplex; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:302
+  # pkg:gem/graphql#lib/graphql/query.rb:301
   def multiplex=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:571
+  # pkg:gem/graphql#lib/graphql/query.rb:570
   def mutation?; end
 
   # **Returns**
@@ -8759,7 +8810,7 @@ class GraphQL::Query
   # :call-seq:
   #   operation_fingerprint() -> String
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:483
+  # pkg:gem/graphql#lib/graphql/query.rb:482
   def operation_fingerprint; end
 
   # **Returns**
@@ -8776,24 +8827,24 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:116
   def operation_name=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:355
+  # pkg:gem/graphql#lib/graphql/query.rb:354
   def operations; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:359
+  # pkg:gem/graphql#lib/graphql/query.rb:358
   def path; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:521
+  # pkg:gem/graphql#lib/graphql/query.rb:520
   def possible_types(type); end
 
   # pkg:gem/graphql#lib/graphql/query.rb:108
   def provided_variables; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:575
+  # pkg:gem/graphql#lib/graphql/query.rb:574
   def query?; end
 
   # If a document was provided to `GraphQL::Schema#execute` instead of the raw query string, we will need to get it from the document
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:293
+  # pkg:gem/graphql#lib/graphql/query.rb:292
   def query_string; end
 
   # If a document was provided to `GraphQL::Schema#execute` instead of the raw query string, we will need to get it from the document
@@ -8815,7 +8866,7 @@ class GraphQL::Query
   # :call-seq:
   #   resolve_type(GraphQL::UnionType | GraphQL::InterfaceType abstract_type, Object value) -> GraphQL::ObjectType | nil
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:559
+  # pkg:gem/graphql#lib/graphql/query.rb:558
   def resolve_type(abstract_type, value = T.unsafe(nil)); end
 
   # Get the result for this query, executing it once
@@ -8827,19 +8878,19 @@ class GraphQL::Query
   # :call-seq:
   #   result() -> GraphQL::Query::Result
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:396
+  # pkg:gem/graphql#lib/graphql/query.rb:395
   def result; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:349
+  # pkg:gem/graphql#lib/graphql/query.rb:348
   def result_values; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:340
+  # pkg:gem/graphql#lib/graphql/query.rb:339
   def result_values=(result_hash); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:538
+  # pkg:gem/graphql#lib/graphql/query.rb:537
   def root_type; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:525
+  # pkg:gem/graphql#lib/graphql/query.rb:524
   def root_type_for_operation(op_type); end
 
   # The value for root types
@@ -8869,7 +8920,7 @@ class GraphQL::Query
   # :call-seq:
   #   run_partials(Array[Hash[Symbol, Object]] partials_hashes) -> Array[GraphQL::Query::Result]
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:379
+  # pkg:gem/graphql#lib/graphql/query.rb:378
   def run_partials(partials_hashes); end
 
   # A version of the given query string, with:
@@ -8883,7 +8934,7 @@ class GraphQL::Query
   # :call-seq:
   #   sanitized_query_string(inline_variables:) -> String | nil
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:450
+  # pkg:gem/graphql#lib/graphql/query.rb:449
   def sanitized_query_string(inline_variables: T.unsafe(nil)); end
 
   # pkg:gem/graphql#lib/graphql/query.rb:108
@@ -8899,7 +8950,7 @@ class GraphQL::Query
   # :call-seq:
   #   selected_operation() -> GraphQL::Language::Nodes::OperationDefinition | nil
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:421
+  # pkg:gem/graphql#lib/graphql/query.rb:420
   def selected_operation; end
 
   # **Returns**
@@ -8912,7 +8963,7 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:185
   def selected_operation_name; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:408
+  # pkg:gem/graphql#lib/graphql/query.rb:407
   def static_errors; end
 
   # **Returns**
@@ -8932,7 +8983,7 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:148
   def static_validator=(new_validator); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:579
+  # pkg:gem/graphql#lib/graphql/query.rb:578
   def subscription?; end
 
   # **Returns**
@@ -8942,16 +8993,16 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:193
   def subscription_topic; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:314
+  # pkg:gem/graphql#lib/graphql/query.rb:313
   def subscription_update?; end
 
   # pkg:gem/graphql#lib/graphql/query.rb:195
   def tracers; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:542
+  # pkg:gem/graphql#lib/graphql/query.rb:541
   def types; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:505
+  # pkg:gem/graphql#lib/graphql/query.rb:504
   def valid?; end
 
   # **Returns**
@@ -8971,13 +9022,13 @@ class GraphQL::Query
   # pkg:gem/graphql#lib/graphql/query.rb:129
   def validate=(new_validate); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:501
+  # pkg:gem/graphql#lib/graphql/query.rb:500
   def validate_timeout_remaining(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:501
+  # pkg:gem/graphql#lib/graphql/query.rb:500
   def validation_errors(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:497
+  # pkg:gem/graphql#lib/graphql/query.rb:496
   def validation_pipeline; end
 
   # Determine the values for variables of this query, using default values
@@ -8992,7 +9043,7 @@ class GraphQL::Query
   # :call-seq:
   #   variables() -> GraphQL::Execution::VariableValues
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:436
+  # pkg:gem/graphql#lib/graphql/query.rb:435
   def variables; end
 
   # **Returns**
@@ -9002,31 +9053,31 @@ class GraphQL::Query
   # :call-seq:
   #   variables_fingerprint() -> String
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:493
+  # pkg:gem/graphql#lib/graphql/query.rb:492
   def variables_fingerprint; end
 
   # **Returns**
   #
   # - `Symbol, nil`
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:300
+  # pkg:gem/graphql#lib/graphql/query.rb:299
   def visibility_profile; end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:509
+  # pkg:gem/graphql#lib/graphql/query.rb:508
   def warden; end
 
   private
 
-  # pkg:gem/graphql#lib/graphql/query.rb:587
+  # pkg:gem/graphql#lib/graphql/query.rb:594
   def find_operation(operations, operation_name); end
 
-  # pkg:gem/graphql#lib/graphql/query.rb:597
+  # pkg:gem/graphql#lib/graphql/query.rb:604
   def prepare_ast; end
 
   # Since the query string is processed at the last possible moment,
   # any internal values which depend on it should be accessed within this wrapper.
   #
-  # pkg:gem/graphql#lib/graphql/query.rb:661
+  # pkg:gem/graphql#lib/graphql/query.rb:668
   def with_prepared_ast; end
 end
 
@@ -10053,7 +10104,7 @@ class GraphQL::Schema
   extend ::GraphQL::Autoload
 
   class << self
-    # pkg:gem/graphql#lib/graphql/schema.rb:2171
+    # pkg:gem/graphql#lib/graphql/schema.rb:2170
     def add_subscription_extension_if_necessary; end
 
     # Return a lazy if any of `maybe_lazies` are lazy,
@@ -10063,14 +10114,14 @@ class GraphQL::Schema
     #
     # - `maybe_lazies` (`Array`)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2261
+    # pkg:gem/graphql#lib/graphql/schema.rb:2260
     def after_any_lazies(maybe_lazies); end
 
     # Call the given block at the right time, either:
     # - Right away, if `value` is not registered with `lazy_resolve`
     # - After resolving `value`, if it's registered with `lazy_resolve` (eg, `Promise`)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2204
+    # pkg:gem/graphql#lib/graphql/schema.rb:2203
     def after_lazy(value, &block); end
 
     # This setting controls how GraphQL-Ruby handles empty selections on Union types.
@@ -10094,7 +10145,7 @@ class GraphQL::Schema
     # :call-seq:
     #   allow_legacy_invalid_empty_selections_on_union(bool new_value) -> true | false | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2306
+    # pkg:gem/graphql#lib/graphql/schema.rb:2305
     def allow_legacy_invalid_empty_selections_on_union(new_value = T.unsafe(nil)); end
 
     # This setting controls how GraphQL-Ruby handles fields with the same response name but different names or arguments,
@@ -10121,7 +10172,7 @@ class GraphQL::Schema
     # :call-seq:
     #   allow_legacy_invalid_field_conflicts(bool new_value) -> true | false | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2507
+    # pkg:gem/graphql#lib/graphql/schema.rb:2506
     def allow_legacy_invalid_field_conflicts(new_value = T.unsafe(nil)); end
 
     # This setting controls how GraphQL-Ruby handles overlapping selections on scalar types when the types
@@ -10142,7 +10193,7 @@ class GraphQL::Schema
     # :call-seq:
     #   allow_legacy_invalid_return_type_conflicts(bool new_value) -> true | false | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2444
+    # pkg:gem/graphql#lib/graphql/schema.rb:2443
     def allow_legacy_invalid_return_type_conflicts(new_value = T.unsafe(nil)); end
 
     # This setting controls how GraphQL-Ruby handles variable usages which the GraphQL spec doesn't allow,
@@ -10169,7 +10220,7 @@ class GraphQL::Schema
     # :call-seq:
     #   allow_legacy_invalid_variable_usages(bool new_value) -> true | false | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2390
+    # pkg:gem/graphql#lib/graphql/schema.rb:2389
     def allow_legacy_invalid_variable_usages(new_value = T.unsafe(nil)); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:1204
@@ -10234,7 +10285,7 @@ class GraphQL::Schema
     # complexity_cost_calculation_mode(:compare)
     # ```
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2575
+    # pkg:gem/graphql#lib/graphql/schema.rb:2574
     def complexity_cost_calculation_mode(new_mode = T.unsafe(nil)); end
 
     # Implement this method to produce a per-query complexity cost calculation mode. (Technically, it's per-multiplex.)
@@ -10284,7 +10335,7 @@ class GraphQL::Schema
     # :call-seq:
     #   complexity_cost_calculation_mode_for(Hash multiplex_context) -> :future | :legacy | :compare
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2633
+    # pkg:gem/graphql#lib/graphql/schema.rb:2632
     def complexity_cost_calculation_mode_for(multiplex_context); end
 
     # **Returns**
@@ -10314,7 +10365,7 @@ class GraphQL::Schema
     # :call-seq:
     #   context_class(Class[GraphQL::Query::Context] new_context_class)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1425
+    # pkg:gem/graphql#lib/graphql/schema.rb:1429
     def context_class(new_context_class = T.unsafe(nil)); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:1232
@@ -10333,16 +10384,16 @@ class GraphQL::Schema
     # pkg:gem/graphql#lib/graphql/schema.rb:936
     def dataloader_class=(_arg0); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1364
+    # pkg:gem/graphql#lib/graphql/schema.rb:1368
     def default_analysis_engine; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1837
+    # pkg:gem/graphql#lib/graphql/schema.rb:1836
     def default_directives; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2152
+    # pkg:gem/graphql#lib/graphql/schema.rb:2151
     def default_execution_next(new_value = T.unsafe(nil)); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1356
+    # pkg:gem/graphql#lib/graphql/schema.rb:1360
     def default_execution_strategy; end
 
     # **Parameters**
@@ -10352,7 +10403,7 @@ class GraphQL::Schema
     # :call-seq:
     #   default_logger(#log new_default_logger)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1379
+    # pkg:gem/graphql#lib/graphql/schema.rb:1383
     def default_logger(new_default_logger = T.unsafe(nil)); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:1050
@@ -10388,14 +10439,14 @@ class GraphQL::Schema
     #
     # - `GraphQL::Tracing::DetailedTrace` — if it has been configured for this schema
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1850
+    # pkg:gem/graphql#lib/graphql/schema.rb:1849
     def detailed_trace; end
 
     # **Returns**
     #
     # - `GraphQL::Tracing::DetailedTrace` — if it has been configured for this schema
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1850
+    # pkg:gem/graphql#lib/graphql/schema.rb:1849
     def detailed_trace=(_arg0); end
 
     # [Tracing::DetailedTrace](rdoc-ref:Tracing::DetailedTrace) saves traces when this method returns true.
@@ -10411,13 +10462,13 @@ class GraphQL::Schema
     # :call-seq:
     #   detailed_trace?(GraphQL::Query | GraphQL::Execution::Multiplex query) -> bool
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1864
+    # pkg:gem/graphql#lib/graphql/schema.rb:1863
     def detailed_trace?(query); end
 
     # Returns `DidYouMean` if it's defined.
     # Override this to return `nil` if you don't want to use `DidYouMean`
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2273
+    # pkg:gem/graphql#lib/graphql/schema.rb:2272
     def did_you_mean(new_dym = T.unsafe(nil)); end
 
     # Attach a single directive to this schema
@@ -10433,7 +10484,7 @@ class GraphQL::Schema
     # :call-seq:
     #   directive(Class new_directive) -> Object
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1829
+    # pkg:gem/graphql#lib/graphql/schema.rb:1828
     def directive(new_directive); end
 
     # Add several directives at once
@@ -10445,7 +10496,7 @@ class GraphQL::Schema
     # :call-seq:
     #   directives(Class *new_directives)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1804
+    # pkg:gem/graphql#lib/graphql/schema.rb:1803
     def directives(*new_directives); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:1240
@@ -10472,7 +10523,7 @@ class GraphQL::Schema
     # pkg:gem/graphql#lib/graphql/schema.rb:1217
     def error_bubbling=(_arg0); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1469
+    # pkg:gem/graphql#lib/graphql/schema.rb:1473
     def error_handlers; end
 
     # Execute a query on itself.
@@ -10490,12 +10541,16 @@ class GraphQL::Schema
     # :call-seq:
     #   execute(query_str, **kwargs) -> GraphQL::Query::Result
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2077
+    # pkg:gem/graphql#lib/graphql/schema.rb:2076
     def execute(query_str = T.unsafe(nil), **kwargs); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2085
+    # pkg:gem/graphql#lib/graphql/schema.rb:2084
     def execute_legacy(query_str = T.unsafe(nil), **kwargs); end
 
+    # Add documentation-only types to introspection results and printed SDL,
+    # even when the type's or schema's `visible?` hook returns `false`.
+    # Registering a type here does not make it available for use in queries.
+    #
     # **Parameters**
     #
     # - `new_extra_types` (`Module`) — Type definitions to include in printing and introspection, even though they aren't referenced in the schema
@@ -10507,7 +10562,7 @@ class GraphQL::Schema
     # :call-seq:
     #   extra_types(Module *new_extra_types) -> Array[Module]
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1292
+    # pkg:gem/graphql#lib/graphql/schema.rb:1296
     def extra_types(*new_extra_types); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:482
@@ -10570,7 +10625,7 @@ class GraphQL::Schema
     # pkg:gem/graphql#lib/graphql/schema.rb:575
     def get_type(type_name, context = T.unsafe(nil), use_visibility_profile = T.unsafe(nil)); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1488
+    # pkg:gem/graphql#lib/graphql/schema.rb:1492
     def handle_or_reraise(context, err, object: T.unsafe(nil), arguments: T.unsafe(nil), field: T.unsafe(nil)); end
 
     # **Returns**
@@ -10610,16 +10665,16 @@ class GraphQL::Schema
     # :call-seq:
     #   id_from_object(Object application_object, Class | Module graphql_type, GraphQL::Query::Context context) -> String
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1644
+    # pkg:gem/graphql#lib/graphql/schema.rb:1648
     def id_from_object(application_object, graphql_type, context); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1567
+    # pkg:gem/graphql#lib/graphql/schema.rb:1571
     def inherited(child_class); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1786
+    # pkg:gem/graphql#lib/graphql/schema.rb:1785
     def instrument(instrument_step, instrumenter, options = T.unsafe(nil)); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2164
+    # pkg:gem/graphql#lib/graphql/schema.rb:2163
     def instrumenters; end
 
     # Pass a custom introspection module here to use it for this schema.
@@ -10655,7 +10710,7 @@ class GraphQL::Schema
     # :call-seq:
     #   lazy?(obj) -> bool
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2251
+    # pkg:gem/graphql#lib/graphql/schema.rb:2250
     def lazy?(obj); end
 
     # **Returns**
@@ -10665,10 +10720,10 @@ class GraphQL::Schema
     # :call-seq:
     #   lazy_method_name(obj) -> Symbol | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2241
+    # pkg:gem/graphql#lib/graphql/schema.rb:2240
     def lazy_method_name(obj); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1772
+    # pkg:gem/graphql#lib/graphql/schema.rb:1776
     def lazy_resolve(lazy_class, value_method); end
 
     # Implement this method in your schema to handle mismatches when `:compare` is used.
@@ -10702,7 +10757,7 @@ class GraphQL::Schema
     # :call-seq:
     #   legacy_complexity_cost_calculation_mismatch(GraphQL::Execution::Multiplex multiplex, Integer future_complexity_cost, Integer legacy_complexity_cost) -> Integer
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2667
+    # pkg:gem/graphql#lib/graphql/schema.rb:2666
     def legacy_complexity_cost_calculation_mismatch(multiplex, future_complexity_cost, legacy_complexity_cost); end
 
     # This method is called during validation when a previously-allowed, but non-spec
@@ -10727,7 +10782,7 @@ class GraphQL::Schema
     # :call-seq:
     #   legacy_invalid_empty_selections_on_union(GraphQL::Query query) -> :return_validation_error | String | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2339
+    # pkg:gem/graphql#lib/graphql/schema.rb:2338
     def legacy_invalid_empty_selections_on_union(query); end
 
     # This method is called during validation when a previously-allowed, but non-spec
@@ -10751,7 +10806,7 @@ class GraphQL::Schema
     # :call-seq:
     #   legacy_invalid_empty_selections_on_union_with_type(GraphQL::Query query, Module type) -> :return_validation_error | String | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2363
+    # pkg:gem/graphql#lib/graphql/schema.rb:2362
     def legacy_invalid_empty_selections_on_union_with_type(query, type); end
 
     # This method is called when the query has two fields with the same response name but different names or arguments,
@@ -10776,7 +10831,7 @@ class GraphQL::Schema
     # :call-seq:
     #   legacy_invalid_field_conflicts(GraphQL::Query query, GraphQL::Language::Nodes::Field node1, GraphQL::Language::Nodes::Field node2) -> :return_validation_error | String | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2540
+    # pkg:gem/graphql#lib/graphql/schema.rb:2539
     def legacy_invalid_field_conflicts(query, node1, node2); end
 
     # This method is called when the query contains fields which don't contain matching scalar types.
@@ -10804,7 +10859,7 @@ class GraphQL::Schema
     # :call-seq:
     #   legacy_invalid_return_type_conflicts(GraphQL::Query query, Module type1, Module type2, GraphQL::Language::Nodes::Field node1, GraphQL::Language::Nodes::Field node2) -> :return_validation_error | String | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2480
+    # pkg:gem/graphql#lib/graphql/schema.rb:2479
     def legacy_invalid_return_type_conflicts(query, type1, type2, node1, node2); end
 
     # This method is called when the query uses a variable in a way which the GraphQL spec doesn't allow,
@@ -10829,12 +10884,12 @@ class GraphQL::Schema
     # :call-seq:
     #   legacy_invalid_variable_usages(GraphQL::Query query, GraphQL::Language::Nodes::VariableDefinition variable_definition, GraphQL::Language::Nodes::Argument argument) -> :return_validation_error | String | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2423
+    # pkg:gem/graphql#lib/graphql/schema.rb:2422
     def legacy_invalid_variable_usages(query, variable_definition, argument); end
 
     # Called when a type is needed by name at runtime
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1662
+    # pkg:gem/graphql#lib/graphql/schema.rb:1666
     def load_type(type_name, ctx); end
 
     # **Parameters**
@@ -10848,7 +10903,7 @@ class GraphQL::Schema
     # :call-seq:
     #   logger_for(GraphQL::Query::Context | nil context) -> Logger
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1409
+    # pkg:gem/graphql#lib/graphql/schema.rb:1413
     def logger_for(context); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:1183
@@ -10918,7 +10973,7 @@ class GraphQL::Schema
     # :call-seq:
     #   multiplex(Array[Hash] queries, **kwargs) -> Array[GraphQL::Query::Result]
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2144
+    # pkg:gem/graphql#lib/graphql/schema.rb:2143
     def multiplex(queries, **kwargs); end
 
     # See [GraphQL::Analysis](rdoc-ref:GraphQL::Analysis) the analysis system
@@ -10930,10 +10985,10 @@ class GraphQL::Schema
     # :call-seq:
     #   multiplex_analyzer(Class[GraphQL::Analysis::Analyzer] new_analyzer)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2047
+    # pkg:gem/graphql#lib/graphql/schema.rb:2046
     def multiplex_analyzer(new_analyzer); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2051
+    # pkg:gem/graphql#lib/graphql/schema.rb:2050
     def multiplex_analyzers; end
 
     # Get or set the root `mutation` object for this schema.
@@ -10983,7 +11038,7 @@ class GraphQL::Schema
     # :call-seq:
     #   new_trace(Symbol mode:, Hash **options) -> Tracing::Trace
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1993
+    # pkg:gem/graphql#lib/graphql/schema.rb:1992
     def new_trace(mode: T.unsafe(nil), **options); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:521
@@ -11020,7 +11075,7 @@ class GraphQL::Schema
     # :call-seq:
     #   object_from_id(String object_id, GraphQL::Query::Context context) -> Object | nil
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1614
+    # pkg:gem/graphql#lib/graphql/schema.rb:1618
     def object_from_id(object_id, context); end
 
     # Tell the schema about these types so that they can be registered as implementations of interfaces in the schema.
@@ -11039,7 +11094,7 @@ class GraphQL::Schema
     # :call-seq:
     #   orphan_types(Array[Class[GraphQL::Schema::Object]] *new_orphan_types) -> Array[Class[GraphQL::Schema::Object]]
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1325
+    # pkg:gem/graphql#lib/graphql/schema.rb:1329
     def orphan_types(*new_orphan_types); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:345
@@ -11064,7 +11119,7 @@ class GraphQL::Schema
     # :call-seq:
     #   parse_error(GraphQL::ParseError parse_err, GraphQL::Query::Context ctx) -> Object
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1768
+    # pkg:gem/graphql#lib/graphql/schema.rb:1772
     def parse_error(parse_err, ctx); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:515
@@ -11121,10 +11176,10 @@ class GraphQL::Schema
     # :call-seq:
     #   query_analyzer(Class[GraphQL::Analysis::Analyzer] new_analyzer)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2030
+    # pkg:gem/graphql#lib/graphql/schema.rb:2029
     def query_analyzer(new_analyzer); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2034
+    # pkg:gem/graphql#lib/graphql/schema.rb:2033
     def query_analyzers; end
 
     # **Parameters**
@@ -11155,7 +11210,7 @@ class GraphQL::Schema
     # :call-seq:
     #   query_stack_error(GraphQL::Query query, SystemStackError err) -> void
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2197
+    # pkg:gem/graphql#lib/graphql/schema.rb:2196
     def query_stack_error(query, err); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:938
@@ -11192,7 +11247,7 @@ class GraphQL::Schema
     # :call-seq:
     #   rescue_from(Array[StandardError] *err_classes, &handler_block)
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1463
+    # pkg:gem/graphql#lib/graphql/schema.rb:1467
     def rescue_from(*err_classes, &handler_block); end
 
     # GraphQL-Ruby calls this method during execution when it needs the application to determine the type to use for an object.
@@ -11226,10 +11281,10 @@ class GraphQL::Schema
     # :call-seq:
     #   resolve_type(Class | Module | nil abstract_type, Object application_object, GraphQL::Query::Context context) -> Class[GraphQL::Schema::Object]
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1562
+    # pkg:gem/graphql#lib/graphql/schema.rb:1566
     def resolve_type(abstract_type, application_object, context); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1776
+    # pkg:gem/graphql#lib/graphql/schema.rb:1780
     def resolves_lazies?; end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:806
@@ -11245,13 +11300,13 @@ class GraphQL::Schema
     # pkg:gem/graphql#lib/graphql/schema.rb:825
     def root_types; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2055
+    # pkg:gem/graphql#lib/graphql/schema.rb:2054
     def sanitized_printer(new_sanitized_printer = T.unsafe(nil)); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1652
+    # pkg:gem/graphql#lib/graphql/schema.rb:1656
     def schema_directive(dir_class, **options); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1657
+    # pkg:gem/graphql#lib/graphql/schema.rb:1661
     def schema_directives; end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:490
@@ -11308,7 +11363,7 @@ class GraphQL::Schema
     #
     # - `Object` — A GraphQL-ready (non-lazy) object
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2225
+    # pkg:gem/graphql#lib/graphql/schema.rb:2224
     def sync_lazy(value); end
 
     # Return the GraphQL IDL for the schema
@@ -11408,7 +11463,7 @@ class GraphQL::Schema
     # :call-seq:
     #   trace_options_for(mode) -> Hash
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1960
+    # pkg:gem/graphql#lib/graphql/schema.rb:1959
     def trace_options_for(mode); end
 
     # Mix `trace_mod` into this schema's `Trace` class so that its methods will be called at runtime.
@@ -11442,13 +11497,13 @@ class GraphQL::Schema
     # :call-seq:
     #   trace_with(Module trace_mod, Symbol mode:, Hash **options) -> void
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1924
+    # pkg:gem/graphql#lib/graphql/schema.rb:1923
     def trace_with(trace_mod, mode: T.unsafe(nil), **options); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1868
+    # pkg:gem/graphql#lib/graphql/schema.rb:1867
     def tracer(new_tracer, silence_deprecation_warning: T.unsafe(nil)); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1881
+    # pkg:gem/graphql#lib/graphql/schema.rb:1880
     def tracers; end
 
     # Called at runtime when GraphQL-Ruby encounters a mismatch between the application behavior
@@ -11474,7 +11529,7 @@ class GraphQL::Schema
     # :call-seq:
     #   type_error(GraphQL::Error type_error, GraphQL::Query::Context context) -> void | GraphQL::ExecutionError | GraphQL::Error
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1738
+    # pkg:gem/graphql#lib/graphql/schema.rb:1742
     def type_error(type_error, context); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:959
@@ -11514,7 +11569,7 @@ class GraphQL::Schema
     # :call-seq:
     #   unauthorized_field(GraphQL::UnauthorizedFieldError unauthorized_error) -> Field
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1712
+    # pkg:gem/graphql#lib/graphql/schema.rb:1716
     def unauthorized_field(unauthorized_error); end
 
     # This hook is called when an object fails an `authorized?` check.
@@ -11541,7 +11596,7 @@ class GraphQL::Schema
     # :call-seq:
     #   unauthorized_object(GraphQL::UnauthorizedError unauthorized_error) -> Object
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:1688
+    # pkg:gem/graphql#lib/graphql/schema.rb:1692
     def unauthorized_object(unauthorized_error); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:916
@@ -11569,10 +11624,10 @@ class GraphQL::Schema
     # pkg:gem/graphql#lib/graphql/schema.rb:857
     def use_visibility_profile?; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1486
+    # pkg:gem/graphql#lib/graphql/schema.rb:1490
     def using_backtrace; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1486
+    # pkg:gem/graphql#lib/graphql/schema.rb:1490
     def using_backtrace=(_arg0); end
 
     # Validate a query string according to this schema.
@@ -11615,7 +11670,7 @@ class GraphQL::Schema
     # pkg:gem/graphql#lib/graphql/schema.rb:855
     def visibility_profile_class=(_arg0); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:1648
+    # pkg:gem/graphql#lib/graphql/schema.rb:1652
     def visible?(member, ctx); end
 
     # pkg:gem/graphql#lib/graphql/schema.rb:833
@@ -11626,7 +11681,7 @@ class GraphQL::Schema
 
     private
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2673
+    # pkg:gem/graphql#lib/graphql/schema.rb:2672
     def add_trace_options_for(mode, new_options); end
 
     # **Parameters**
@@ -11640,51 +11695,51 @@ class GraphQL::Schema
     # :call-seq:
     #   add_type_and_traverse(Module | Array[Module] t, root:) -> void
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2698
+    # pkg:gem/graphql#lib/graphql/schema.rb:2697
     def add_type_and_traverse(t, root:); end
 
     # This is overridden in subclasses to check the inheritance chain
     #
-    # pkg:gem/graphql#lib/graphql/schema.rb:2815
+    # pkg:gem/graphql#lib/graphql/schema.rb:2814
     def get_references_to(type_defn); end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2752
+    # pkg:gem/graphql#lib/graphql/schema.rb:2751
     def lazy_methods; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2774
+    # pkg:gem/graphql#lib/graphql/schema.rb:2773
     def non_introspection_types; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2794
+    # pkg:gem/graphql#lib/graphql/schema.rb:2793
     def own_directives; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2798
+    # pkg:gem/graphql#lib/graphql/schema.rb:2797
     def own_instrumenters; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2810
+    # pkg:gem/graphql#lib/graphql/schema.rb:2809
     def own_multiplex_analyzers; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2782
+    # pkg:gem/graphql#lib/graphql/schema.rb:2781
     def own_orphan_types; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2778
+    # pkg:gem/graphql#lib/graphql/schema.rb:2777
     def own_plugins; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2786
+    # pkg:gem/graphql#lib/graphql/schema.rb:2785
     def own_possible_types; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2806
+    # pkg:gem/graphql#lib/graphql/schema.rb:2805
     def own_query_analyzers; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2770
+    # pkg:gem/graphql#lib/graphql/schema.rb:2769
     def own_references_to; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2802
+    # pkg:gem/graphql#lib/graphql/schema.rb:2801
     def own_tracers; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2766
+    # pkg:gem/graphql#lib/graphql/schema.rb:2765
     def own_types; end
 
-    # pkg:gem/graphql#lib/graphql/schema.rb:2790
+    # pkg:gem/graphql#lib/graphql/schema.rb:2789
     def own_union_memberships; end
   end
 end
@@ -12217,84 +12272,92 @@ module GraphQL::Schema::BuildFromDefinition::Builder
   # instead of a traversal. (Directive classes are added later, with `directives(...)`.)
   # Returns false if the traversal is required, for example, when base types have their own fields or interfaces.
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:371
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:396
   def add_linked_types(schema_class, found_types, type_links, directives, base_types); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:508
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:537
   def apply_directives(definition, ast_node, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:502
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:531
   def apply_queued_directives(queued_directives); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:527
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:622
   def args_to_kwargs(arg_owner, node, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:435
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:460
   def base_types_without_members?(base_types); end
 
   # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:39
   def build(schema_superclass, document, default_resolve:, relay:, using: T.unsafe(nil), base_types: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:684
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:779
   def build_arguments(type_class, arguments, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:669
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:764
   def build_default_value(default_value); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:450
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:475
   def build_definition_from_node(definition, type_resolver, default_resolve, base_types); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:567
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:662
   def build_deprecation_reason(directives); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:711
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:806
   def build_directive(directive_definition, type_resolver); end
 
   # Apply `ast_node`'s directives to `definition`. If any of those directives has arguments,
   # they're queued for {apply_queued_directives} because coercing arguments requires fully-built types.
   # Directives without arguments are applied right away, since some (like `@oneOf`) affect how the rest of the type is built.
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:492
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:517
   def build_directives(definition, ast_node, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:545
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:640
   def build_enum_type(enum_type_definition, type_resolver, base_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:735
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:830
   def build_fields(owner, field_definitions, type_resolver, default_resolve:); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:659
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:754
   def build_input_object_type(input_object_type_definition, type_resolver, base_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:724
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:819
   def build_interface_type(interface_type_definition, type_resolver, base_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:625
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:720
   def build_interfaces(type_class, interface_names, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:614
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:709
   def build_object_type(object_type_definition, type_resolver, base_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:582
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:677
   def build_scalar_type(scalar_type_definition, type_resolver, base_type, default_resolve:); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:598
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:693
   def build_scalar_type_coerce_method(scalar_class, method_name, default_definition_resolve); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:604
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:699
   def build_union_type(union_type_definition, type_resolver, base_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:555
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:650
   def build_values(type_class, enum_value_definitions, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:633
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:728
   def check_transitive_interfaces(definition, definitions_by_name); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:790
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:885
   def define_field_resolve_method(owner, method_name, field_name, type_resolver); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:651
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:746
   def new_interface_module(name, base_type); end
+
+  # `prev_node` and `dir_node` apply the same directive to one location. Raise if it isn't repeatable.
+  # Unknown directives are skipped here; they're reported when they're applied.
+  #
+  # `location` describes the location in the error message, for example, `scalar T`.
+  #
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:614
+  def raise_if_not_repeatable(prev_node, dir_node, type_resolver, location = T.unsafe(nil)); end
 
   # Modify `types`, replacing any late-bound references to built-in types
   # with their actual definitions.
@@ -12308,120 +12371,140 @@ module GraphQL::Schema::BuildFromDefinition::Builder
   # :call-seq:
   #   replace_late_bound_types_with_built_in(types) -> Object
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:480
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:505
   def replace_late_bound_types_with_built_in(types); end
+
+  # A type definition and its extensions are a single directive location, so a non-repeatable directive
+  # may be applied to only one of them. Extensions are built after definitions, so without this check,
+  # an extension's application would silently replace the definition's.
+  #
+  # This is called for each extension with directives, so documents without them pay nothing.
+  # `applications` holds directive applications by location (type name, or `nil` for the schema);
+  # each location starts with the applications on its definition (`definition_node`), if there is one.
+  #
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:572
+  def validate_extension_directives(ext, definition_node, applications, type_resolver); end
+
+  # Raise if a non-repeatable directive is applied more than once in `dir_nodes`, the directives of one AST node.
+  # These lists are short, so compare each pair rather than allocating a Hash.
+  #
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:593
+  def validate_unique_directives_on_node(dir_nodes, type_resolver); end
 end
+
+# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:556
+GraphQL::Schema::BuildFromDefinition::Builder::EXTENSION_LOCATION_KINDS = T.let(T.unsafe(nil), Hash)
 
 # Every field's resolve methods share these procs. They use the method's name to find the field.
 #
-# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:798
+# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:893
 class GraphQL::Schema::BuildFromDefinition::Builder::FieldResolveMethods
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:799
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:894
   def initialize; end
 
   # Field names by resolve method name
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:817
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:912
   def field_names; end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:822
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:917
   def instance_method_proc; end
 
   # Resolve method names by field name
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:820
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:915
   def method_names; end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:822
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:917
   def singleton_method_proc; end
 end
 
-# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:446
+# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:471
 GraphQL::Schema::BuildFromDefinition::Builder::NullResolveType = T.let(T.unsafe(nil), Proc)
 
 # References between types in this document, recorded while they're built.
 #
-# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:331
+# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:356
 class GraphQL::Schema::BuildFromDefinition::Builder::TypeLinks
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:332
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:357
   def initialize; end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:352
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:377
   def add_argument(argument, argument_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:357
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:382
   def add_reference(member, member_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:341
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:366
   def arguments; end
 
   # True if everything was recorded, so the generic traversal isn't needed
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:344
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:369
   def complete?; end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:348
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:373
   def incomplete!; end
 
   # Hash of type => Array of the fields and arguments that use it (no duplicates, since each one is added once)
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:339
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:364
   def references; end
 end
 
-# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:825
+# pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:920
 class GraphQL::Schema::BuildFromDefinition::Builder::TypeResolver
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:826
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:921
   def initialize(lookup_hash, directives, queued_directives, type_classes, &missing_type_handler); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:846
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:941
   def build_interface=(_arg0); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:850
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:945
   def build_interface_now(interface_name); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:894
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:989
   def call(ast_node); end
 
   # The already-defined directive class named `name`, or `nil` if there isn't one yet
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:879
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:974
   def directive_class(name); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:883
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:978
   def directive_without_arguments?(name); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:869
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:964
   def field_resolve_methods; end
 
   # Like `owner.get_argument(argument_name)`, but cached. Directives are applied after types are built,
   # so their arguments don't change while this cache is used.
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:859
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:954
   def get_argument(owner, argument_name); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:842
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:937
   def interface_module(type_name, base_type); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:848
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:943
   def links; end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:848
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:943
   def links=(_arg0); end
 
   # Directive applications waiting for {Builder#apply_queued_directives}
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:855
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:950
   def queued_directives; end
 
   # Add `type` to the lookup hash. Types call this before building their members, so that references back to them (including cycles) find this type.
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:874
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:969
   def register(type); end
 
   # The class made ahead of time for `type_name` (returned once, to be built), or a new subclass of `base_type`
   #
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:835
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition.rb:930
   def type_class(type_name, base_type); end
 end
 
@@ -12433,18 +12516,20 @@ end
 #
 # Interface/union resolution can be provided as a `resolve_type:` key.
 #
+# Each entry in a type's hash must respond to `call`; anything else is rejected when the map is created.
+#
 # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map/default_resolve.rb:7
 class GraphQL::Schema::BuildFromDefinition::ResolveMap
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:24
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:26
   def initialize(user_resolve_hash); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:64
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:71
   def call(type, field, obj, args, ctx); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:69
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:76
   def coerce_input(type, value, ctx); end
 
-  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:73
+  # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:80
   def coerce_result(type, value, ctx); end
 end
 
@@ -12468,15 +12553,15 @@ class GraphQL::Schema::BuildFromDefinition::ResolveMap::DefaultResolve
   def call(obj, args, ctx); end
 end
 
-# pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:18
+# pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:20
 module GraphQL::Schema::BuildFromDefinition::ResolveMap::NullScalarCoerce
   class << self
-    # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:19
+    # pkg:gem/graphql#lib/graphql/schema/build_from_definition/resolve_map.rb:21
     def call(val, _ctx); end
   end
 end
 
-# pkg:gem/graphql#lib/graphql/schema.rb:2844
+# pkg:gem/graphql#lib/graphql/schema.rb:2843
 module GraphQL::Schema::DefaultTraceClass; end
 
 # Subclasses of this can influence how [GraphQL::Execution::Interpreter](rdoc-ref:GraphQL::Execution::Interpreter) runs queries.
@@ -12745,7 +12830,7 @@ module GraphQL::Schema::Directive::Flagged::VisibleByFlag
 
   class << self
     # pkg:gem/graphql#lib/graphql/schema/directive/flagged.rb:51
-    sig { params(schema_class: Module).void }
+    sig { params(schema_class: T::Module[T.untyped]).void }
     def included(schema_class); end
   end
 end
@@ -14302,11 +14387,11 @@ module GraphQL::Schema::FindInheritedValue
 
   class << self
     # pkg:gem/graphql#lib/graphql/schema/find_inherited_value.rb:13
-    sig { params(child_cls: Module).void }
+    sig { params(child_cls: T::Module[T.untyped]).void }
     def extended(child_cls); end
 
     # pkg:gem/graphql#lib/graphql/schema/find_inherited_value.rb:18
-    sig { params(child_cls: Module).void }
+    sig { params(child_cls: T::Module[T.untyped]).void }
     def included(child_cls); end
   end
 end
@@ -14990,7 +15075,7 @@ module GraphQL::Schema::Member::BaseDSLMethods
   requires_ancestor { Kernel }
   requires_ancestor { Module }
 
-  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:174
+  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:176
   def authorized?(object, context); end
 
   # Call this method to provide a new comment; OR
@@ -15014,10 +15099,10 @@ module GraphQL::Schema::Member::BaseDSLMethods
   # The default name is the Ruby constant name,
   # without any namespaces and with any `-Type` suffix removed
   #
-  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:160
+  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:162
   def default_graphql_name; end
 
-  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:178
+  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:180
   def default_relay?; end
 
   # Call this method to provide a new description; OR
@@ -15084,7 +15169,7 @@ module GraphQL::Schema::Member::BaseDSLMethods
   # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:155
   def unwrap; end
 
-  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:170
+  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:172
   def visible?(context); end
 
   protected
@@ -15093,7 +15178,7 @@ module GraphQL::Schema::Member::BaseDSLMethods
   # The default name is the Ruby constant name,
   # without any namespaces and with any `-Type` suffix removed
   #
-  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:184
+  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:186
   def default_graphql_name=(_arg0); end
 
   # Call this with a new name to override the default name for this schema member; OR
@@ -15112,7 +15197,7 @@ module GraphQL::Schema::Member::BaseDSLMethods
   # :call-seq:
   #   graphql_name(String new_name) -> String
   #
-  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:184
+  # pkg:gem/graphql#lib/graphql/schema/member/base_dsl_methods.rb:186
   def graphql_name=(_arg0); end
 end
 
@@ -15517,11 +15602,11 @@ module GraphQL::Schema::Member::HasAuthorization
 
   class << self
     # pkg:gem/graphql#lib/graphql/schema/member/has_authorization.rb:14
-    sig { params(child_class: Module).void }
+    sig { params(child_class: T::Module[T.untyped]).void }
     def extended(child_class); end
 
     # pkg:gem/graphql#lib/graphql/schema/member/has_authorization.rb:9
-    sig { params(child_class: Module).void }
+    sig { params(child_class: T::Module[T.untyped]).void }
     def included(child_class); end
   end
 end
@@ -15706,7 +15791,7 @@ module GraphQL::Schema::Member::HasDeprecationReason
 
   class << self
     # pkg:gem/graphql#lib/graphql/schema/member/has_deprecation_reason.rb:40
-    sig { params(child_class: Module).void }
+    sig { params(child_class: T::Module[T.untyped]).void }
     def extended(child_class); end
   end
 end
@@ -16120,7 +16205,7 @@ module GraphQL::Schema::Member::HasUnresolvedTypeError
   private
 
   # pkg:gem/graphql#lib/graphql/schema/member/has_unresolved_type_error.rb:12
-  sig { params(child_class: Module).void }
+  sig { params(child_class: T::Module[T.untyped]).void }
   def add_unresolved_type_error(child_class); end
 end
 
@@ -16176,7 +16261,7 @@ module GraphQL::Schema::Member::HasValidators::ClassConfigured::ClassValidators
 end
 
 # pkg:gem/graphql#lib/graphql/schema/member.rb:27
-GraphQL::Schema::Member::InterfaceDefinition = T.type_alias { T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module) }
+GraphQL::Schema::Member::InterfaceDefinition = T.type_alias { T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]) }
 
 # --
 #
@@ -16233,7 +16318,7 @@ module GraphQL::Schema::Member::Scoped
   requires_ancestor { GraphQL::Schema::FindInheritedValue }
 
   # pkg:gem/graphql#lib/graphql/schema/member/scoped.rb:49
-  sig { params(subclass: Module).void }
+  sig { params(subclass: T::Module[T.untyped]).void }
   def inherited(subclass); end
 
   # pkg:gem/graphql#lib/graphql/schema/member/scoped.rb:36
@@ -16263,7 +16348,7 @@ module GraphQL::Schema::Member::Scoped
 end
 
 # pkg:gem/graphql#lib/graphql/schema/member.rb:31
-GraphQL::Schema::Member::TypeDefinition = T.type_alias { T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member)) }
+GraphQL::Schema::Member::TypeDefinition = T.type_alias { T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member)) }
 
 # --
 #
@@ -17340,11 +17425,11 @@ end
 
 # --
 #
-# pkg:gem/graphql#lib/graphql/schema.rb:2821
+# pkg:gem/graphql#lib/graphql/schema.rb:2820
 module GraphQL::Schema::SubclassGetReferencesTo
   requires_ancestor { T.class_of(GraphQL::Schema) }
 
-  # pkg:gem/graphql#lib/graphql/schema.rb:2826
+  # pkg:gem/graphql#lib/graphql/schema.rb:2825
   def get_references_to(type_defn); end
 end
 
@@ -17685,7 +17770,7 @@ module GraphQL::Schema::TypeExpression
       params(
         type_owner: T.any(::GraphQL::Schema::Visibility::Profile, ::GraphQL::Schema::Warden::VisibilityProfile),
         ast_node: ::GraphQL::Language::Nodes::AbstractNode
-      ).returns(T.nilable(T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))))
+      ).returns(T.nilable(T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))))
     end
     def build_type(type_owner, ast_node); end
 
@@ -17694,7 +17779,7 @@ module GraphQL::Schema::TypeExpression
     # pkg:gem/graphql#lib/graphql/schema/type_expression.rb:43
     sig do
       params(
-        type: T.nilable(T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))),
+        type: T.nilable(T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))),
         wrapper_method: ::Symbol
       ).returns(T.nilable(T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull)))
     end
@@ -19466,7 +19551,7 @@ module GraphQL::StaticValidation::ArgumentsAreDefined
   sig do
     params(
       parent: ::GraphQL::Language::Nodes::AbstractNode
-    ).returns(T.nilable(T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member))))
+    ).returns(T.nilable(T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member))))
   end
   def parent_definition(parent); end
 
@@ -19476,7 +19561,7 @@ module GraphQL::StaticValidation::ArgumentsAreDefined
   sig do
     params(
       parent: ::GraphQL::Language::Nodes::AbstractNode,
-      type_defn: T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member))
+      type_defn: T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member))
     ).returns(::String)
   end
   def parent_name(parent, type_defn); end
@@ -19491,7 +19576,7 @@ class GraphQL::StaticValidation::ArgumentsAreDefinedError < ::GraphQL::StaticVal
       name: ::String,
       type: ::String,
       argument_name: ::String,
-      parent: T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member)),
+      parent: T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member)),
       path: T.nilable(T::Array[T.any(::Integer, ::String)]),
       nodes: T.any(::GraphQL::Language::Nodes::AbstractNode, T::Array[::GraphQL::Language::Nodes::AbstractNode])
     ).void
@@ -19512,7 +19597,7 @@ class GraphQL::StaticValidation::ArgumentsAreDefinedError < ::GraphQL::StaticVal
 
   # pkg:gem/graphql#lib/graphql/static_validation/rules/arguments_are_defined_error.rb:14
   sig do
-    returns(T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member)))
+    returns(T.any(::GraphQL::Schema::Field, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Directive), T.class_of(GraphQL::Schema::Member)))
   end
   def parent; end
 
@@ -19567,7 +19652,7 @@ class GraphQL::StaticValidation::BaseVisitor < ::GraphQL::Language::StaticVisito
 
   # pkg:gem/graphql#lib/graphql/static_validation/base_visitor.rb:333
   sig do
-    returns(T::Hash[::GraphQL::Schema::Field, T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))])
+    returns(T::Hash[::GraphQL::Schema::Field, T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))])
   end
   def field_unwrapped_types; end
 
@@ -19613,7 +19698,7 @@ class GraphQL::StaticValidation::BaseVisitor < ::GraphQL::Language::StaticVisito
     #   including_rules(Array[Module | Class] rules) -> Class
     #
     # pkg:gem/graphql#lib/graphql/static_validation/base_visitor.rb:54
-    sig { params(rules: T::Array[Module]).returns(T.class_of(GraphQL::StaticValidation::BaseVisitor)) }
+    sig { params(rules: T::Array[T::Module[T.untyped]]).returns(T.class_of(GraphQL::StaticValidation::BaseVisitor)) }
     def including_rules(rules); end
   end
 end
@@ -19753,7 +19838,7 @@ module GraphQL::StaticValidation::BaseVisitor::ContextMethods
   #
   # pkg:gem/graphql#lib/graphql/static_validation/base_visitor.rb:267
   sig do
-    returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))))
+    returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))))
   end
   def parent_type_definition; end
 
@@ -19766,7 +19851,7 @@ module GraphQL::StaticValidation::BaseVisitor::ContextMethods
   #
   # pkg:gem/graphql#lib/graphql/static_validation/base_visitor.rb:256
   sig do
-    returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))))
+    returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))))
   end
   def type_definition; end
 end
@@ -20093,7 +20178,7 @@ module GraphQL::StaticValidation::FieldsAreDefinedOnType
   sig do
     params(
       context: ::GraphQL::StaticValidation::ValidationContext,
-      parent_type: T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))
+      parent_type: T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))
     ).returns(T::Array[::String])
   end
   def possible_fields(context, parent_type); end
@@ -20249,7 +20334,7 @@ module GraphQL::StaticValidation::FieldsWillMerge
   end
   def add_return_type_conflict(response_key, t1, t2, node1, node2); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:612
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:613
   def cached_sub_fields(node, return_type); end
 
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:103
@@ -20265,6 +20350,11 @@ module GraphQL::StaticValidation::FieldsWillMerge
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:271
   def collect_fields_inner(selections, owner_type:, parents:, response_keys:, visited_fragments:); end
 
+  # Like `serialize_arg`, but with input object fields in a fixed order, because their order doesn't change the value
+  #
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:694
+  def comparable_arg(arg_value); end
+
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:242
   def conflicts; end
 
@@ -20274,10 +20364,10 @@ module GraphQL::StaticValidation::FieldsWillMerge
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:252
   def conflicts_within_selection_set(node, parent_type); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:670
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:671
   def field_group_signature(fields); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:648
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:649
   def field_groups_already_compared?(fields, fields2, mutually_exclusive); end
 
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:439
@@ -20292,7 +20382,7 @@ module GraphQL::StaticValidation::FieldsWillMerge
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:466
   def find_conflict(response_key, field1, field2, mutually_exclusive: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:626
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:627
   def find_conflicts_between(response_keys, response_keys2, mutually_exclusive:); end
 
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:421
@@ -20318,11 +20408,11 @@ module GraphQL::StaticValidation::FieldsWillMerge
   # Previous versions compared the lists of type conditions above each field, position by position,
   # and treated lists with different lengths as mutually exclusive.
   #
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:728
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:743
   sig { params(parents1: T::Array[T.untyped], parents2: T::Array[T.untyped]).returns(T::Boolean) }
   def legacy_mutually_exclusive?(parents1, parents2); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:712
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:725
   sig do
     params(
       field1: ::GraphQL::StaticValidation::FieldsWillMerge::Field,
@@ -20337,7 +20427,7 @@ module GraphQL::StaticValidation::FieldsWillMerge
   sig { params(type1: T.untyped, type2: T.untyped).returns(T::Boolean) }
   def return_types_conflict?(type1, type2); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:678
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:679
   def same_arguments?(field1, field2); end
 
   # Quick check: can the direct children of this selection set possibly conflict?
@@ -20348,16 +20438,16 @@ module GraphQL::StaticValidation::FieldsWillMerge
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:208
   def selections_may_conflict?(selections); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:692
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:705
   def serialize_arg(arg_value); end
 
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:703
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:716
   def serialize_field_args(field); end
 
   # As in the spec (FieldsInSetCanMerge), only fields on different object types are mutually exclusive,
   # even if no runtime object can be selected by both of them.
   #
-  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:719
+  # pkg:gem/graphql#lib/graphql/static_validation/rules/fields_will_merge.rb:732
   sig do
     params(
       field1: ::GraphQL::StaticValidation::FieldsWillMerge::Field,
@@ -20582,8 +20672,8 @@ module GraphQL::StaticValidation::FragmentSpreadsArePossible
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fragment_spreads_are_possible.rb:56
   sig do
     params(
-      parent_type: T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))),
-      child_type: T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member)),
+      parent_type: T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))),
+      child_type: T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member)),
       node: T.any(::GraphQL::Language::Nodes::FragmentSpread, ::GraphQL::Language::Nodes::InlineFragment),
       context: ::GraphQL::StaticValidation::ValidationContext,
       path: T::Array[T.any(::Integer, ::String)]
@@ -20598,7 +20688,7 @@ class GraphQL::StaticValidation::FragmentSpreadsArePossible::FragmentSpread
   sig do
     params(
       node: ::GraphQL::Language::Nodes::FragmentSpread,
-      parent_type: T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))),
+      parent_type: T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))),
       path: T::Array[T.any(::Integer, ::String)]
     ).void
   end
@@ -20610,7 +20700,7 @@ class GraphQL::StaticValidation::FragmentSpreadsArePossible::FragmentSpread
 
   # pkg:gem/graphql#lib/graphql/static_validation/rules/fragment_spreads_are_possible.rb:83
   sig do
-    returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))))
+    returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))))
   end
   def parent_type; end
 
@@ -21419,7 +21509,7 @@ module GraphQL::StaticValidation::RequiredInputObjectAttributesArePresent
     params(
       context: ::GraphQL::StaticValidation::ValidationContext,
       parent: ::GraphQL::Language::Nodes::Argument
-    ).returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))))
+    ).returns(T.nilable(T.any(T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))))
   end
   def get_parent_type(context, parent); end
 
@@ -21716,7 +21806,7 @@ class GraphQL::StaticValidation::ValidationContext
   sig do
     params(
       ast_value: T.untyped,
-      type: T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull, T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module), T.class_of(GraphQL::Schema::Member))
+      type: T.any(::GraphQL::Schema::List, ::GraphQL::Schema::NonNull, T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped]), T.class_of(GraphQL::Schema::Member))
     ).returns(::GraphQL::Query::InputValidationResult)
   end
   def validate_literal(ast_value, type); end
@@ -21777,7 +21867,7 @@ class GraphQL::StaticValidation::Validator
   #   initialize(GraphQL::Schema schema:, Array[#validate(context)] rules:)
   #
   # pkg:gem/graphql#lib/graphql/static_validation/validator.rb:30
-  sig { params(schema: T.class_of(GraphQL::Schema), rules: T::Array[Module]).void }
+  sig { params(schema: T.class_of(GraphQL::Schema), rules: T::Array[T::Module[T.untyped]]).void }
   def initialize(schema:, rules: T.unsafe(nil)); end
 
   # Invoked when static validation times out.
@@ -26463,17 +26553,17 @@ module GraphQL::Types::Relay::ConnectionBehaviors
   # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:15
   def cursor_from_node(*, **, &); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:214
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:228
   def edges; end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:224
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:238
   def nodes; end
 
   # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:15
   def parent(*, **, &); end
 
   class << self
-    # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:209
+    # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:223
     def add_page_info_field(obj_type); end
 
     # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:17
@@ -26481,31 +26571,40 @@ module GraphQL::Types::Relay::ConnectionBehaviors
   end
 end
 
-# pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:33
+# --
+#
+# pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:34
 module GraphQL::Types::Relay::ConnectionBehaviors::ClassMethods
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:136
+  requires_ancestor { Kernel }
+
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:141
   def authorized?(obj, ctx); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:54
+  # `authorized?` above always returns `true`, so it only needs to be called when a class overrides it.
+  #
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:146
+  def authorizes?(ctx); end
+
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:59
   def default_broadcastable(new_value); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:50
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:55
   def default_broadcastable?; end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:46
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:51
   def default_relay?; end
 
   # **Returns**
   #
   # - `Class`
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:66
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:71
   def edge_class; end
 
   # Set the default `edge_nullable` for this class and its child classes. (Defaults to `true`.)
   # Use `edge_nullable(false)` in your base class to make non-null `edge` fields.
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:167
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:181
   def edge_nullable(new_value = T.unsafe(nil)); end
 
   # Configure this connection to return `edges` and `nodes` based on `edge_type_class`.
@@ -26526,53 +26625,53 @@ module GraphQL::Types::Relay::ConnectionBehaviors::ClassMethods
   # :call-seq:
   #   edge_type(edge_type_class, edge_class:, node_type:, nodes_field:, node_nullable:, edges_nullable:, edge_nullable:, Hash field_options:)
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:85
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:90
   def edge_type(edge_type_class, edge_class: T.unsafe(nil), node_type: T.unsafe(nil), nodes_field: T.unsafe(nil), node_nullable: T.unsafe(nil), edges_nullable: T.unsafe(nil), edge_nullable: T.unsafe(nil), field_options: T.unsafe(nil)); end
 
   # Set the default `edges_nullable` for this class and its child classes. (Defaults to `true`.)
   # Use `edges_nullable(false)` in your base class to make non-null `edges` fields.
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:157
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:171
   def edges_nullable(new_value = T.unsafe(nil)); end
 
   # Set the default `nodes_field` for this class and its child classes. (Defaults to `true`.)
   # Use `nodes_field(false)` in your base class to prevent adding of a nodes field.
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:177
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:191
   def has_nodes_field(new_value = T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:34
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:39
   def inherited(child_class); end
 
   # Set the default `node_nullable` for this class and its child classes. (Defaults to `true`.)
   # Use `node_nullable(false)` in your base class to make non-null `node` and `nodes` fields.
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:147
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:161
   def node_nullable(new_value = T.unsafe(nil)); end
 
   # **Returns**
   #
   # - `Class`
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:61
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:66
   def node_type; end
 
   # Add the shortcut `nodes` field to this connection and its subclasses
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:132
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:137
   def nodes_field(node_nullable: T.unsafe(nil), field_options: T.unsafe(nil)); end
 
   # The connection will skip auth on its nodes if the node_type is configured for that
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:119
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:124
   def reauthorize_scoped_objects(new_value = T.unsafe(nil)); end
 
   # Filter this list according to the way its node type would scope them
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:114
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:119
   def scope_items(items, context); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:140
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:154
   def visible?(ctx); end
 
   protected
@@ -26581,7 +26680,7 @@ module GraphQL::Types::Relay::ConnectionBehaviors::ClassMethods
   #
   # - `Class`
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:187
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:201
   def edge_class=(_arg0); end
 
   # Configure this connection to return `edges` and `nodes` based on `edge_type_class`.
@@ -26602,19 +26701,19 @@ module GraphQL::Types::Relay::ConnectionBehaviors::ClassMethods
   # :call-seq:
   #   edge_type(edge_type_class, edge_class:, node_type:, nodes_field:, node_nullable:, edges_nullable:, edge_nullable:, Hash field_options:)
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:187
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:201
   def edge_type=(_arg0); end
 
   # **Returns**
   #
   # - `Class`
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:187
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:201
   def node_type=(_arg0); end
 
   private
 
-  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:191
+  # pkg:gem/graphql#lib/graphql/types/relay/connection_behaviors.rb:205
   def define_nodes_field(nullable, field_options: T.unsafe(nil)); end
 end
 
@@ -26635,27 +26734,36 @@ module GraphQL::Types::Relay::EdgeBehaviors
   end
 end
 
-# pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:34
+# --
+#
+# pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:35
 module GraphQL::Types::Relay::EdgeBehaviors::ClassMethods
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:83
+  requires_ancestor { Kernel }
+
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:88
   def authorized?(obj, ctx); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:50
+  # `authorized?` above always returns `true`, so it only needs to be called when a class overrides it.
+  #
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:93
+  def authorizes?(ctx); end
+
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:55
   def default_broadcastable(new_value); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:46
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:51
   def default_broadcastable?; end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:42
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:47
   def default_relay?; end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:35
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:40
   def inherited(child_class); end
 
   # Set the default `node_nullable` for this class and its child classes. (Defaults to `true`.)
   # Use `node_nullable(false)` in your base class to make non-null `node` field.
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:93
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:107
   def node_nullable(new_value = T.unsafe(nil)); end
 
   # Get or set the Object type that this edge wraps.
@@ -26669,10 +26777,10 @@ module GraphQL::Types::Relay::EdgeBehaviors::ClassMethods
   # :call-seq:
   #   node_type(Class node_type, bool null:, Hash field_options:)
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:64
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:69
   def node_type(node_type = T.unsafe(nil), null: T.unsafe(nil), field_options: T.unsafe(nil)); end
 
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:87
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:101
   def visible?(ctx); end
 
   protected
@@ -26680,7 +26788,7 @@ module GraphQL::Types::Relay::EdgeBehaviors::ClassMethods
   # Set the default `node_nullable` for this class and its child classes. (Defaults to `true`.)
   # Use `node_nullable(false)` in your base class to make non-null `node` field.
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:103
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:117
   def node_nullable=(_arg0); end
 
   # Get or set the Object type that this edge wraps.
@@ -26694,7 +26802,7 @@ module GraphQL::Types::Relay::EdgeBehaviors::ClassMethods
   # :call-seq:
   #   node_type(Class node_type, bool null:, Hash field_options:)
   #
-  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:103
+  # pkg:gem/graphql#lib/graphql/types/relay/edge_behaviors.rb:117
   def node_type=(_arg0); end
 end
 
@@ -26816,7 +26924,7 @@ module GraphQL::Types::Relay::NodeBehaviors
 
   class << self
     # pkg:gem/graphql#lib/graphql/types/relay/node_behaviors.rb:15
-    sig { params(child_module: T.all(::GraphQL::Schema::Interface::DefinitionMethods, Module)).void }
+    sig { params(child_module: T.all(::GraphQL::Schema::Interface::DefinitionMethods, T::Module[T.untyped])).void }
     def included(child_module); end
   end
 end
@@ -26835,7 +26943,7 @@ module GraphQL::Types::Relay::NodeBehaviors::ExecutionMethods
   def default_global_id(object, context); end
 
   # pkg:gem/graphql#lib/graphql/types/relay/node_behaviors.rb:42
-  sig { params(child_class: Module).void }
+  sig { params(child_class: T::Module[T.untyped]).void }
   def included(child_class); end
 end
 

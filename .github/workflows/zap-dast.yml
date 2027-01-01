@@ -14,50 +14,51 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Create ZAP Auth Config
+      - name: Run ZAP Automation Framework Scan
+        uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
+        continue-on-error: true
         env:
-          ZAP_DAST_TOKEN: ${{ secrets.ZAP_DAST_TOKEN }}
-        run: |
-          cat << 'EOF' > zap-auth.prop
-          replacer.full_list(0).description=dast-auth
-          replacer.full_list(0).enabled=true
-          replacer.full_list(0).matchtype=REQ_HEADER
-          replacer.full_list(0).matchstr=X-ZAP-DAST-Token
-          replacer.full_list(0).regex=false
-          EOF
-          printf 'replacer.full_list(0).url=https://([^/]+\\.)?%s.*\n' "${{ vars.ZAP_AUTH_HEADER_SITE }}" >> zap-auth.prop
-          printf 'replacer.full_list(0).replacement=%s\n' "$ZAP_DAST_TOKEN" >> zap-auth.prop
-
-      - name: Run ZAP Baseline Scan
-        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25
+          DAST_TARGET_URL: ${{ vars.DAST_TARGET_URL }}
         with:
-          target: ${{ vars.DAST_TARGET_URL }}
-          rules_file_name: '.zap/rules.tsv'
-          cmd_options: '-z "-configfile /zap/wrk/zap-auth.prop"'
-          allow_issue_writing: false # Prevents duplicate GitHub Issues since alerts go to Code Scanning
-          fail_action: false # Recommended when sending findings to Code Scanning so warnings don't mark the job red
+          plan: '.zap/zap.yaml'
+          cmd_options: >-
+            -config replacer.full_list(0).description=dast-auth
+            -config replacer.full_list(0).enabled=true
+            -config replacer.full_list(0).matchtype=REQ_HEADER
+            -config replacer.full_list(0).matchstr=X-ZAP-DAST-Token
+            -config replacer.full_list(0).regex=false
+            -config 'replacer.full_list(0).url=https://([^/]+\.)?${{ vars.ZAP_AUTH_HEADER_SITE }}.*'
+            -config 'replacer.full_list(0).replacement=${{ secrets.ZAP_DAST_TOKEN }}'
+          docker_env_vars: |
+            DAST_TARGET_URL
 
-      - name: Clean up ZAP Auth Config
-        if: always()
-        run: rm -f zap-auth.prop
-
-      - name: Convert ZAP report to SARIF
-        if: always()
-        continue-on-error: true # Lets the workflow proceed after results.sarif is generated
-        uses: SvanBoxel/zaproxy-to-ghas@75108d871da28d75dc07ef093cc74fc2b3f174e6
+      - name: Normalize SARIF URIs for GitHub Code Scanning
+        if: always() && hashFiles('results.sarif.json') != ''
+        run: |
+          jq '
+            .runs[].results[].locations[]?.physicalLocation.artifactLocation |= (
+              .uri |= (
+                sub("^https?://[^/]+/?"; "")
+                | sub("[?#].*$"; "")
+                | if . == "" then "index.html" else . end
+              )
+              | .uriBaseId = "%SRCROOT%"
+            )
+          ' results.sarif.json > results.fixed.sarif.json
+          mv results.fixed.sarif.json results.sarif.json
 
       - name: Upload SARIF Artifact
-        if: always() && hashFiles('results.sarif') != ''
-        uses: actions/upload-artifact@v7
+        if: always() && hashFiles('results.sarif.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ZAProxy-sarif-report
-          path: results.sarif
+          path: results.sarif.json
 
       - name: Upload SARIF to GitHub Code Scanning
-        if: always() && hashFiles('results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('results.sarif.json') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: results.sarif
+          sarif_file: results.sarif.json
           category: zap-dast

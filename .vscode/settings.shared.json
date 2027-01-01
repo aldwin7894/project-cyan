@@ -46,7 +46,10 @@
     "erb": "html"
   },
   "erb-formatter.lineLength": 500,
-  "rubyLsp.formatter": "rubocop",
+  "rubyLsp.formatter": "rubocop_internal",
+  "rubyLsp.linters": [
+    "rubocop_internal"
+  ],
   "rubyLsp.enabledFeatures": {
     "codeActions": true,
     "diagnostics": true,

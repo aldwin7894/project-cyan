@@ -563,7 +563,6 @@
 #   and +SPECIAL-USE+.</em>
 #
 # ==== RFC2087: +QUOTA+
-# +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
 # - Obsoleted by <tt>QUOTA=RES-*</tt> [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]],
 #   although the commands are backward compatible.
 # - #getquota: returns the resource usage and limits for a quota root
@@ -691,14 +690,17 @@
 # - Updates #status with support for the +MAILBOXID+ status attribute.
 #
 # ==== RFC9208: <tt>QUOTA=RES-*</tt>
-# +NOTE:+ Only the +STORAGE+ quota resource type is currently supported.
-# - Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
-#   extension and provides strict semantics for different resource types.
+# Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+# extension and provides strict semantics for different resource types.
 # - #getquota: returns the resource usage and limits for a quota root
 # - #getquotaroot: returns the list of quota roots for a mailbox, as well as
 #   their resource usage and limits.
+# - Updates #status with <tt>\DELETED</tt> and +DELETED-STORAGE+ attributes.
+#
+# ==== RFC9208: <tt>QUOTASET</tt>
+# Obsoletes the +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+# extension.
 # - #setquota: sets the resource limits for a given quota root.
-# - Updates #status with <tt>"DELETED"</tt> and +DELETED-STORAGE+ attributes.
 #
 # ==== RFC9394: +PARTIAL+
 # - Updates #search, #uid_search with the +PARTIAL+ return option which adds
@@ -914,11 +916,10 @@
 # * {IMAP URLAUTH Access Identifiers and Prefixes}[https://www.iana.org/assignments/urlauth-access-ids/urlauth-access-ids.xhtml]
 # * {IMAP URLAUTH Authorization Mechanism Registry}[https://www.iana.org/assignments/urlauth-authorization-mechanism-registry/urlauth-authorization-mechanism-registry.xhtml]
 #
-# pkg:gem/net-imap#lib/net/imap.rb:935
+# pkg:gem/net-imap#lib/net/imap.rb:937
 class Net::IMAP < ::Net::Protocol
   include ::Net::IMAP::DeprecatedClientOptions
   include ::MonitorMixin
-  extend ::Net::IMAP::Authenticators
 
   # Creates a new Net::IMAP object and connects it to the specified
   # +host+.
@@ -1030,7 +1031,7 @@ class Net::IMAP < ::Net::Protocol
   # [Net::IMAP::ByeResponseError]
   #   Connected to the host successfully, but it immediately said goodbye.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1236
+  # pkg:gem/net-imap#lib/net/imap.rb:1238
   def initialize(host, port_or_options = T.unsafe(nil), *deprecated, **options); end
 
   # Adds a response handler. For example, to detect when
@@ -1051,7 +1052,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #remove_response_handler, #response_handlers
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3648
+  # pkg:gem/net-imap#lib/net/imap.rb:3759
   def add_response_handler(handler = T.unsafe(nil), &block); end
 
   # Sends an {APPEND command [IMAP4rev1 §6.3.11]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.11]
@@ -1091,7 +1092,7 @@ class Net::IMAP < ::Net::Protocol
   # TODO: add MULTIAPPEND support
   # ++
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2294
+  # pkg:gem/net-imap#lib/net/imap.rb:2405
   def append(mailbox, message, flags = T.unsafe(nil), date_time = T.unsafe(nil)); end
 
   # Returns whether the server supports a given SASL +mechanism+ for use with
@@ -1106,7 +1107,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #authenticate, #auth_mechanisms, #capable?, #capabilities
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1447
+  # pkg:gem/net-imap#lib/net/imap.rb:1449
   def auth_capable?(mechanism); end
 
   # Returns the #authenticate mechanisms that the server claims to support.
@@ -1130,7 +1131,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #authenticate, #auth_capable?, #capabilities
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1430
+  # pkg:gem/net-imap#lib/net/imap.rb:1432
   def auth_mechanisms; end
 
   # :call-seq:
@@ -1244,7 +1245,7 @@ class Net::IMAP < ::Net::Protocol
   # completes.  If the TaggedResponse to #authenticate includes updated
   # capabilities, they will be cached.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1751
+  # pkg:gem/net-imap#lib/net/imap.rb:1753
   def authenticate(*args, sasl_ir: T.unsafe(nil), **props, &callback); end
 
   # Returns the server capabilities.  When available, cached capabilities are
@@ -1259,7 +1260,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #capable?, #auth_capable?, #auth_mechanisms, #capability, #enable
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1406
+  # pkg:gem/net-imap#lib/net/imap.rb:1408
   def capabilities; end
 
   # Returns whether capabilities have been cached.  When true, #capable? and
@@ -1269,7 +1270,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #capable?, #capability, #clear_cached_capabilities
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1457
+  # pkg:gem/net-imap#lib/net/imap.rb:1459
   def capabilities_cached?; end
 
   # Sends a {CAPABILITY command [IMAP4rev1 §6.1.1]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.1.1]
@@ -1291,10 +1292,10 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #capable?, #auth_capable?, #capability, #enable
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1495
+  # pkg:gem/net-imap#lib/net/imap.rb:1497
   def capability; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:1393
+  # pkg:gem/net-imap#lib/net/imap.rb:1395
   def capability?(capability); end
 
   # Returns whether the server supports a given +capability+.  When available,
@@ -1308,7 +1309,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #auth_capable?, #capabilities, #capability, #enable
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1392
+  # pkg:gem/net-imap#lib/net/imap.rb:1394
   def capable?(capability); end
 
   # Sends a {CHECK command [IMAP4rev1 §6.4.1]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.4.1]
@@ -1318,7 +1319,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #idle, #noop
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2309
+  # pkg:gem/net-imap#lib/net/imap.rb:2420
   def check; end
 
   # Clears capabilities that have been remembered by the Net::IMAP client.
@@ -1331,7 +1332,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #capable?, #capability, #capabilities_cached?
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1470
+  # pkg:gem/net-imap#lib/net/imap.rb:1472
   def clear_cached_capabilities; end
 
   # :call-seq:
@@ -1346,7 +1347,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #extract_responses, #responses, #response_handlers
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3577
+  # pkg:gem/net-imap#lib/net/imap.rb:3688
   def clear_responses(type = T.unsafe(nil)); end
 
   # Sends a {CLOSE command [IMAP4rev1 §6.4.2]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.4.2]
@@ -1356,7 +1357,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #unselect
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2319
+  # pkg:gem/net-imap#lib/net/imap.rb:2430
   def close; end
 
   # The client configuration.  See Net::IMAP::Config.
@@ -1364,7 +1365,7 @@ class Net::IMAP < ::Net::Protocol
   # By default, the client's local configuration inherits from the global
   # Net::IMAP.config.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1011
+  # pkg:gem/net-imap#lib/net/imap.rb:1013
   def config; end
 
   # Returns the current connection state.
@@ -1427,7 +1428,7 @@ class Net::IMAP < ::Net::Protocol
   # Before the server greeting, the state is +not_authenticated+.
   # After the connection closes, the state remains +logout+.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1124
+  # pkg:gem/net-imap#lib/net/imap.rb:1126
   def connection_state; end
 
   # Sends a {COPY command [IMAP4rev1 §6.4.7]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.4.7]
@@ -1448,7 +1449,7 @@ class Net::IMAP < ::Net::Protocol
   # When UIDONLY[https://www.rfc-editor.org/rfc/rfc9586.html] is enabled, the
   # +COPY+ command is prohibited.  Use #uid_copy instead.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3059
+  # pkg:gem/net-imap#lib/net/imap.rb:3170
   def copy(set, mailbox); end
 
   # Sends a {CREATE command [IMAP4rev1 §6.3.3]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.3]
@@ -1459,7 +1460,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #rename, #delete
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1862
+  # pkg:gem/net-imap#lib/net/imap.rb:1864
   def create(mailbox); end
 
   # Sends a {DELETE command [IMAP4rev1 §6.3.4]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.4]
@@ -1471,7 +1472,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #create, #rename
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1874
+  # pkg:gem/net-imap#lib/net/imap.rb:1876
   def delete(mailbox); end
 
   # Disconnects from the server.
@@ -1483,14 +1484,14 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #logout, #logout!
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1355
+  # pkg:gem/net-imap#lib/net/imap.rb:1357
   def disconnect(timeout: T.unsafe(nil)); end
 
   # Returns true if disconnected from the server.
   #
   # Related: #logout, #disconnect
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1378
+  # pkg:gem/net-imap#lib/net/imap.rb:1380
   def disconnected?; end
 
   # Sends an {ENABLE command [RFC5161 §3.2]}[https://www.rfc-editor.org/rfc/rfc5161#section-3.1]
@@ -1588,7 +1589,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # <em>Caution is advised.</em>
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3310
+  # pkg:gem/net-imap#lib/net/imap.rb:3421
   def enable(*capabilities); end
 
   # Returns a set of enabled capabilities for the connection, as upper-cased
@@ -1596,7 +1597,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # See #enable and #enabled?.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3358
+  # pkg:gem/net-imap#lib/net/imap.rb:3469
   def enabled; end
 
   # Returns whether +capability+ is in the set of #enabled capabilities,
@@ -1607,7 +1608,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # See #enable and #utf8_enabled?.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3339
+  # pkg:gem/net-imap#lib/net/imap.rb:3450
   def enabled?(capability); end
 
   # Sends a {EXAMINE command [IMAP4rev1 §6.3.2]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.2]
@@ -1620,7 +1621,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #select
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1844
+  # pkg:gem/net-imap#lib/net/imap.rb:1846
   def examine(mailbox, condstore: T.unsafe(nil)); end
 
   # call-seq:
@@ -1650,7 +1651,7 @@ class Net::IMAP < ::Net::Protocol
   # returns VanishedData, which contains UIDs---<em>not message sequence
   # numbers</em>.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2367
+  # pkg:gem/net-imap#lib/net/imap.rb:2478
   def expunge; end
 
   # :call-seq:
@@ -1665,7 +1666,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #responses, #clear_responses
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3601
+  # pkg:gem/net-imap#lib/net/imap.rb:3712
   def extract_responses(type); end
 
   # :call-seq:
@@ -1726,7 +1727,7 @@ class Net::IMAP < ::Net::Protocol
   # When UIDONLY[https://www.rfc-editor.org/rfc/rfc9586.html] is enabled, the
   # +FETCH+ command is prohibited.  Use #uid_fetch instead.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2901
+  # pkg:gem/net-imap#lib/net/imap.rb:3012
   def fetch(*, **, &); end
 
   # Sends a {GETACL command [RFC4314 §3.3]}[https://www.rfc-editor.org/rfc/rfc4314#section-3.3]
@@ -1740,21 +1741,25 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +ACL+
   # [RFC4314[https://www.rfc-editor.org/rfc/rfc4314]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2166
+  # pkg:gem/net-imap#lib/net/imap.rb:2270
   def getacl(mailbox); end
 
-  # Sends a {GETQUOTA command [RFC2087 §4.2]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.2]
+  # Sends a +GETQUOTA+ command
+  # {[RFC9208 §4.1.1]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.1]
+  # {[RFC2087 §4.2]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.2]
   # for the +quota_root+.  If this quota root exists, then an array
-  # containing a MailboxQuota object is returned.
+  # containing a QuotaData or MailboxQuota object is returned.
   #
   # The names of quota roots that are applicable to a particular mailbox can
   # be discovered with #getquotaroot.
   #
-  # *NOTE:* Currently, Net::IMAP only supports +QUOTA+ responses with a single
-  # resource type.  This is usually +STORAGE+, but you may need to verify this
-  # with UntaggedResponse#raw_data.
+  # >>>
+  #   *NOTE:* Full support for +QUOTA+ responses requires setting
+  #   Config#use_deprecated_mailbox_quota to `false`.
   #
-  # Related: #getquotaroot, #setquota, MailboxQuota
+  #   See also QuotaData#to_deprecated_mailbox_quota for more details.
+  #
+  # Related: #getquotaroot, #setquota
   #
   # ==== Capabilities
   #
@@ -1763,19 +1768,23 @@ class Net::IMAP < ::Net::Protocol
   # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] for each supported
   # resource type.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2100
+  # pkg:gem/net-imap#lib/net/imap.rb:2110
   def getquota(quota_root); end
 
-  # Sends a {GETQUOTAROOT command [RFC2087 §4.3]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.3]
+  # Sends a +GETQUOTAROOT+ command
+  # {[RFC9208 §4.1.2]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.2]
+  # {[RFC2087 §4.3]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.3]
   # along with the specified +mailbox+.  This command is generally available
   # to both admin and user.  If this mailbox exists, it returns an array
-  # containing objects of type MailboxQuotaRoot and MailboxQuota.
+  # containing objects of type MailboxQuotaRoot and QuotaData or MailboxQuota.
   #
-  # *NOTE:* Currently, Net::IMAP only supports +QUOTA+ responses with a single
-  # resource type.  This is usually +STORAGE+, but you may need to verify this
-  # with UntaggedResponse#raw_data.
+  # >>>
+  #   *NOTE:* Full support for +QUOTA+ responses requires setting
+  #   Config#use_deprecated_mailbox_quota to `false`.
   #
-  # Related: #getquota, #setquota, MailboxQuotaRoot, MailboxQuota
+  #   See also QuotaData#to_deprecated_mailbox_quota for more details.
+  #
+  # Related: #getquota, #setquota
   #
   # ==== Capabilities
   #
@@ -1784,17 +1793,17 @@ class Net::IMAP < ::Net::Protocol
   # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] for each supported
   # resource type.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2071
+  # pkg:gem/net-imap#lib/net/imap.rb:2077
   def getquotaroot(mailbox); end
 
   # Returns the initial greeting sent by the server, an UntaggedResponse.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1005
+  # pkg:gem/net-imap#lib/net/imap.rb:1007
   def greeting; end
 
   # The hostname this client connected to
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1037
+  # pkg:gem/net-imap#lib/net/imap.rb:1039
   def host; end
 
   # Sends an {ID command [RFC2971 §3.1]}[https://www.rfc-editor.org/rfc/rfc2971#section-3.1]
@@ -1820,7 +1829,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +ID+
   # [RFC2971[https://www.rfc-editor.org/rfc/rfc2971]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1524
+  # pkg:gem/net-imap#lib/net/imap.rb:1526
   def id(client_id = T.unsafe(nil)); end
 
   # Sends an {IDLE command [RFC2177 §3]}[https://www.rfc-editor.org/rfc/rfc6851#section-3]
@@ -1853,7 +1862,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include either +IMAP4rev2+ or +IDLE+
   # [RFC2177[https://www.rfc-editor.org/rfc/rfc2177]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3391
+  # pkg:gem/net-imap#lib/net/imap.rb:3502
   def idle(timeout = T.unsafe(nil), &response_handler); end
 
   # Leaves IDLE, allowing #idle to return.
@@ -1864,10 +1873,10 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #idle
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3432
+  # pkg:gem/net-imap#lib/net/imap.rb:3543
   def idle_done; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:1031
+  # pkg:gem/net-imap#lib/net/imap.rb:1033
   def idle_response_timeout; end
 
   # Returns a string representation of +self+, showing basic client state
@@ -1891,7 +1900,7 @@ class Net::IMAP < ::Net::Protocol
   #   imap.starttls verify_mode: OpenSSL::SSL::VERIFY_NONE
   #   imap.inspect #=> "#<Net::IMAP imap.example.net:993 TLS (NOT VERIFIED) not_authenticated>"
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1302
+  # pkg:gem/net-imap#lib/net/imap.rb:1304
   def inspect; end
 
   # Sends a {LIST command [IMAP4rev1 §6.3.8]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.8]
@@ -1925,7 +1934,7 @@ class Net::IMAP < ::Net::Protocol
   # TODO: support LIST-EXTENDED extension [RFC5258].  Needed for IMAP4rev2.
   # ++
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1946
+  # pkg:gem/net-imap#lib/net/imap.rb:1948
   def list(refname, mailbox); end
 
   # Sends a {LOGIN command [IMAP4rev1 §6.2.3]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.2.3]
@@ -1954,7 +1963,7 @@ class Net::IMAP < ::Net::Protocol
   # The TaggedResponse to #login may include updated capabilities in its
   # ResponseCode.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1783
+  # pkg:gem/net-imap#lib/net/imap.rb:1785
   def login(user, password); end
 
   # Sends a {LOGOUT command [IMAP4rev1 §6.1.3]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.1.3]
@@ -1963,7 +1972,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #disconnect, #logout!
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1552
+  # pkg:gem/net-imap#lib/net/imap.rb:1554
   def logout; end
 
   # Calls #logout then, after receiving the TaggedResponse for the +LOGOUT+,
@@ -1980,7 +1989,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #logout, #disconnect
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1569
+  # pkg:gem/net-imap#lib/net/imap.rb:1571
   def logout!; end
 
   # Sends a {LSUB command [IMAP4rev1 §6.3.9]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.9]
@@ -1992,13 +2001,13 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #subscribe, #unsubscribe, #list, MailboxList
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2181
+  # pkg:gem/net-imap#lib/net/imap.rb:2285
   def lsub(refname, mailbox); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:1032
+  # pkg:gem/net-imap#lib/net/imap.rb:1034
   def max_response_size; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:1033
+  # pkg:gem/net-imap#lib/net/imap.rb:1035
   def max_response_size=(val); end
 
   # Sends a {MOVE command [RFC6851 §3.1]}[https://www.rfc-editor.org/rfc/rfc6851#section-3.1]
@@ -2023,7 +2032,7 @@ class Net::IMAP < ::Net::Protocol
   # When UIDONLY[https://www.rfc-editor.org/rfc/rfc9586.html] is enabled, the
   # +MOVE+ command is prohibited.  Use #uid_move instead.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3100
+  # pkg:gem/net-imap#lib/net/imap.rb:3211
   def move(set, mailbox); end
 
   # Sends a {NAMESPACE command [RFC2342 §5]}[https://www.rfc-editor.org/rfc/rfc2342#section-5]
@@ -2077,7 +2086,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include either +IMAP4rev2+ or +NAMESPACE+
   # [RFC2342[https://www.rfc-editor.org/rfc/rfc2342]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2003
+  # pkg:gem/net-imap#lib/net/imap.rb:2005
   def namespace; end
 
   # Sends a {NOOP command [IMAP4rev1 §6.1.2]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.1.2]
@@ -2093,24 +2102,24 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #idle, #check
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1543
+  # pkg:gem/net-imap#lib/net/imap.rb:1545
   def noop; end
 
   # :stopdoc:
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1030
+  # pkg:gem/net-imap#lib/net/imap.rb:1032
   def open_timeout; end
 
   # The port this client connected to
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1040
+  # pkg:gem/net-imap#lib/net/imap.rb:1042
   def port; end
 
   # Removes the response handler.
   #
   # Related: #add_response_handler, #response_handlers
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3658
+  # pkg:gem/net-imap#lib/net/imap.rb:3769
   def remove_response_handler(handler); end
 
   # Sends a {RENAME command [IMAP4rev1 §6.3.5]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.5]
@@ -2123,7 +2132,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #create, #delete
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1887
+  # pkg:gem/net-imap#lib/net/imap.rb:1889
   def rename(mailbox, newname); end
 
   # Returns all response handlers, including those that are added internally
@@ -2140,7 +2149,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #add_response_handler, #remove_response_handler
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3627
+  # pkg:gem/net-imap#lib/net/imap.rb:3738
   def response_handlers; end
 
   # :call-seq:
@@ -2239,7 +2248,7 @@ class Net::IMAP < ::Net::Protocol
   # return the TaggedResponse directly, #add_response_handler must be used to
   # handle all response codes.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3543
+  # pkg:gem/net-imap#lib/net/imap.rb:3654
   def responses(type = T.unsafe(nil)); end
 
   # :call-seq:
@@ -2654,7 +2663,7 @@ class Net::IMAP < ::Net::Protocol
   # When UIDONLY[https://www.rfc-editor.org/rfc/rfc9586.html] is enabled,
   # the +SEARCH+ command is prohibited.  Use #uid_search instead.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2812
+  # pkg:gem/net-imap#lib/net/imap.rb:2923
   def search(*, **, &); end
 
   # Sends a {SELECT command [IMAP4rev1 §6.3.1]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.1]
@@ -2691,7 +2700,7 @@ class Net::IMAP < ::Net::Protocol
   #   imap.select("mbox", condstore: true)
   #   modseq = imap.responses("HIGHESTMODSEQ", &:last)
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1824
+  # pkg:gem/net-imap#lib/net/imap.rb:1826
   def select(mailbox, condstore: T.unsafe(nil)); end
 
   # Sends a {SETACL command [RFC4314 §3.1]}[https://www.rfc-editor.org/rfc/rfc4314#section-3.1]
@@ -2706,33 +2715,99 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +ACL+
   # [RFC4314[https://www.rfc-editor.org/rfc/rfc4314]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2148
+  # pkg:gem/net-imap#lib/net/imap.rb:2252
   def setacl(mailbox, user, rights); end
 
-  # Sends a {SETQUOTA command [RFC2087 §4.1]}[https://www.rfc-editor.org/rfc/rfc2087#section-4.1]
-  # along with the specified +quota_root+ and +storage_limit+.  If
-  # +storage_limit+ is +nil+, resource limits are unset for that quota root.
-  # If +storage_limit+ is a number, it sets the +STORAGE+ resource limit.
+  # :call-seq:
+  #   setquota(quota_root, limits)
+  #   setquota(quota_data, limits)
+  #
+  # Sends a +SETQUOTA+ command
+  # {[RFC9208 §4.1.3]}[https://www.rfc-editor.org/rfc/rfc9208.html#section-4.1.3]
+  # {[RFC2087 §4.1]}[https://www.rfc-editor.org/rfc/rfc2087.html#section-4.1]
+  # along with the specified +quota_root+ and +limits+.
+  #
+  # Typically one needs to be logged in as a server admin for this to work.
+  #
+  # >>>
+  #   *NOTE:* Full support for +QUOTA+ responses requires setting
+  #   Config#use_deprecated_mailbox_quota to `false`.
+  #
+  #   See also QuotaData#to_deprecated_mailbox_quota for more details.
+  #
+  # Related: #getquota, #getquotaroot
+  #
+  # ==== Change all limits
+  #
+  # Resource limits for the named +quota_root+ will be changed to +limits+.
+  # Any previous limits for the named +quota_root+ that are not explicitly
+  # named will be discarded.
+  #
+  # When +limits+ is +nil+, all resource limits are unset for that quota root.
+  #
+  # When +limits+ is a number, it sets the +STORAGE+ resource limit and unsets
+  # all others.
   #
   #   imap.setquota "#user/alice", 100
   #   imap.getquota "#user/alice"
   #   # => [#<struct Net::IMAP::MailboxQuota mailbox="#user/alice" usage=54 quota=100>]
   #
-  # Typically one needs to be logged in as a server admin for this to work.
+  # When +limits+ is a hash of resource type names and limits, the resource
+  # limits for the named quota root are changed to those limits.
   #
-  # *NOTE:* Currently, Net::IMAP only supports setting +STORAGE+ quota limits.
+  #   imap.setquota "#user/alice", { storage: 1024, message: 100 }
+  #   imap.getquota "#user/alice"
+  #   # => [#<data Net::IMAP::QuotaData quota_root="#user/alice"
+  #   #       resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1024>,
+  #   #                  #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>]
   #
-  # Related: #getquota, #getquotaroot
+  # Symbol resource names will have underscores transformed into dashes, so
+  # +:annotation_storage+ can be used instead of <tt>ANNOTATION-STORAGE</tt>.
+  #
+  # +limits+ may also be given as an array (nested or flat) of resource types
+  # and limits.  For example, the following commands are all identical:
+  #
+  #   imap.setquota "#user/alice", {storage: 1024, message: 100}
+  #   imap.setquota "#user/alice", storage: 1024, message: 100
+  #   imap.setquota "#user/alice", [[:storage, 1024], [:message, 100]]
+  #   imap.setquota "#user/alice", [:storage, 1024, :message, 100]
+  #   imap.setquota "#user/alice", %w[STORAGE 1024 MESSAGE 100]
+  #
+  # ==== Partial updates
+  #
+  # To update some resources while leaving others unchanged, provide the
+  # original QuotaData.  +quota_root+ will be taken from +quota_data+, and
+  # +limits+ <em>must be a hash</em> which will be merged over +quota_data+'s
+  # existing limits.
+  #
+  #   imap.config.use_deprecated_mailbox_quota => false  # see NOTE above
+  #   quota_root = "#user/alice"
+  #   quota_data = imap.getquota(quota_root).last || Net::IMAP::QuotaData.new(quota_root)
+  #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
+  #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1024>,
+  #   #                 #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>
+  #
+  #   imap.setquota(quota_data, storage: 2**30)
+  #   quota_data = imap.getquota(quota_root).last
+  #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
+  #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1073741824>,
+  #   #                 #<Net::IMAP::QuotaData::Resource name="MESSAGE" usage=44 limit=100>]>
+  #
+  #   imap.setquota(quota_data, message: nil, mailbox: 1024)
+  #   quota_data = imap.getquota(quota_root).last
+  #   # => #<data Net::IMAP::QuotaData quota_root="#user/alice"
+  #   #      resources=[#<Net::IMAP::QuotaData::Resource name="STORAGE" usage=54 limit=1073741824>,
+  #   #                 #<Net::IMAP::QuotaData::Resource name="MAILBOX" usage=10 limit=1024>]>
   #
   # ==== Capabilities
   #
-  # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
-  # capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
-  # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] for each supported
-  # resource type.
+  # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]], or
+  # +QUOTASET+ {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208] and a
+  # capability prefixed with <tt>QUOTA=RES-*</tt> for each supported resource
+  # type.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2128
-  def setquota(quota_root, storage_limit); end
+  # pkg:gem/net-imap#lib/net/imap.rb:2204
+  def setquota(quota_data_or_root, limits); end
 
   # Sends a {SORT command [RFC5256 §3]}[https://www.rfc-editor.org/rfc/rfc5256#section-3]
   # to search a mailbox for messages that match +search_keys+ and return an
@@ -2759,7 +2834,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +SORT+
   # [RFC5256[https://www.rfc-editor.org/rfc/rfc5256]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3150
+  # pkg:gem/net-imap#lib/net/imap.rb:3261
   def sort(sort_keys, search_keys, charset); end
 
   # Returns the
@@ -2774,7 +2849,7 @@ class Net::IMAP < ::Net::Protocol
   # *NOTE:* The presence of this attribute does _NOT_ indicate that the
   # connection is using TLS.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1053
+  # pkg:gem/net-imap#lib/net/imap.rb:1055
   def ssl_ctx; end
 
   # Returns the parameters that were sent to #ssl_ctx
@@ -2786,7 +2861,7 @@ class Net::IMAP < ::Net::Protocol
   # *NOTE:* The presence of this attribute does _NOT_ indicate that the
   # connection is using TLS.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1063
+  # pkg:gem/net-imap#lib/net/imap.rb:1065
   def ssl_ctx_params; end
 
   # Sends a {STARTTLS command [IMAP4rev1 §6.2.1]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.2.1]
@@ -2823,7 +2898,7 @@ class Net::IMAP < ::Net::Protocol
   # Server capabilities may change after #starttls, #login, and #authenticate.
   # Cached #capabilities will be cleared when this method completes.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1613
+  # pkg:gem/net-imap#lib/net/imap.rb:1615
   def starttls(*deprecated, **options); end
 
   # Sends a {STATUS command [IMAP4rev1 §6.3.10]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.10]
@@ -2848,6 +2923,10 @@ class Net::IMAP < ::Net::Protocol
   # +UNSEEN+::      The number of messages without the <tt>\Seen</tt> flag.
   #
   # +DELETED+::     The number of messages with the <tt>\Deleted</tt> flag.
+  #
+  # +DELETED-STORAGE+::
+  #   The amount of storage space that can be reclaimed by
+  #   performing +EXPUNGE+ on the mailbox.
   #
   # +SIZE+::
   #     The approximate size of the mailbox---must be greater than or equal to
@@ -2880,8 +2959,11 @@ class Net::IMAP < ::Net::Protocol
   # {[RFC8483]}[https://www.rfc-editor.org/rfc/rfc8483.html].
   #
   # +DELETED+ must be supported when the server's capabilities includes
-  # +IMAP4rev2+.
-  # or <tt>QUOTA=RES-MESSAGES</tt>
+  # +IMAP4rev2+ or <tt>QUOTA=RES-MESSAGES</tt>
+  # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208.html].
+  #
+  # +DELETED-STORAGE+ requires the server's capabilities to include
+  # <tt>QUOTA=RES-STORAGE</tt>
   # {[RFC9208]}[https://www.rfc-editor.org/rfc/rfc9208.html].
   #
   # +HIGHESTMODSEQ+ requires the server's capabilities to include +CONDSTORE+
@@ -2890,7 +2972,7 @@ class Net::IMAP < ::Net::Protocol
   # +MAILBOXID+ requires the server's capabilities to include +OBJECTID+
   # {[RFC8474]}[https://www.rfc-editor.org/rfc/rfc8474.html].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2251
+  # pkg:gem/net-imap#lib/net/imap.rb:2362
   def status(mailbox, attr); end
 
   # :call-seq:
@@ -2940,7 +3022,7 @@ class Net::IMAP < ::Net::Protocol
   # When UIDONLY[https://www.rfc-editor.org/rfc/rfc9586.html] is enabled, the
   # +STORE+ command is prohibited.  Use #uid_store instead.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3015
+  # pkg:gem/net-imap#lib/net/imap.rb:3126
   def store(set, attr, flags, unchangedsince: T.unsafe(nil)); end
 
   # Sends a {SUBSCRIBE command [IMAP4rev1 §6.3.6]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.6]
@@ -2952,7 +3034,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #unsubscribe, #lsub, #list
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1899
+  # pkg:gem/net-imap#lib/net/imap.rb:1901
   def subscribe(mailbox); end
 
   # Sends a {THREAD command [RFC5256 §3]}[https://www.rfc-editor.org/rfc/rfc5256#section-3]
@@ -2979,7 +3061,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +THREAD+
   # [RFC5256[https://www.rfc-editor.org/rfc/rfc5256]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3194
+  # pkg:gem/net-imap#lib/net/imap.rb:3305
   def thread(algorithm, search_keys, charset); end
 
   # Returns +true+ after
@@ -2994,7 +3076,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # See #tls_verified?
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1334
+  # pkg:gem/net-imap#lib/net/imap.rb:1336
   def tls_connected?; end
 
   # Returns +true+ when the connection is a
@@ -3007,14 +3089,14 @@ class Net::IMAP < ::Net::Protocol
   #
   # See #tls_verified?
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1345
+  # pkg:gem/net-imap#lib/net/imap.rb:1347
   def tls_socket?; end
 
   # Returns true after the TLS negotiation has completed and the remote
   # hostname has been verified.  Returns false when TLS has been established
   # but peer verification was disabled.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1321
+  # pkg:gem/net-imap#lib/net/imap.rb:1323
   def tls_verified?; end
 
   # Sends a {UID COPY command [IMAP4rev1 §6.4.8]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.4.8]
@@ -3030,7 +3112,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Otherwise, #uid_copy is updated by extensions in the same way as #copy.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3075
+  # pkg:gem/net-imap#lib/net/imap.rb:3186
   def uid_copy(set, mailbox); end
 
   # call-seq:
@@ -3060,7 +3142,7 @@ class Net::IMAP < ::Net::Protocol
   # Otherwise, #uid_expunge is updated by extensions in the same way as
   # #expunge.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2397
+  # pkg:gem/net-imap#lib/net/imap.rb:2508
   def uid_expunge(uid_set); end
 
   # :call-seq:
@@ -3124,7 +3206,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Otherwise, #uid_fetch is updated by extensions in the same way as #fetch.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2965
+  # pkg:gem/net-imap#lib/net/imap.rb:3076
   def uid_fetch(*, **, &); end
 
   # Sends a {UID MOVE command [RFC6851 §3.2]}[https://www.rfc-editor.org/rfc/rfc6851#section-3.2]
@@ -3146,7 +3228,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Otherwise, #uid_move is updated by extensions in the same way as #move.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3122
+  # pkg:gem/net-imap#lib/net/imap.rb:3233
   def uid_move(set, mailbox); end
 
   # :call-seq:
@@ -3174,7 +3256,7 @@ class Net::IMAP < ::Net::Protocol
   # Otherwise, #uid_search is updated by extensions in the same way as
   # #search.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2840
+  # pkg:gem/net-imap#lib/net/imap.rb:2951
   def uid_search(*, **, &); end
 
   # Sends a {UID SORT command [RFC5256 §3]}[https://www.rfc-editor.org/rfc/rfc5256#section-3]
@@ -3191,7 +3273,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +SORT+
   # [RFC5256[https://www.rfc-editor.org/rfc/rfc5256]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3167
+  # pkg:gem/net-imap#lib/net/imap.rb:3278
   def uid_sort(sort_keys, search_keys, charset); end
 
   # :call-seq:
@@ -3214,7 +3296,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Otherwise, #uid_store is updated by extensions in the same way as #store.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3038
+  # pkg:gem/net-imap#lib/net/imap.rb:3149
   def uid_store(set, attr, flags, unchangedsince: T.unsafe(nil)); end
 
   # Sends a {UID THREAD command [RFC5256 §3]}[https://www.rfc-editor.org/rfc/rfc5256#section-3]
@@ -3231,7 +3313,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include +THREAD+
   # [RFC5256[https://www.rfc-editor.org/rfc/rfc5256]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3211
+  # pkg:gem/net-imap#lib/net/imap.rb:3322
   def uid_thread(algorithm, search_keys, charset); end
 
   # Sends an {UNSELECT command [RFC3691 §2]}[https://www.rfc-editor.org/rfc/rfc3691#section-3]
@@ -3247,7 +3329,7 @@ class Net::IMAP < ::Net::Protocol
   # The server's capabilities must include either +IMAP4rev2+ or +UNSELECT+
   # [RFC3691[https://www.rfc-editor.org/rfc/rfc3691]].
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2336
+  # pkg:gem/net-imap#lib/net/imap.rb:2447
   def unselect; end
 
   # Sends an {UNSUBSCRIBE command [IMAP4rev1 §6.3.7]}[https://www.rfc-editor.org/rfc/rfc3501#section-6.3.7]
@@ -3260,7 +3342,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # Related: #subscribe, #lsub, #list
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:1912
+  # pkg:gem/net-imap#lib/net/imap.rb:1914
   def unsubscribe(mailbox); end
 
   # Returns whether UTF-8 string encoding has been enabled for the connection.
@@ -3269,7 +3351,7 @@ class Net::IMAP < ::Net::Protocol
   #
   # See #enable and #enabled?.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3330
+  # pkg:gem/net-imap#lib/net/imap.rb:3441
   def utf8_enabled?; end
 
   # Sends a XLIST command, and returns a subset of names from
@@ -3310,70 +3392,70 @@ class Net::IMAP < ::Net::Protocol
   # unless the SPECIAL-USE return option is supplied.
   # ++
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:2047
+  # pkg:gem/net-imap#lib/net/imap.rb:2049
   def xlist(refname, mailbox); end
 
   private
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4142
+  # pkg:gem/net-imap#lib/net/imap.rb:4250
   def build_ssl_ctx(ssl); end
 
   # NOTE: only call this for greeting, login, and authenticate
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3807
+  # pkg:gem/net-imap#lib/net/imap.rb:3918
   def capabilities_from_resp_code(resp); end
 
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:146
   def capable_literal_minus?; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4124
+  # pkg:gem/net-imap#lib/net/imap.rb:4232
   def coerce_search_arg_to_seqset?(obj); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4133
+  # pkg:gem/net-imap#lib/net/imap.rb:4241
   def coerce_search_array_arg_to_seqset?(obj); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4003
+  # pkg:gem/net-imap#lib/net/imap.rb:4114
   def convert_return_opts(unconverted); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4093
+  # pkg:gem/net-imap#lib/net/imap.rb:4201
   def copy_internal(cmd, set, mailbox); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3941
+  # pkg:gem/net-imap#lib/net/imap.rb:4052
   def enforce_logindisabled?; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3949
+  # pkg:gem/net-imap#lib/net/imap.rb:4060
   def expunge_internal(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4044
+  # pkg:gem/net-imap#lib/net/imap.rb:4152
   def fetch_internal(cmd, set, attr, mod = T.unsafe(nil), partial: T.unsafe(nil), changedsince: T.unsafe(nil)); end
 
   # NOTE: This must be synchronized with sending the command's final CRLF and
   # adding any command-related response handlers.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3855
+  # pkg:gem/net-imap#lib/net/imap.rb:3966
   def finish_sending_command(command); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3921
+  # pkg:gem/net-imap#lib/net/imap.rb:4032
   def generate_tag; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3742
+  # pkg:gem/net-imap#lib/net/imap.rb:3853
   def get_response; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3681
+  # pkg:gem/net-imap#lib/net/imap.rb:3792
   def get_server_greeting; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3861
+  # pkg:gem/net-imap#lib/net/imap.rb:3972
   def get_tagged_response(tag, cmd, timeout = T.unsafe(nil)); end
 
   # built-in response handlers
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3752
+  # pkg:gem/net-imap#lib/net/imap.rb:3863
   def handle_response(resp); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:1309
+  # pkg:gem/net-imap#lib/net/imap.rb:1311
   def inspect_tls_state; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3945
+  # pkg:gem/net-imap#lib/net/imap.rb:4056
   def may_depend_on_capabilities_cached?(value); end
 
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:134
@@ -3382,23 +3464,23 @@ class Net::IMAP < ::Net::Protocol
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:139
   def non_sync_literal_allowed?(bytesize); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4113
+  # pkg:gem/net-imap#lib/net/imap.rb:4221
   def normalize_searching_criteria(criteria); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3926
+  # pkg:gem/net-imap#lib/net/imap.rb:4037
   def put_string(str); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3710
+  # pkg:gem/net-imap#lib/net/imap.rb:3821
   def receive_responses; end
 
   # store name => [..., data]
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3794
+  # pkg:gem/net-imap#lib/net/imap.rb:3905
   def record_untagged_response(resp); end
 
   # store code.name => [..., code.data]
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3800
+  # pkg:gem/net-imap#lib/net/imap.rb:3911
   def record_untagged_response_code(resp); end
 
   # Raises a copy of +exception+ with an updated +backtrace+ and +cause+, or
@@ -3416,32 +3498,32 @@ class Net::IMAP < ::Net::Protocol
   # appropriate to raise a wrapping exception, that changes the API and forces
   # updates to users' `rescue` pattern matching.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3903
+  # pkg:gem/net-imap#lib/net/imap.rb:4014
   def reraise(exception); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4207
+  # pkg:gem/net-imap#lib/net/imap.rb:4315
   def sasl_adapter; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3969
+  # pkg:gem/net-imap#lib/net/imap.rb:4080
   def search_args(keys, charset_arg = T.unsafe(nil), return: T.unsafe(nil), charset: T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4018
+  # pkg:gem/net-imap#lib/net/imap.rb:4126
   def search_internal(cmd, *, **, &); end
 
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:96
   def send_binary_literal(*, **); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3828
+  # pkg:gem/net-imap#lib/net/imap.rb:3939
   def send_command(cmd, *args, &block); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4082
+  # pkg:gem/net-imap#lib/net/imap.rb:4190
   def send_command_returning_fetch_results(*, **, &); end
 
   # Calls send_command, yielding the text of each ContinuationRequest and
   # responding with each block result.  Returns TaggedResponse.  Raises
   # NoResponseError or BadResponseError.
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:3819
+  # pkg:gem/net-imap#lib/net/imap.rb:3930
   def send_command_with_continuations(cmd, *args); end
 
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:40
@@ -3484,34 +3566,34 @@ class Net::IMAP < ::Net::Protocol
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:168
   def send_time_data(time); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4097
+  # pkg:gem/net-imap#lib/net/imap.rb:4205
   def sort_internal(cmd, sort_keys, search_keys, charset); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3670
+  # pkg:gem/net-imap#lib/net/imap.rb:3781
   def start_imap_connection; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3692
+  # pkg:gem/net-imap#lib/net/imap.rb:3803
   def start_receiver_thread; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4154
+  # pkg:gem/net-imap#lib/net/imap.rb:4262
   def start_tls_session; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4170
+  # pkg:gem/net-imap#lib/net/imap.rb:4278
   def state_authenticated!(resp = T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4189
+  # pkg:gem/net-imap#lib/net/imap.rb:4297
   def state_logout!; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4177
+  # pkg:gem/net-imap#lib/net/imap.rb:4285
   def state_selected!; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4183
+  # pkg:gem/net-imap#lib/net/imap.rb:4291
   def state_unselected!; end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4074
+  # pkg:gem/net-imap#lib/net/imap.rb:4182
   def store_internal(cmd, set, attr, flags, unchangedsince: T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:3701
+  # pkg:gem/net-imap#lib/net/imap.rb:3812
   def tcp_socket(host, port); end
 
   # Encodable as +text+ (which is a superset of +quoted+):
@@ -3521,12 +3603,12 @@ class Net::IMAP < ::Net::Protocol
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:88
   def text_encodable?(str); end
 
-  # pkg:gem/net-imap#lib/net/imap.rb:4105
+  # pkg:gem/net-imap#lib/net/imap.rb:4213
   def thread_internal(cmd, algorithm, search_keys, charset); end
 
   # don't wait to aqcuire the lock
   #
-  # pkg:gem/net-imap#lib/net/imap.rb:4198
+  # pkg:gem/net-imap#lib/net/imap.rb:4306
   def try_state_logout?; end
 
   # pkg:gem/net-imap#lib/net/imap/command_data.rb:14
@@ -3546,24 +3628,24 @@ class Net::IMAP < ::Net::Protocol
     #
     # Related: SequenceSet.try_convert, SequenceSet.new, SequenceSet::[]
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:971
+    # pkg:gem/net-imap#lib/net/imap.rb:973
     def SequenceSet(set = T.unsafe(nil)); end
 
     # Returns the global Config object
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:976
+    # pkg:gem/net-imap#lib/net/imap.rb:978
     def config; end
 
     # Returns the global debug mode.
     # Delegates to {Net::IMAP.config.debug}[rdoc-ref:Config#debug].
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:980
+    # pkg:gem/net-imap#lib/net/imap.rb:982
     def debug; end
 
     # Sets the global debug mode.
     # Delegates to {Net::IMAP.config.debug=}[rdoc-ref:Config#debug=].
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:984
+    # pkg:gem/net-imap#lib/net/imap.rb:986
     def debug=(val); end
 
     # :call-seq: decode_date(string) -> Date
@@ -3611,23 +3693,23 @@ class Net::IMAP < ::Net::Protocol
     # pkg:gem/net-imap#lib/net/imap/data_encoding.rb:57
     def decode_utf7(s); end
 
-    # pkg:gem/net-imap#lib/net/imap.rb:999
+    # pkg:gem/net-imap#lib/net/imap.rb:1001
     def default_imap_port; end
 
-    # pkg:gem/net-imap#lib/net/imap.rb:1000
+    # pkg:gem/net-imap#lib/net/imap.rb:1002
     def default_imaps_port; end
 
     # The default port for IMAP connections, port 143
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:989
+    # pkg:gem/net-imap#lib/net/imap.rb:991
     def default_port; end
 
-    # pkg:gem/net-imap#lib/net/imap.rb:1001
+    # pkg:gem/net-imap#lib/net/imap.rb:1003
     def default_ssl_port; end
 
     # The default port for IMAPS connections, port 993
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:994
+    # pkg:gem/net-imap#lib/net/imap.rb:996
     def default_tls_port; end
 
     # Formats +time+ as an IMAP4 date.
@@ -3683,7 +3765,7 @@ class Net::IMAP < ::Net::Protocol
     # ++
     # Delegates to Net::IMAP::StringPrep::SASLprep#saslprep.
     #
-    # pkg:gem/net-imap#lib/net/imap.rb:4217
+    # pkg:gem/net-imap#lib/net/imap.rb:4325
     def saslprep(string, **opts); end
   end
 end
@@ -3707,11 +3789,6 @@ Net::IMAP::ARCHIVE = T.let(T.unsafe(nil), Symbol)
 # pkg:gem/net-imap#lib/net/imap/command_data.rb:62
 Net::IMAP::ASTRING_SPECIALS = T.let(T.unsafe(nil), Regexp)
 
-# >>>
-#   *NOTE:* <em>AppendUIDData replaced UIDPlusData for +APPENDUID+ in the
-#   +0.6.0+ release.</em>  To use AppendUIDData before +0.6.0+, set
-#   Config#parser_use_deprecated_uidplus_data to +false+.
-#
 # AppendUIDData represents the ResponseCode#data that accompanies the
 # +APPENDUID+ {response code}[rdoc-ref:ResponseCode].
 #
@@ -3724,14 +3801,14 @@ Net::IMAP::ASTRING_SPECIALS = T.let(T.unsafe(nil), Regexp)
 # Requires either +UIDPLUS+ [RFC4315[https://www.rfc-editor.org/rfc/rfc4315]]
 # or +IMAP4rev2+ capability.
 #
-# pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:22
+# pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:17
 class Net::IMAP::AppendUIDData < ::Data
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:23
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:18
   def initialize(uidvalidity:, assigned_uids:); end
 
   # Returns the number of messages that have been appended.
   #
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:45
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:40
   def size; end
 end
 
@@ -3759,20 +3836,29 @@ class Net::IMAP::Atom < ::Net::IMAP::CommandData
   def validate; end
 end
 
-# Backward compatible delegators from Net::IMAP to Net::IMAP::SASL.
+# This normalizes an atom label or "key" input into either:
+# * a lowercase symbol, with "-" transformed into "_"
+# * an uppercase string that contains "_"
 #
-# pkg:gem/net-imap#lib/net/imap/authenticators.rb:4
-module Net::IMAP::Authenticators
-  # Deprecated.  Use Net::IMAP::SASL.add_authenticator instead.
-  #
-  # pkg:gem/net-imap#lib/net/imap/authenticators.rb:7
-  def add_authenticator(*, **, &); end
+# This normalizes atom labels for use as hash keys or keyword argument keys.
+# It complements AtomLabel and the two should be able to round-trip any
+# valid atom label.
+#
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:354
+Net::IMAP::AtomKey = T.let(T.unsafe(nil), Proc)
 
-  # Deprecated.  Use Net::IMAP::SASL.authenticator instead.
-  #
-  # pkg:gem/net-imap#lib/net/imap/authenticators.rb:18
-  def authenticator(*, **, &); end
-end
+# For now, this is just a simple wrapper around Atom.  It's is intended for
+# normalizing atom "key" inputs (e.g: hash keys, <tt>#[](key)</tt>, etc)
+# into the canonical uppercased string that would be output by either the
+# parser or the command printer.
+#
+# * String inputs are uppercased.
+# * Symbol inputs are uppercased, and "_" is transformed "-".
+#
+# TODO: Maybe convert this into its own CommandData subclass?
+#
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:339
+Net::IMAP::AtomLabel = T.let(T.unsafe(nil), Proc)
 
 # Net::IMAP::BodyStructure is included by all of the structs that can be
 # returned from a <tt>"BODYSTRUCTURE"</tt> or <tt>"BODY"</tt>
@@ -3795,7 +3881,7 @@ end
 #                   should use BodyTypeBasic.
 # BodyTypeMultipart:: for <tt>multipart/*</tt> parts
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:882
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:1125
 module Net::IMAP::BodyStructure; end
 
 # Net::IMAP::BodyTypeBasic represents basic body structures of messages and
@@ -3807,7 +3893,7 @@ module Net::IMAP::BodyStructure; end
 # for full description of all +BODYSTRUCTURE+ fields, and also
 # Net::IMAP@Message+envelope+and+body+structure for other relevant RFCs.
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:894
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:1137
 class Net::IMAP::BodyTypeBasic < ::Struct
   include ::Net::IMAP::BodyStructure
 
@@ -3822,14 +3908,14 @@ class Net::IMAP::BodyTypeBasic < ::Struct
   # for something else?
   # ++
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1010
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1253
   def media_subtype; end
 
   # :call-seq: multipart? -> false
   #
   # BodyTypeBasic is not used for multipart MIME parts.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:996
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1239
   def multipart?; end
 end
 
@@ -3847,7 +3933,7 @@ end
 # * encoding[rdoc-ref:BodyTypeBasic#encoding]
 # * size[rdoc-ref:BodyTypeBasic#size]
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:1076
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:1319
 class Net::IMAP::BodyTypeMessage < ::Struct
   include ::Net::IMAP::BodyStructure
 
@@ -3855,21 +3941,21 @@ class Net::IMAP::BodyTypeMessage < ::Struct
   # generate a warning message to +stderr+, then return
   # the value of +subtype+.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1108
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1351
   def media_subtype; end
 
   # :call-seq: multipart? -> false
   #
   # BodyTypeMessage is not used for multipart MIME parts.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1101
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1344
   def multipart?; end
 end
 
 # Net::IMAP::BodyTypeMultipart represents body structures of messages and
 # message parts, when <tt>Content-Type</tt> is <tt>multipart/*</tt>.
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:1116
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:1359
 class Net::IMAP::BodyTypeMultipart < ::Struct
   include ::Net::IMAP::BodyStructure
 
@@ -3877,14 +3963,14 @@ class Net::IMAP::BodyTypeMultipart < ::Struct
   # generate a warning message to +stderr+, then return
   # the value of +subtype+.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1184
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1427
   def media_subtype; end
 
   # :call-seq: multipart? -> true
   #
   # BodyTypeMultipart is used for multipart MIME parts.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1176
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1419
   def multipart?; end
 end
 
@@ -3901,7 +3987,7 @@ end
 # * encoding[rdoc-ref:BodyTypeBasic#encoding]
 # * size[rdoc-ref:BodyTypeBasic#size]
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:1030
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:1273
 class Net::IMAP::BodyTypeText < ::Struct
   include ::Net::IMAP::BodyStructure
 
@@ -3909,31 +3995,31 @@ class Net::IMAP::BodyTypeText < ::Struct
   # generate a warning message to +stderr+, then return
   # the value of +subtype+.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1056
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1299
   def media_subtype; end
 
   # :call-seq: multipart? -> false
   #
   # BodyTypeText is not used for multipart MIME parts.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1049
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1292
   def multipart?; end
 end
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:407
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:444
 class Net::IMAP::ClientID < ::Net::IMAP::CommandData
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:409
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:446
   def send_data(imap, tag); end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:413
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:450
   def validate; end
 
   private
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:429
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:466
   def format_internal(client_id); end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:419
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:456
   def validate_internal(client_id); end
 end
 
@@ -4132,8 +4218,7 @@ end
 #
 # * #responses_without_block: Controls the behavior of Net::IMAP#responses
 #   when called without any arguments (+type+ or +block+).
-# * #parser_use_deprecated_uidplus_data: <em>Ignored since +v0.6.0+.</em>
-# * #parser_max_deprecated_uidplus_data_size: <em>Ignored since +v0.6.0+.</em>
+# * #use_deprecated_mailbox_quota: <em>Probably removed in +v0.8.0+.</em>
 #
 # === Getting a new or existing config
 # * ::global:  The global config, used as the default #parent.
@@ -4179,7 +4264,7 @@ class Net::IMAP::Config
   #
   # If a block is given, the new config object is yielded to it.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:526
+  # pkg:gem/net-imap#lib/net/imap/config.rb:531
   def initialize(parent = T.unsafe(nil), **attrs); end
 
   # Returns a string representation of overriden config attributes and the
@@ -4225,7 +4310,7 @@ class Net::IMAP::Config
   #
   # Use #to_h to inspect all config attributes ignoring inheritance.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:630
+  # pkg:gem/net-imap#lib/net/imap/config.rb:635
   def inspect; end
 
   # :call-seq: load_defaults(version) -> self
@@ -4238,7 +4323,7 @@ class Net::IMAP::Config
   #
   # See Config@Versioned+defaults and Config@Named+defaults.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:577
+  # pkg:gem/net-imap#lib/net/imap/config.rb:582
   def load_defaults(version); end
 
   # Used by PP[https://docs.ruby-lang.org/en/master/PP.html] to create a
@@ -4255,36 +4340,35 @@ class Net::IMAP::Config
   #     #     max_response_size=nil
   #     #     sasl_ir=true
   #     #     enforce_logindisabled=false
-  #     #     parser_use_deprecated_uidplus_data=true
-  #     #     parser_max_deprecated_uidplus_data_size=1000
+  #     #     use_deprecated_mailbox_quota=:bug_compatible
   #     #     inherits from Net::IMAP::Config.global
   #     #       inherits from Net::IMAP::Config.default
   #     #         debug=false>
   #
   # Related: #inspect, #to_h.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:656
+  # pkg:gem/net-imap#lib/net/imap/config.rb:660
   def pretty_print(pp); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:449
+  # pkg:gem/net-imap#lib/net/imap/config.rb:452
   def responses_without_args; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:450
+  # pkg:gem/net-imap#lib/net/imap/config.rb:453
   def responses_without_args=(val); end
 
   # :stopdoc:
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:314
+  # pkg:gem/net-imap#lib/net/imap/config.rb:317
   def sasl_ir?; end
 
   # :call-seq: to_h -> hash
   #
   # Returns all config attributes in a hash.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:586
+  # pkg:gem/net-imap#lib/net/imap/config.rb:591
   def to_h; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:633
+  # pkg:gem/net-imap#lib/net/imap/config.rb:638
   def to_s; end
 
   # :call-seq: update(**attrs) -> self
@@ -4298,7 +4382,7 @@ class Net::IMAP::Config
   #   *NOTE:*  #update is not atomic.  If an exception is raised due to an
   #   invalid attribute value, +attrs+ may be partially applied.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:542
+  # pkg:gem/net-imap#lib/net/imap/config.rb:547
   def update(**attrs); end
 
   # :call-seq:
@@ -4312,27 +4396,27 @@ class Net::IMAP::Config
   #
   # If +self+ is frozen, the copy will also be frozen.
   #
-  # pkg:gem/net-imap#lib/net/imap/config.rb:560
+  # pkg:gem/net-imap#lib/net/imap/config.rb:565
   def with(**attrs); end
 
   protected
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:718
+  # pkg:gem/net-imap#lib/net/imap/config.rb:722
   def assigned_attrs_hash(attrs); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:723
+  # pkg:gem/net-imap#lib/net/imap/config.rb:727
   def defaults_hash; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:682
+  # pkg:gem/net-imap#lib/net/imap/config.rb:686
   def inspect_recursive(attrs = T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:671
+  # pkg:gem/net-imap#lib/net/imap/config.rb:675
   def name; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:666
+  # pkg:gem/net-imap#lib/net/imap/config.rb:670
   def named_default?; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:698
+  # pkg:gem/net-imap#lib/net/imap/config.rb:702
   def pretty_print_recursive(pp, attrs = T.unsafe(nil)); end
 
   class << self
@@ -4353,17 +4437,17 @@ class Net::IMAP::Config
     #
     # Given a config, returns that same config.
     #
-    # pkg:gem/net-imap#lib/net/imap/config.rb:223
+    # pkg:gem/net-imap#lib/net/imap/config.rb:222
     def [](config); end
 
     # The default config, which is hardcoded and frozen.
     #
-    # pkg:gem/net-imap#lib/net/imap/config.rb:189
+    # pkg:gem/net-imap#lib/net/imap/config.rb:188
     def default; end
 
     # The global config object.  Also available from Net::IMAP.config.
     #
-    # pkg:gem/net-imap#lib/net/imap/config.rb:192
+    # pkg:gem/net-imap#lib/net/imap/config.rb:191
     def global; end
 
     # A hash of hard-coded configurations, indexed by version number or name.
@@ -4378,7 +4462,7 @@ class Net::IMAP::Config
     #     Net::IMAP::Config["current"] == Net::IMAP::Config[:current] # => true
     #     Net::IMAP::Config["0.5.6"]   == Net::IMAP::Config[0.5r]     # => true
     #
-    # pkg:gem/net-imap#lib/net/imap/config.rb:205
+    # pkg:gem/net-imap#lib/net/imap/config.rb:204
     def version_defaults; end
   end
 end
@@ -4400,16 +4484,16 @@ module Net::IMAP::Config::AttrAccessors
   # pkg:gem/net-imap#lib/net/imap/config/attr_accessors.rb:44
   def initialize; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:257
+  # pkg:gem/net-imap#lib/net/imap/config.rb:260
   def debug(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:257
+  # pkg:gem/net-imap#lib/net/imap/config.rb:260
   def debug=(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:337
+  # pkg:gem/net-imap#lib/net/imap/config.rb:340
   def enforce_logindisabled(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:337
+  # pkg:gem/net-imap#lib/net/imap/config.rb:340
   def enforce_logindisabled=(*, **, &); end
 
   # Freezes the internal attributes struct, in addition to +self+.
@@ -4417,53 +4501,47 @@ module Net::IMAP::Config::AttrAccessors
   # pkg:gem/net-imap#lib/net/imap/config/attr_accessors.rb:50
   def freeze; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:283
+  # pkg:gem/net-imap#lib/net/imap/config.rb:286
   def idle_response_timeout(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:283
+  # pkg:gem/net-imap#lib/net/imap/config.rb:286
   def idle_response_timeout=(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:373
+  # pkg:gem/net-imap#lib/net/imap/config.rb:376
   def max_non_synchronizing_literal(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:373
+  # pkg:gem/net-imap#lib/net/imap/config.rb:376
   def max_non_synchronizing_literal=(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:410
+  # pkg:gem/net-imap#lib/net/imap/config.rb:413
   def max_response_size(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:410
+  # pkg:gem/net-imap#lib/net/imap/config.rb:413
   def max_response_size=(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:275
+  # pkg:gem/net-imap#lib/net/imap/config.rb:278
   def open_timeout(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:275
+  # pkg:gem/net-imap#lib/net/imap/config.rb:278
   def open_timeout=(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:513
-  def parser_max_deprecated_uidplus_data_size(*, **, &); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:513
-  def parser_max_deprecated_uidplus_data_size=(*, **, &); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:483
-  def parser_use_deprecated_uidplus_data(*, **, &); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:483
-  def parser_use_deprecated_uidplus_data=(*, **, &); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:441
+  # pkg:gem/net-imap#lib/net/imap/config.rb:444
   def responses_without_block(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:441
+  # pkg:gem/net-imap#lib/net/imap/config.rb:444
   def responses_without_block=(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:306
+  # pkg:gem/net-imap#lib/net/imap/config.rb:309
   def sasl_ir(*, **, &); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:306
+  # pkg:gem/net-imap#lib/net/imap/config.rb:309
   def sasl_ir=(*, **, &); end
+
+  # pkg:gem/net-imap#lib/net/imap/config.rb:515
+  def use_deprecated_mailbox_quota(*, **, &); end
+
+  # pkg:gem/net-imap#lib/net/imap/config.rb:515
+  def use_deprecated_mailbox_quota=(*, **, &); end
 
   protected
 
@@ -4528,13 +4606,13 @@ module Net::IMAP::Config::AttrInheritance
   # pkg:gem/net-imap#lib/net/imap/config/attr_inheritance.rb:48
   def initialize(parent = T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:257
+  # pkg:gem/net-imap#lib/net/imap/config.rb:260
   def debug; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:337
+  # pkg:gem/net-imap#lib/net/imap/config.rb:340
   def enforce_logindisabled; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:283
+  # pkg:gem/net-imap#lib/net/imap/config.rb:286
   def idle_response_timeout; end
 
   # :call-seq:
@@ -4575,10 +4653,10 @@ module Net::IMAP::Config::AttrInheritance
   # pkg:gem/net-imap#lib/net/imap/config/attr_inheritance.rb:92
   def inherits_defaults?(*attrs); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:373
+  # pkg:gem/net-imap#lib/net/imap/config.rb:376
   def max_non_synchronizing_literal; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:410
+  # pkg:gem/net-imap#lib/net/imap/config.rb:413
   def max_response_size; end
 
   # Creates a new config, which inherits from +self+.
@@ -4586,7 +4664,7 @@ module Net::IMAP::Config::AttrInheritance
   # pkg:gem/net-imap#lib/net/imap/config/attr_inheritance.rb:55
   def new(**attrs); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:275
+  # pkg:gem/net-imap#lib/net/imap/config.rb:278
   def open_timeout; end
 
   # :call-seq:
@@ -4611,12 +4689,6 @@ module Net::IMAP::Config::AttrInheritance
   # pkg:gem/net-imap#lib/net/imap/config/attr_inheritance.rb:46
   def parent; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:513
-  def parser_max_deprecated_uidplus_data_size; end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:483
-  def parser_use_deprecated_uidplus_data; end
-
   # :call-seq:
   #   reset -> self
   #   reset(attr) -> attribute value
@@ -4628,11 +4700,14 @@ module Net::IMAP::Config::AttrInheritance
   # pkg:gem/net-imap#lib/net/imap/config/attr_inheritance.rb:131
   def reset(attr = T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:441
+  # pkg:gem/net-imap#lib/net/imap/config.rb:444
   def responses_without_block; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:306
+  # pkg:gem/net-imap#lib/net/imap/config.rb:309
   def sasl_ir; end
+
+  # pkg:gem/net-imap#lib/net/imap/config.rb:515
+  def use_deprecated_mailbox_quota; end
 
   private
 
@@ -4673,38 +4748,35 @@ module Net::IMAP::Config::AttrTypeCoercion
 
   mixes_in_class_methods ::Net::IMAP::Config::AttrTypeCoercion::Macros
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:257
+  # pkg:gem/net-imap#lib/net/imap/config.rb:260
   def debug=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:257
+  # pkg:gem/net-imap#lib/net/imap/config.rb:260
   def debug?; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:337
+  # pkg:gem/net-imap#lib/net/imap/config.rb:340
   def enforce_logindisabled=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:283
+  # pkg:gem/net-imap#lib/net/imap/config.rb:286
   def idle_response_timeout=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:373
+  # pkg:gem/net-imap#lib/net/imap/config.rb:376
   def max_non_synchronizing_literal=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:410
+  # pkg:gem/net-imap#lib/net/imap/config.rb:413
   def max_response_size=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:275
+  # pkg:gem/net-imap#lib/net/imap/config.rb:278
   def open_timeout=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:513
-  def parser_max_deprecated_uidplus_data_size=(val); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:483
-  def parser_use_deprecated_uidplus_data=(val); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:441
+  # pkg:gem/net-imap#lib/net/imap/config.rb:444
   def responses_without_block=(val); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:306
+  # pkg:gem/net-imap#lib/net/imap/config.rb:309
   def sasl_ir=(val); end
+
+  # pkg:gem/net-imap#lib/net/imap/config.rb:515
+  def use_deprecated_mailbox_quota=(val); end
 
   class << self
     # pkg:gem/net-imap#lib/net/imap/config/attr_type_coercion.rb:42
@@ -4793,85 +4865,79 @@ Net::IMAP::Config::AttrVersionDefaults::VERSIONS = T.let(T.unsafe(nil), Array)
 
 # Array of attribute names that are _not_ loaded by #load_defaults.
 #
-# pkg:gem/net-imap#lib/net/imap/config.rb:185
+# pkg:gem/net-imap#lib/net/imap/config.rb:184
 Net::IMAP::Config::DEFAULT_TO_INHERIT = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/net-imap#lib/net/imap/config.rb:727
+# pkg:gem/net-imap#lib/net/imap/config.rb:731
 class Net::IMAP::Config::Struct < ::Struct
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def debug; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def debug=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def enforce_logindisabled; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def enforce_logindisabled=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def idle_response_timeout; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def idle_response_timeout=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def max_non_synchronizing_literal; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def max_non_synchronizing_literal=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def max_response_size; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def max_response_size=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def open_timeout; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def open_timeout=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
-  def parser_max_deprecated_uidplus_data_size; end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
-  def parser_max_deprecated_uidplus_data_size=(_); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
-  def parser_use_deprecated_uidplus_data; end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
-  def parser_use_deprecated_uidplus_data=(_); end
-
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def responses_without_block; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def responses_without_block=(_); end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def sasl_ir; end
 
-  # pkg:gem/net-imap#lib/net/imap/config.rb:727
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
   def sasl_ir=(_); end
 
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
+  def use_deprecated_mailbox_quota; end
+
+  # pkg:gem/net-imap#lib/net/imap/config.rb:731
+  def use_deprecated_mailbox_quota=(_); end
+
   class << self
-    # pkg:gem/net-imap#lib/net/imap/config.rb:727
+    # pkg:gem/net-imap#lib/net/imap/config.rb:731
     def [](*_arg0); end
 
-    # pkg:gem/net-imap#lib/net/imap/config.rb:727
+    # pkg:gem/net-imap#lib/net/imap/config.rb:731
     def inspect; end
 
-    # pkg:gem/net-imap#lib/net/imap/config.rb:727
+    # pkg:gem/net-imap#lib/net/imap/config.rb:731
     def keyword_init?; end
 
-    # pkg:gem/net-imap#lib/net/imap/config.rb:727
+    # pkg:gem/net-imap#lib/net/imap/config.rb:731
     def members; end
 
-    # pkg:gem/net-imap#lib/net/imap/config.rb:727
+    # pkg:gem/net-imap#lib/net/imap/config.rb:731
     def new(*_arg0); end
   end
 end
@@ -4989,11 +5055,6 @@ end
 # pkg:gem/net-imap#lib/net/imap/connection_state.rb:9
 Net::IMAP::ConnectionState::Selected::NAME = T.let(T.unsafe(nil), Symbol)
 
-# >>>
-#   *NOTE:* <em>CopyUIDData replaced UIDPlusData for +COPYUID+ in the
-#   +0.6.0+ release.</em>  To use CopyUIDData before +0.6.0+, set
-#   Config#parser_use_deprecated_uidplus_data to +false+.
-#
 # CopyUIDData represents the ResponseCode#data that accompanies the
 # +COPYUID+ {response code}[rdoc-ref:ResponseCode].
 #
@@ -5016,12 +5077,12 @@ Net::IMAP::ConnectionState::Selected::NAME = T.let(T.unsafe(nil), Symbol)
 # Requires either +UIDPLUS+ [RFC4315[https://www.rfc-editor.org/rfc/rfc4315]]
 # or +IMAP4rev2+ capability.
 #
-# pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:76
+# pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:66
 class Net::IMAP::CopyUIDData < ::Data
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:77
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:67
   def initialize(uidvalidity:, source_uids:, assigned_uids:); end
 
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:129
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:119
   def [](source_uid); end
 
   # :call-seq:
@@ -5035,13 +5096,13 @@ class Net::IMAP::CopyUIDData < ::Data
   #
   # Related: source_uid_for, each_uid_pair, uid_mapping
   #
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:125
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:115
   def assigned_uid_for(source_uid); end
 
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:164
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:154
   def each; end
 
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:163
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:153
   def each_pair; end
 
   # Yields a pair of UIDs for each copied message.  The first is the
@@ -5055,13 +5116,13 @@ class Net::IMAP::CopyUIDData < ::Data
   #
   # Related: uid_mapping, assigned_uid_for, source_uid_for
   #
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:155
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:145
   def each_uid_pair; end
 
   # Returns the number of messages that have been copied or moved.
   # source_uids and the assigned_uids will both the same number of UIDs.
   #
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:111
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:101
   def size; end
 
   # :call-seq:
@@ -5074,7 +5135,7 @@ class Net::IMAP::CopyUIDData < ::Data
   #
   # Related: assigned_uid_for, each_uid_pair, uid_mapping
   #
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:140
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:130
   def source_uid_for(assigned_uid); end
 
   # :call-seq: uid_mapping -> hash
@@ -5088,7 +5149,7 @@ class Net::IMAP::CopyUIDData < ::Data
   #
   # Related: each_uid_pair, assigned_uid_for, source_uid_for
   #
-  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:176
+  # pkg:gem/net-imap#lib/net/imap/uidplus_data.rb:166
   def uid_mapping; end
 end
 
@@ -5194,12 +5255,12 @@ end
 
 # Aliases for supported capabilities, to be used with #enabled?.
 #
-# pkg:gem/net-imap#lib/net/imap.rb:945
+# pkg:gem/net-imap#lib/net/imap.rb:947
 Net::IMAP::ENABLED_ALIASES = T.let(T.unsafe(nil), Hash)
 
 # Aliases for supported capabilities, to be used with the #enable command.
 #
-# pkg:gem/net-imap#lib/net/imap.rb:939
+# pkg:gem/net-imap#lib/net/imap.rb:941
 Net::IMAP::ENABLE_ALIASES = T.let(T.unsafe(nil), Hash)
 
 # An "extended search" response (+ESEARCH+).  ESearchResult should be
@@ -6107,34 +6168,34 @@ end
 # pkg:gem/net-imap#lib/net/imap/flags.rb:242
 Net::IMAP::JUNK = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:339
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:376
 class Net::IMAP::Literal < ::Data
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:346
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:383
   def initialize(data:, non_sync: T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:353
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:390
   def bytesize; end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:362
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:399
   def send_data(imap, tag); end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:355
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:392
   def validate; end
 
   class << self
-    # pkg:gem/net-imap#lib/net/imap/command_data.rb:340
+    # pkg:gem/net-imap#lib/net/imap/command_data.rb:377
     def validate(*, **, &); end
   end
 end
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:367
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:404
 class Net::IMAP::Literal8 < ::Net::IMAP::Literal
   # all bytes are okay
   #
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:370
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:407
   def send_data(imap, tag); end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:368
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:405
   def validate; end
 end
 
@@ -6146,22 +6207,28 @@ end
 
 # MailboxQuota represents the data of an untagged +QUOTA+ response.
 #
+# >>>
+#   NOTE: MailboxQuota is deprecated and replaced by QuotaData.
+#   MailboxQuota only returns the quota for the +STORAGE+ resource.  Other
+#   resource types can only be viewed with QuotaData and
+#   QuotaData::Resource.  See Config#use_deprecated_mailbox_quota.
+#
 # IMAP#getquota returns an array of MailboxQuota objects.
 #
-# Net::IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
+# IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
 # and MailboxQuota objects.
 #
 # == Required capability
 #
 # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
 # or <tt>QUOTA=RES-STORAGE</tt>
-# [RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] capability.
+# \[RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] capability.
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:478
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:721
 class Net::IMAP::MailboxQuota < ::Struct
   # The quota root with the associated quota.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:490
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:733
   def quota_root; end
 end
 
@@ -6212,7 +6279,7 @@ Net::IMAP::NO_SELECT = T.let(T.unsafe(nil), Symbol)
 # Requires either +NAMESPACE+ [RFC2342[https://www.rfc-editor.org/rfc/rfc2342]]
 # or +IMAP4rev2+ capability.
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:562
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:805
 class Net::IMAP::Namespace < ::Struct; end
 
 # Namespaces represents the data of an untagged +NAMESPACE+ response,
@@ -6224,7 +6291,7 @@ class Net::IMAP::Namespace < ::Struct; end
 # Requires either +NAMESPACE+ [RFC2342[https://www.rfc-editor.org/rfc/rfc2342]]
 # or +IMAP4rev2+ capability.
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:591
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:834
 class Net::IMAP::Namespaces < ::Struct; end
 
 # Common validators of number and nz_number types
@@ -6458,29 +6525,199 @@ Net::IMAP::NumValidator::NUMBER_RE = T.let(T.unsafe(nil), Regexp)
 # pkg:gem/net-imap#lib/net/imap/data_encoding.rb:159
 Net::IMAP::NumValidator::NZ_NUMBER_RE = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:375
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:412
 class Net::IMAP::PartialRange < ::Net::IMAP::CommandData
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:382
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:419
   def initialize(data:); end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:400
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:437
   def formatted; end
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:402
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:439
   def send_data(imap, tag); end
 end
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:378
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:415
 Net::IMAP::PartialRange::NEG_RANGE = T.let(T.unsafe(nil), Range)
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:380
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:417
 Net::IMAP::PartialRange::Negative = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:377
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:414
 Net::IMAP::PartialRange::POS_RANGE = T.let(T.unsafe(nil), Range)
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:379
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:416
 Net::IMAP::PartialRange::Positive = T.let(T.unsafe(nil), Proc)
+
+# QuotaData represents the data in an untagged +QUOTA+ response.
+#
+# >>>
+#   _NOTE:_ QuotaData replaces MailboxQuota, which has been deprecated.
+#   See Config#use_deprecated_mailbox_quota.
+#
+# IMAP#getquota returns an array of QuotaData objects.
+#
+# IMAP#getquotaroot returns an array containing both MailboxQuotaRoot
+# and QuotaData objects.
+#
+# == Required capability
+#
+# Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+# capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
+# \[RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
+# resource type.
+#
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:483
+class Net::IMAP::QuotaData < ::Data
+  # Validates and deeply freezes +quota_root+ and +#resources+.
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:485
+  def initialize(quota_root:, resources: T.unsafe(nil)); end
+
+  # Returns the first resource matching +resource_name+, which can be a
+  # string or a symbol, upper or lower case.  When +resource_name+ is a
+  # symbol, <tt>"_"</tt> will be translated to <tt>"-"</tt>.
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:564
+  def [](resource_name); end
+
+  # Returns QuotaData::Resource for the +ANNOTATION-STORAGE+ resource, if any.
+  #
+  # "ANNOTATION-STORAGE" is the maximum size of all annotations
+  # [RFC5257[https://www.rfc-editor.org/rfc/rfc9208#RFC5257]], in units of
+  # 1024 octets, associated with all messages in the mailboxes governed by
+  # the quota root.
+  #
+  # ==== Required capability
+  # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+  # <tt>QUOTA=RES-ANNOTATION-STORAGE</tt>
+  # [{RFC9208 §5.4}[https://www.rfc-editor.org/rfc/rfc9208#section-5.4]].
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:612
+  def annotation_storage; end
+
+  # Returns QuotaData::Resource for the +MAILBOX+ resource, if any.
+  #
+  # "MAILBOX" is the number of mailboxes governed by the quota root.
+  #
+  # ==== Required capability
+  # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+  # <tt>QUOTA=RES-MAILBOX</tt>
+  # [{RFC9208 §5.3}[https://www.rfc-editor.org/rfc/rfc9208#name-mailbox]].
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:599
+  def mailbox; end
+
+  # Returns QuotaData::Resource for the +MESSAGE+ resource, if any.
+  #
+  # "MESSAGE" is the number of messages stored within the mailboxes governed
+  # by the quota root.
+  #
+  # ==== Required capability
+  # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+  # <tt>QUOTA=RES-MESSAGE</tt>
+  # [{RFC9208 §5.2}[https://www.rfc-editor.org/rfc/rfc9208#name-message]].
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:589
+  def message; end
+
+  # Returns QuotaData::Resource for the +STORAGE+ resource, if any.
+  #
+  # "STORAGE" is the physical space estimate, in units of 1024 octets, of
+  # the mailboxes governed by the quota root.
+  #
+  # ==== Required capability
+  # Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]] or
+  # <tt>QUOTA=RES-STORAGE</tt>
+  # [{RFC9208 §5.1}[https://www.rfc-editor.org/rfc/rfc9208#name-storage]].
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:578
+  def storage; end
+
+  # Converts +self+ to a MailboxQuota.
+  #
+  # MailboxQuota can only faithfully represent the +STORAGE+ quota resource.
+  #
+  # The +behavior+ argument controls how the conversion is handled when
+  # +self+ contains non-+STORAGE+ resources:
+  #
+  # [+:bug_compatible+]
+  #    For QuotaData with multiple quota resources, raise an exception.
+  #    Uses a single quota resource, regardless of type, with no warning.
+  #    With no quota resources, +usage+ and +limit+ are +nil+.
+  #
+  # [+:storage_or_first+]
+  #    Use the +STORAGE+ resource's usage and limit.  Otherwise, use the
+  #    first quota resource, regardless of type.  With no quota resources,
+  #    +usage+ and +limit+ are +nil+.
+  #
+  #    Prints a warning (using <tt>Kernel#warn</tt>) when +self+ contains
+  #    any non-storage resources.
+  #
+  # [+:storage_or_nil+]
+  #    Use the +STORAGE+ resource's usage and limit.  Otherwise, +usage+ and
+  #    +limit+ are +nil+.
+  #
+  #    Prints a warning (using <tt>Kernel#warn</tt>) when +self+ contains
+  #    any non-storage resources.
+  #
+  # See Config#use_deprecated_mailbox_quota for parser configuration and
+  # backward compatibility recommendations.
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:536
+  def to_deprecated_mailbox_quota(behavior); end
+
+  # :call-seq:
+  #   to_h -> hash
+  #   to_h(:usage) -> hash
+  #   to_h(:limit) -> hash
+  #   to_h {|resource| [key, value] } -> hash
+  #
+  # Returns a hash of the quota root's resources.
+  #
+  # Except when a block is given, the hash keys are normalized resource
+  # names: lower-case symbols, with <tt>"-"</tt> converted to <tt>"_"</tt>.
+  #
+  # [no argument or block]
+  #   Values are hashes with +:usage+ and +:limit+ keys and integer values.
+  # [+:usage+ argument]
+  #   Values are the quota resource's integer +usage+.
+  # [+:limit+ argument]
+  #   Values are the quota resource's integer +limit+.
+  # [block is given]
+  #   The block is yielded each QuotaData::Resource, and the hash is
+  #   constructed from the returned keys and values.
+  #
+  # For example:
+  #     quota = QuotaData.new("root", [
+  #       QuotaData::Resource["STORAGE", 100, 1_000_000],
+  #     ])
+  #     quota.to_h         # => {storage: {usage: 100, limit: 1_000_000}}
+  #     quota.to_h(:usage) # => {storage: 100}
+  #     quota.to_h(:limit) # => {storage: 1_000_000}
+  #     quota.to_h { [_1.name, _1.limit - _1.usage] }
+  #     # => {"STORAGE" => 999_900}
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:644
+  def to_h(type = T.unsafe(nil), &); end
+end
+
+# QuotaData::Resource represents a single quota resource in an untagged
+# +QUOTA+ response.  QuotaData#resources returns an array of
+# QuotaData::Resource objects.
+#
+# == Required capability
+#
+# Requires +QUOTA+ [RFC2087[https://www.rfc-editor.org/rfc/rfc2087]]
+# capability, or a capability prefixed with <tt>QUOTA=RES-*</tt>
+# \[RFC9208[https://www.rfc-editor.org/rfc/rfc9208]] for each supported
+# resource type.
+#
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:668
+class Net::IMAP::QuotaData::Resource < ::Data
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:669
+  def initialize(name:, usage:, limit:); end
+end
 
 # Represents a IMAP +quoted+ string, which can encode any valid ASCII or
 # UTF-8 string, unless it contains any +CR+, +LF+, or +NULL+ bytes.
@@ -6488,9 +6725,9 @@ Net::IMAP::PartialRange::Positive = T.let(T.unsafe(nil), Proc)
 # NOTE: The current implementation does not verify that the connection
 # supports UTF-8.  Future versions may validate this.
 #
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:335
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:372
 class Net::IMAP::QuotedString < ::Net::IMAP::ValidNonLiteralData
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:336
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:373
   def formatted; end
 end
 
@@ -6499,16 +6736,16 @@ end
 # pkg:gem/net-imap#lib/net/imap/flags.rb:176
 Net::IMAP::REMOTE = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/net-imap#lib/net/imap.rb:3441
+# pkg:gem/net-imap#lib/net/imap.rb:3552
 Net::IMAP::RESPONSES_DEPRECATION_MSG = T.let(T.unsafe(nil), String)
 
 # pkg:gem/net-imap#lib/net/imap/errors.rb:367
 Net::IMAP::RESPONSE_ERRORS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/net-imap#lib/net/imap.rb:3966
+# pkg:gem/net-imap#lib/net/imap.rb:4077
 Net::IMAP::RETURN_START = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/net-imap#lib/net/imap.rb:3965
+# pkg:gem/net-imap#lib/net/imap.rb:4076
 Net::IMAP::RETURN_WHOLE = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/net-imap#lib/net/imap/command_data.rb:240
@@ -6821,10 +7058,10 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:480
   def lookahead_tagged_ext_label!; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1635
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1669
   def lookahead_thread_list?; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1636
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1670
   def lookahead_thread_nested?; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:438
@@ -6844,13 +7081,13 @@ class Net::IMAP::ResponseParser
   #                        ;; (mod-sequence)
   #                        ;; (1 <= n <= 9,223,372,036,854,775,807).
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2154
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2184
   def mod_sequence_value; end
 
   # RFC7162:
   # mod-sequence-valzer = "0" / mod-sequence-value
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2163
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2193
   def mod_sequence_valzer; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:448
@@ -6924,7 +7161,7 @@ class Net::IMAP::ResponseParser
   # permsg-modsequence  = mod-sequence-value
   #                        ;; Per-message mod-sequence.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2159
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2189
   def permsg_modsequence; end
 
   # Used when servers erroneously send an extra SP.
@@ -6947,6 +7184,19 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:442
   def rbra?; end
 
+  # RFC9208 (QUOTA extension):
+  #     resource-limit  = number64
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1471
+  def resource_limit; end
+
+  # RFC9208 (QUOTA extension):
+  #     resource-usage  = number64
+  #                    ;; must be less than corresponding resource-limit
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1483
+  def resource_usage; end
+
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:439
   def rpar; end
 
@@ -6955,7 +7205,7 @@ class Net::IMAP::ResponseParser
 
   # search-modifier-name = tagged-ext-label
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1604
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1638
   def search_modifier_name; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:453
@@ -6993,40 +7243,34 @@ class Net::IMAP::ResponseParser
 
   private
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2059
-  def AppendUID(*, **, &); end
-
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2060
-  def CopyUID(*, **, &); end
-
-  # TODO: remove this code in the v0.6.0 release
+  # May raise when config.use_deprecated_mailbox_quota is :bug_compatible.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2047
-  def DeprecatedUIDPlus(validity, src_uids = T.unsafe(nil), dst_uids); end
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1456
+  def QuotaData(quota_root, resources); end
 
   # The RFC is very strict about this and usually we should be too.
   # But skipping spaces is usually a safe workaround for buggy servers.
   #
   # This advances @pos directly so it's safe before changing @lex_state.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2201
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2231
   def accept_spaces; end
 
   # acl-data        = "ACL" SP mailbox *(SP identifier SP rights)
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1465
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1499
   def acl_data; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2091
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2121
   def addr_adl; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2092
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2122
   def addr_host; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2093
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2123
   def addr_mailbox; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2094
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2124
   def addr_name; end
 
   #   address         = "(" addr-name SP addr-adl SP addr-mailbox SP
@@ -7036,7 +7280,7 @@ class Net::IMAP::ResponseParser
   #   addr-mailbox    = nstring
   #   addr-name       = nstring
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2076
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2106
   def address; end
 
   #   astring         = 1*ASTRING-CHAR / string
@@ -7192,16 +7436,16 @@ class Net::IMAP::ResponseParser
   #                     ; registered with IANA as standard or
   #                     ; standards-track
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1784
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1832
   def capability; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1785
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1833
   def capability?; end
 
   # As a workaround for buggy servers, allow a trailing SP:
   #     *(SP capability) [SP]
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1774
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1822
   def capability__list; end
 
   # The presence of "IMAP4rev1" or "IMAP4rev2" is unenforced here.
@@ -7215,7 +7459,7 @@ class Net::IMAP::ResponseParser
   #   capability-data  = "CAPABILITY" *(SP capability) SP "IMAP4rev2"
   #                      *(SP capability)
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1763
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1811
   def capability_data__untagged; end
 
   # Returns <tt>atom.upcase</tt>
@@ -7237,12 +7481,12 @@ class Net::IMAP::ResponseParser
   #
   # charset = atom / quoted
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2147
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2177
   def charset; end
 
   # "(" charset *(SP charset) ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2013
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2061
   def charset__list; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:805
@@ -7261,7 +7505,7 @@ class Net::IMAP::ResponseParser
 
   # enable-data   = "ENABLED" *(SP capability)
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1768
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1816
   def enable_data; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1045
@@ -7320,7 +7564,7 @@ class Net::IMAP::ResponseParser
   #                   ; from IMAP4rev1.
   # search-correlator  = SP "(" "TAG" SP tag-string ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1531
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1565
   def esearch_response; end
 
   # The name for this is confusing, because it *replaces* EXPUNGE
@@ -7332,12 +7576,12 @@ class Net::IMAP::ResponseParser
 
   # flag-list       = "(" [flag *(SP flag)] ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2097
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2127
   def flag_list; end
 
   #   "(" [flag-perm *(SP flag-perm)] ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2107
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2137
   def flag_perm__list; end
 
   # this represents the partial size for BODY or BINARY
@@ -7370,7 +7614,7 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1352
   def header_list; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1787
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1835
   def id_response; end
 
   # TODO: replace with uid_set
@@ -7396,7 +7640,7 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:801
   def listrights_data(klass = T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2289
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2319
   def literal_token(len, type = T.unsafe(nil)); end
 
   # mailbox         = "INBOX" / astring
@@ -7446,12 +7690,12 @@ class Net::IMAP::ResponseParser
   #   mailbox-data        = obsolete-search-response / ...
   #   obsolete-search-response = "SEARCH" *(SP nz-number)
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1505
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1539
   def mailbox_data__search; end
 
   #   mailbox-data    =/ "STATUS" SP mailbox SP "(" [status-att-list] ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1676
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1710
   def mailbox_data__status; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1399
@@ -7468,7 +7712,7 @@ class Net::IMAP::ResponseParser
 
   # See Patterns::MBX_LIST_FLAGS
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2125
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2155
   def mbx_list_flags; end
 
   # TODO: check types
@@ -7583,14 +7827,14 @@ class Net::IMAP::ResponseParser
 
   # namespace         = nil / "(" 1*namespace-descr ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1834
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1882
   def namespace; end
 
   # namespace-descr   = "(" string SP
   #                        (DQUOTE QUOTED-CHAR DQUOTE / nil)
   #                         [namespace-response-extensions] ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1845
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1893
   def namespace_descr; end
 
   # namespace-response = "NAMESPACE" SP namespace
@@ -7600,23 +7844,23 @@ class Net::IMAP::ResponseParser
   #                  ; Namespace(s).
   #                  ; The third Namespace is the Shared Namespace(s).
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1822
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1870
   def namespace_response; end
 
   # namespace-response-extensions = *namespace-response-extension
   # namespace-response-extension = SP string SP
   #                   "(" string *(SP string) ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1857
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1905
   def namespace_response_extensions; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1056
   def ndatetime; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2208
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2238
   def next_token; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2190
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2220
   def nil_atom; end
 
   #   env-from        = "(" 1*address ")" / nil
@@ -7629,7 +7873,7 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1034
   def nlist__address; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2174
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2204
   def nparens__objectid; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:581
@@ -7648,19 +7892,19 @@ class Net::IMAP::ResponseParser
   #         ; characters in object identifiers are case
   #         ; significant
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2171
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2201
   def objectid; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2165
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2195
   def parens__modseq; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2173
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2203
   def parens__objectid; end
 
   # partial-range       = partial-range-first / partial-range-last
   # tagged-ext-simple   =/ partial-range-last
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1587
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1621
   def partial_range; end
 
   # partial-results     = sequence-set / "NIL"
@@ -7668,19 +7912,56 @@ class Net::IMAP::ResponseParser
   #     ;; NIL indicates that no results correspond to
   #     ;; the requested range.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1601
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1635
   def partial_results; end
 
   # This allows illegal "]" in flag names (Gmail),
   # or "\*" in a FLAGS response (greenmail).
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2118
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2148
   def quirky__flag_list(name); end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1414
+  # RFC2087 (QUOTA extension, obsolete):
+  #   quota_list ::= "(" #quota_resource ")"
+  #
+  # RFC9208 (QUOTA extension):
+  #   quota-list   = "(" quota-resource *(SP quota-resource) ")"
+  #
+  # Errata for RFC9208:
+  #   quota-list   = "(" [quota-resource *(SP quota-resource)] ")"
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1434
+  def quota_list; end
+
+  # RFC2087 (QUOTA extension, obsolete):
+  #   quota_resource ::= atom SP number SP number
+  #
+  # RFC9208 (QUOTA extension):
+  #   quota-resource   = resource-name SP resource-usage SP resource-limit
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1448
+  def quota_resource; end
+
+  # RFC2087 (QUOTA extension, obsolete):
+  #   quota_response     = "QUOTA" SP astring         SP quota_list
+  # RFC9208 (QUOTA extension):
+  #   quota-response     = "QUOTA" SP quota-root-name SP quota-list
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1418
   def quota_response; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1447
+  # RFC9208 (QUOTA extension):
+  #     quota-root-name = astring
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1467
+  def quota_root_name; end
+
+  # RFC2087 (QUOTA extension, obsolete):
+  #   quotaroot_response = "QUOTAROOT" SP astring *(SP astring)
+  # RFC9208 (QUOTA extension):
+  #   quotaroot-response = "QUOTAROOT" SP mailbox *(SP quota-root-name)
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1489
   def quotaroot_response; end
 
   # reads all the way up until CRLF
@@ -7688,7 +7969,16 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:793
   def remaining_unparsed; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1778
+  # RFC9208 (QUOTA extension):
+  #     resource-name-ext = atom
+  #                       ;; Future resource registrations
+  #     resource-name   = "STORAGE" / "MESSAGE" / "MAILBOX" /
+  #                       "ANNOTATION-STORAGE" / resource-name-ext
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1478
+  def resource_name; end
+
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1826
   def resp_code__capability; end
 
   # already matched:  "APPENDUID"
@@ -7703,14 +7993,14 @@ class Net::IMAP::ResponseParser
   # n.b, uniqueid ⊂ uid-set.  To avoid inconsistent return types, we always
   # match uid_set even if that returns a single-member array.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2028
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2076
   def resp_code_apnd__data; end
 
   # already matched:  "COPYUID"
   #
   # resp-code-copy  = "COPYUID" SP nz-number SP uid-set SP uid-set
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2037
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2085
   def resp_code_copy__data; end
 
   #   resp-cond-auth   = ("OK" / "PREAUTH") SP resp-text
@@ -7765,7 +8055,7 @@ class Net::IMAP::ResponseParser
   # We leniently re-interpret this as
   #   resp-text       = ["[" resp-text-code "]" [SP [text]] / [text]
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1893
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1941
   def resp_text; end
 
   # RFC3501 (See https://www.rfc-editor.org/errata/rfc3501):
@@ -7827,10 +8117,10 @@ class Net::IMAP::ResponseParser
   # RFC9586: UIDONLY
   #   resp-text-code   =/ "UIDREQUIRED"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1965
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2013
   def resp_text_code; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2005
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2053
   def resp_text_code__name; end
 
   # [RFC3501 & RFC9051:]
@@ -7898,12 +8188,12 @@ class Net::IMAP::ResponseParser
   #   ret-data-partial    = "PARTIAL"
   #                         SP "(" partial-range SP partial-results ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1577
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1611
   def ret_data_partial__value; end
 
   # search-correlator  = SP "(" "TAG" SP tag-string ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1615
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1649
   def search_correlator; end
 
   # From RFC4731 (ESEARCH):
@@ -7924,7 +8214,7 @@ class Net::IMAP::ResponseParser
   # From RFC9394 (PARTIAL):
   #   search-return-data  =/ ret-data-partial
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1559
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1593
   def search_return_data; end
 
   # search-return-value = tagged-ext-val
@@ -7934,7 +8224,7 @@ class Net::IMAP::ResponseParser
   #                     ; quoting).  A sequence-set can be returned
   #                     ; as an atom as well.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1612
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1646
   def search_return_value; end
 
   # section         = "[" [section-spec] "]"
@@ -7984,7 +8274,7 @@ class Net::IMAP::ResponseParser
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:498
   def sequence_set; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1517
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1551
   def sort_data; end
 
   # RFC3501
@@ -7992,7 +8282,7 @@ class Net::IMAP::ResponseParser
   # RFC4466, RFC9051, and RFC3501 Errata
   #   status-att-list = status-att-val *(SP status-att-val)
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1687
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1721
   def status_att_list; end
 
   # RFC3501 Errata:
@@ -8034,8 +8324,21 @@ class Net::IMAP::ResponseParser
   # RFC8474:
   # status-att-val =/ "MAILBOXID" SP "(" objectid ")"
   #         ; follows tagged-ext production from [RFC4466]
+  # RFC9208:
+  # status-att-val =/  status-att-deleted /
+  #                    status-att-deleted-storage
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1732
+  # status-att-deleted =  "DELETED" SP number
+  #                    ;; DELETED status data item MUST be supported
+  #                    ;; when the "QUOTA=RES-MESSAGE" capability is
+  #                    ;; advertised.
+  #
+  # status-att-deleted-storage =  "DELETED-STORAGE" SP number64
+  #                    ;; DELETED-STORAGE status data item MUST be
+  #                    ;; supported when the "QUOTA=RES-STORAGE"
+  #                    ;; capability is advertised.
+  #
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1779
   def status_att_val; end
 
   # pkg:gem/net-imap#lib/net/imap/response_parser.rb:519
@@ -8044,7 +8347,7 @@ class Net::IMAP::ResponseParser
   # tag-string      = astring
   #                   ; <tag> represented as <astring>
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1622
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1656
   def tag_string; end
 
   # tagged-ext-comp     = astring /
@@ -8084,41 +8387,41 @@ class Net::IMAP::ResponseParser
   #                     ; Non-ASCII text can only be returned
   #                     ; after ENABLE IMAP4rev2 command
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1877
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1925
   def text; end
 
   # an "accept" versiun of #text
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1882
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1930
   def text?; end
 
   # 1*<any TEXT-CHAR except "]">
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2008
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2056
   def text_chars_except_rbra; end
 
   # RFC5256: THREAD
   #   thread-data     = "THREAD" [SP 1*thread-list]
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1626
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1660
   def thread_data; end
 
   # RFC5256: THREAD
   #   thread-list     = "(" (thread-members / thread-nested) ")"
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1640
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1674
   def thread_list; end
 
   # RFC5256: THREAD
   #   thread-members  = nz-number *(SP nz-number) [SP thread-nested]
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1653
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1687
   def thread_members; end
 
   # RFC5256: THREAD
   #   thread-nested   = 2*thread-list
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1669
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:1703
   def thread_nested; end
 
   # RFC-4315 (UIDPLUS) or RFC9051 (IMAP4rev2):
@@ -8130,7 +8433,7 @@ class Net::IMAP::ResponseParser
   #      uniqueid        = nz-number
   #                          ; Strictly ascending
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2184
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2214
   def uid_set; end
 
   #   uidfetch-resp = uniqueid SP "UIDFETCH" SP msg-att
@@ -8140,12 +8443,12 @@ class Net::IMAP::ResponseParser
 
   # See https://developers.google.com/gmail/imap/imap-extensions
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2132
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2162
   def x_gm_label; end
 
   # See https://developers.google.com/gmail/imap/imap-extensions
   #
-  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2135
+  # pkg:gem/net-imap#lib/net/imap/response_parser.rb:2165
   def x_gm_labels; end
 end
 
@@ -8157,9 +8460,6 @@ Net::IMAP::ResponseParser::ASTRING_CHARS_TOKENS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/net-imap#lib/net/imap/response_parser.rb:511
 Net::IMAP::ResponseParser::ASTRING_TOKENS = T.let(T.unsafe(nil), Array)
-
-# pkg:gem/net-imap#lib/net/imap/response_parser.rb:2044
-Net::IMAP::ResponseParser::PARSER_PATH = T.let(T.unsafe(nil), String)
 
 # basic utility methods for parsing.
 #
@@ -8729,7 +9029,7 @@ Net::IMAP::ResponseParser::ResponseConditions::RESP_DATA_CONDS = T.let(T.unsafe(
 # pkg:gem/net-imap#lib/net/imap/response_parser.rb:489
 Net::IMAP::ResponseParser::SEQUENCE_SET_TOKENS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/net-imap#lib/net/imap/response_parser.rb:2195
+# pkg:gem/net-imap#lib/net/imap/response_parser.rb:2225
 Net::IMAP::ResponseParser::SPACES_REGEXP = T.let(T.unsafe(nil), Regexp)
 
 # tag             = 1*<any ASTRING-CHAR except "+">
@@ -8813,7 +9113,7 @@ class Net::IMAP::ResponseReader
   # pkg:gem/net-imap#lib/net/imap/response_reader.rb:50
   def get_literal_size(buff); end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:78
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:79
   def guard_response_too_large!; end
 
   # pkg:gem/net-imap#lib/net/imap/response_reader.rb:48
@@ -8824,7 +9124,7 @@ class Net::IMAP::ResponseReader
   # pkg:gem/net-imap#lib/net/imap/response_reader.rb:43
   def literal_size; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:70
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:71
   def max_response_remaining; end
 
   # cached config
@@ -8832,19 +9132,19 @@ class Net::IMAP::ResponseReader
   # pkg:gem/net-imap#lib/net/imap/response_reader.rb:40
   def max_response_size; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:74
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:75
   def min_response_remaining; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:72
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:73
   def min_response_size; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:57
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:58
   def read_line; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:63
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:64
   def read_literal; end
 
-  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:71
+  # pkg:gem/net-imap#lib/net/imap/response_reader.rb:72
   def response_too_large?; end
 end
 
@@ -11523,10 +11823,10 @@ class Net::IMAP::SequenceSet
   # * <tt>lhs - (lhs ^ rhs)</tt>
   # * <tt>lhs ^ (lhs - rhs)</tt>
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1155
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1154
   def &(other); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1103
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1102
   def +(other); end
 
   # :call-seq:
@@ -11553,10 +11853,10 @@ class Net::IMAP::SequenceSet
   # * <tt>lhs ^ (lhs & rhs)</tt>
   # * <tt>rhs ^ (lhs | rhs)</tt>
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1129
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1128
   def -(other); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1223
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1222
   def <<(element); end
 
   # :call-seq: self == other -> true or false
@@ -11576,7 +11876,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #eql?, #normalize
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:693
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:692
   def ==(other); end
 
   # :call-seq: self === other -> true | false | nil
@@ -11587,7 +11887,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #cover?, #include?, #include_star?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:724
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:723
   def ===(other); end
 
   # :call-seq:
@@ -11725,7 +12025,7 @@ class Net::IMAP::SequenceSet
   # negative or non-negative.  Note that the minimum +range.size+ is zero,
   # so this can't return +nil+ for a negative range length.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1878
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1877
   def [](index, length = T.unsafe(nil)); end
 
   # :call-seq:
@@ -11751,7 +12051,7 @@ class Net::IMAP::SequenceSet
   # * <tt>(lhs - rhs) | (rhs - lhs)</tt>
   # * <tt>(lhs ^ other) ^ (other ^ rhs)</tt>
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1180
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1179
   def ^(other); end
 
   # Returns a copy of +self+ which only contains the numbers above +num+.
@@ -11772,7 +12072,7 @@ class Net::IMAP::SequenceSet
   # {other set operations}[rdoc-ref:SequenceSet@Methods+for+Set+Operations],
   # #all_above?, #any_above?, #none_above?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1904
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1903
   def above(num); end
 
   # :call-seq:
@@ -11788,7 +12088,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #add?, #merge, #union, #append
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1218
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1217
   def add(element); end
 
   # :call-seq: add?(element) -> self or nil
@@ -11800,7 +12100,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #add, #merge, #union, #include?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1290
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1289
   def add?(element); end
 
   # :call-seq:
@@ -11836,7 +12136,7 @@ class Net::IMAP::SequenceSet
   # Related: {other comparison methods}[rdoc-ref:SequenceSet@Methods+for+Comparing],
   # #above
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:827
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:826
   def all_above?(number); end
 
   # :call-seq:
@@ -11871,7 +12171,7 @@ class Net::IMAP::SequenceSet
   # Related: {other comparison methods}[rdoc-ref:SequenceSet@Methods+for+Comparing],
   # #below
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:863
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:862
   def all_below?(number); end
 
   # :call-seq:
@@ -11907,7 +12207,7 @@ class Net::IMAP::SequenceSet
   # Related: {other comparison methods}[rdoc-ref:SequenceSet@Methods+for+Comparing],
   # #above
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:900
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:899
   def any_above?(number); end
 
   # :call-seq:
@@ -11942,7 +12242,7 @@ class Net::IMAP::SequenceSet
   # Related: {other comparison methods}[rdoc-ref:SequenceSet@Methods+for+Comparing],
   # #below
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:936
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:935
   def any_below?(number); end
 
   # Adds a range or number to the set and returns +self+.
@@ -11974,7 +12274,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #add, #merge, #union
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1253
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1252
   def append(entry); end
 
   # :call-seq: at(index) -> integer or nil
@@ -11987,7 +12287,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #[], #slice, #ordered_at
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1727
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1726
   def at(index); end
 
   # Returns a copy of +self+ which only contains numbers below +num+.
@@ -12018,7 +12318,7 @@ class Net::IMAP::SequenceSet
   # {other set operations}[rdoc-ref:SequenceSet@Methods+for+Set+Operations],
   # #all_below?, #any_below?, #none_below?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1937
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1936
   def below(num); end
 
   # Returns the number of members in the set.
@@ -12040,7 +12340,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #count, #count_with_duplicates
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1589
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1588
   def cardinality; end
 
   # Removes all elements and returns self.
@@ -12048,7 +12348,7 @@ class Net::IMAP::SequenceSet
   # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:583
   def clear; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1204
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1203
   def complement; end
 
   # :call-seq: complement! -> self
@@ -12059,7 +12359,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #complement
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1990
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1989
   def complement!; end
 
   # Returns the count of distinct #numbers in the set.
@@ -12081,7 +12381,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #cardinality, #count_with_duplicates
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1609
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1608
   def count; end
 
   # Returns the count of repeated numbers in the ordered #entries, the
@@ -12091,7 +12391,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #entries, #count_with_duplicates, #has_duplicates?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1674
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1673
   def count_duplicates; end
 
   # Returns the count of numbers in the ordered #entries, including any
@@ -12118,7 +12418,7 @@ class Net::IMAP::SequenceSet
   # Related: #count, #cardinality, #size, #count_duplicates,
   # #has_duplicates?, #entries
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1636
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1635
   def count_with_duplicates; end
 
   # :call-seq: cover?(other) -> true | false | nil
@@ -12128,7 +12428,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #===, #include?, #include_star?, #intersect?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:736
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:735
   def cover?(other); end
 
   # Returns an array with #normalized_string when valid and an empty array
@@ -12146,7 +12446,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #delete?, #delete_at, #subtract, #difference
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1303
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1302
   def delete(element); end
 
   # :call-seq:
@@ -12182,7 +12482,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #delete, #delete_at, #subtract, #difference, #disjoint?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1341
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1340
   def delete?(element); end
 
   # :call-seq: delete_at(index) -> number or :* or nil
@@ -12194,10 +12494,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #delete, #delete?, #slice!, #subtract, #difference
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1366
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1365
   def delete_at(index); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1130
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1129
   def difference(other); end
 
   # Returns +true+ if the set and a given object have no common elements,
@@ -12208,7 +12508,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #intersection, #intersect?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:791
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:790
   def disjoint?(other); end
 
   # Yields each number or range (or <tt>:*</tt>) in #elements to the block
@@ -12219,7 +12519,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #elements, #each_entry
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1514
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1513
   def each_element; end
 
   # Yields each number or range in #string to the block and returns +self+.
@@ -12233,7 +12533,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #entries, #each_element
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1502
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1501
   def each_entry(&block); end
 
   # Yields each number in #numbers to the block and returns self.
@@ -12244,7 +12544,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #numbers, #each_ordered_number
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1542
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1541
   def each_number(&block); end
 
   # Yields each number in #entries to the block and returns self.
@@ -12255,7 +12555,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #entries, #each_number
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1556
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1555
   def each_ordered_number(&block); end
 
   # Yields each range in #ranges to the block and returns self.
@@ -12263,7 +12563,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #ranges
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1524
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1523
   def each_range; end
 
   # Returns an array of ranges and integers and <tt>:*</tt>.
@@ -12281,17 +12581,17 @@ class Net::IMAP::SequenceSet
   #
   # Related: #each_element, #ranges, #numbers
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1443
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1442
   def elements; end
 
   # Returns true if the set contains no elements
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1076
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1075
   def empty?; end
 
   # For YAML serialization
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2189
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2188
   def encode_with(coder); end
 
   # Returns an array of ranges and integers and <tt>:*</tt>.
@@ -12306,7 +12606,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #each_entry, #elements
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1427
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1426
   def entries; end
 
   # :call-seq: eql?(other) -> true or false
@@ -12324,7 +12624,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #==, #normalize
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:712
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:711
   def eql?(other); end
 
   # Returns the (sorted and deduplicated) index of +number+ in the set, or
@@ -12332,7 +12632,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #[], #at, #find_ordered_index
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1695
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1694
   def find_index(number); end
 
   # Returns the first index of +number+ in the ordered #entries, or
@@ -12340,17 +12640,17 @@ class Net::IMAP::SequenceSet
   #
   # Related: #find_index
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1708
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1707
   def find_ordered_index(number); end
 
   # Freezes and returns the set.  A frozen SequenceSet is Ractor-safe.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:671
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:670
   def freeze; end
 
   # Returns true if the set contains every possible element.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1079
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1078
   def full?; end
 
   # :call-seq: has_duplicates? -> true | false
@@ -12361,12 +12661,12 @@ class Net::IMAP::SequenceSet
   #
   # Related: #entries, #count_with_duplicates, #count_duplicates
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1686
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1685
   def has_duplicates?; end
 
   # See #eql?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:715
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:714
   def hash; end
 
   # Returns +true+ when a given number or range is in +self+, and +false+
@@ -12394,17 +12694,17 @@ class Net::IMAP::SequenceSet
   #
   # Related: #include_star?, #cover?, #===, #intersect?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:762
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:761
   def include?(element); end
 
   # Returns +true+ when the set contains <tt>*</tt>.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:770
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:769
   def include_star?; end
 
   # For YAML deserialization
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2195
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2194
   def init_with(coder); end
 
   # Returns an inspection string for the SequenceSet.
@@ -12431,7 +12731,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #to_s, #string
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2144
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2143
   def inspect; end
 
   # In-place set #intersection.  Removes any elements that are missing from
@@ -12446,7 +12746,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #intersection, #intersect?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2012
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2011
   def intersect!(other); end
 
   # Returns +true+ if the set and a given object have any common elements,
@@ -12457,10 +12757,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #intersection, #disjoint?, #cover?, #include?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:779
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:778
   def intersect?(other); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1156
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1155
   def intersection(other); end
 
   # Returns a frozen SequenceSet with <tt>*</tt> converted to +max+, numbers
@@ -12482,7 +12782,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #limit!
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1961
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1960
   def limit(max:); end
 
   # Removes all members over +max+ and returns self.  If <tt>*</tt> is a
@@ -12490,7 +12790,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #limit
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1974
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1973
   def limit!(max:); end
 
   # :call-seq:
@@ -12506,10 +12806,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #min, #minmax, #slice
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1026
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1025
   def max(count = T.unsafe(nil), star: T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:767
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:766
   def member?(element); end
 
   # In-place set #union.  Merges all of the elements that appear in any of
@@ -12521,7 +12821,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #add, #add?, #union
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1398
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1397
   def merge(*sets); end
 
   # :call-seq:
@@ -12537,7 +12837,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #max, #minmax, #slice
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1053
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1052
   def min(count = T.unsafe(nil), star: T.unsafe(nil)); end
 
   # :call-seq: minmax(star: :*) => [min, max] or nil
@@ -12548,7 +12848,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #min, #max
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1070
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1069
   def minmax(star: T.unsafe(nil)); end
 
   # :call-seq:
@@ -12584,7 +12884,7 @@ class Net::IMAP::SequenceSet
   # Related: {other comparison methods}[rdoc-ref:SequenceSet@Methods+for+Comparing],
   # #above
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:973
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:972
   def none_above?(number); end
 
   # :call-seq:
@@ -12619,7 +12919,7 @@ class Net::IMAP::SequenceSet
   # Related: {other comparison methods}[rdoc-ref:SequenceSet@Methods+for+Comparing],
   # #below
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1009
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1008
   def none_below?(number); end
 
   # Returns a SequenceSet with a normalized string representation: entries
@@ -12634,7 +12934,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #normalize!, #normalized_string, #normalized?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2093
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2092
   def normalize; end
 
   # Resets #string to be sorted, deduplicated, and coalesced.  Returns
@@ -12642,7 +12942,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #normalize, #normalized_string, #normalized?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2101
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2100
   def normalize!; end
 
   # Returns whether #string is fully normalized: entries have been sorted,
@@ -12689,7 +12989,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #normalize, #normalize!, #normalized_string
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2078
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2077
   def normalized?; end
 
   # Returns a normalized +sequence-set+ string representation, sorted
@@ -12703,7 +13003,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #normalize!, #normalize, #string, #to_s, #normalized?
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2117
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2116
   def normalized_string; end
 
   # Returns a sorted array of all of the number values in the sequence set.
@@ -12733,7 +13033,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #elements, #ranges, #to_set
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1490
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1489
   def numbers; end
 
   # :call-seq: ordered_at(index) -> integer or nil
@@ -12746,10 +13046,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #[], #slice, #ordered_at
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1740
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1739
   def ordered_at(index); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:782
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:781
   def overlap?(other); end
 
   # Returns an array of ranges
@@ -12769,7 +13069,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #each_range, #elements, #numbers, #to_set
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1462
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1461
   def ranges; end
 
   # Replace the contents of the set with the contents of +other+ and returns
@@ -12783,7 +13083,7 @@ class Net::IMAP::SequenceSet
 
   # Unstable API: for internal use only (Net::IMAP#send_data)
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2184
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2183
   def send_data(imap, tag); end
 
   # Returns the combined size of the ordered #entries, including any
@@ -12807,10 +13107,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #cardinality, #count_with_duplicates, #count, #entries
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1663
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1662
   def size; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1885
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1884
   def slice(index, length = T.unsafe(nil)); end
 
   # :call-seq:
@@ -12827,7 +13127,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #slice, #delete_at, #delete, #delete?, #subtract, #difference
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1383
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1382
   def slice!(index, length = T.unsafe(nil)); end
 
   # Returns the \IMAP +sequence-set+ string representation, or +nil+ when
@@ -12864,10 +13164,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #difference
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1410
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1409
   def subtract(*sets); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1444
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1443
   def to_a; end
 
   # Returns the \IMAP +sequence-set+ string representation, or an empty
@@ -12876,10 +13176,10 @@ class Net::IMAP::SequenceSet
   #
   # Related: #string, #valid_string, #normalized_string, #inspect
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:668
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:667
   def to_s; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2175
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2174
   def to_sequence_set; end
 
   # Returns a Set with all of the #numbers in the sequence set.
@@ -12890,15 +13190,15 @@ class Net::IMAP::SequenceSet
   #
   # Related: #elements, #ranges, #numbers
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1569
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1568
   def to_set; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1104
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1103
   def union(other); end
 
   # Returns false when the set is empty.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1073
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1072
   def valid?; end
 
   # Returns the \IMAP +sequence-set+ string representation, or raises a
@@ -12914,10 +13214,10 @@ class Net::IMAP::SequenceSet
 
   # Unstable API: currently for internal use only (Net::IMAP#validate_data)
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2178
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2177
   def validate; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1181
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1180
   def xor(other); end
 
   # In-place set #xor.  Adds any numbers in +other+ that are missing from
@@ -12932,7 +13232,7 @@ class Net::IMAP::SequenceSet
   #
   # Related: #xor, #merge, #subtract
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2028
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2027
   def xor!(other); end
 
   # :call-seq:
@@ -12957,7 +13257,7 @@ class Net::IMAP::SequenceSet
   # * <tt>~(~lhs & ~rhs)</tt> (De Morgan's Law)
   # * <tt>(lhs & rhs) ^ (lhs ^ rhs)</tt>
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1102
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1101
   def |(other); end
 
   # :call-seq:
@@ -12981,26 +13281,26 @@ class Net::IMAP::SequenceSet
   # <tt>~set</tt> is equivalent to:
   # * <tt>full - set</tt>, where "full" is Net::IMAP::SequenceSet.full
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1203
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:1202
   def ~; end
 
   protected
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2468
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2464
   def dup_set_data; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2206
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2205
   def minmaxes; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2205
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2204
   def runs; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2203
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2202
   def set_data; end
 
   private
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2536
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2532
   def add_coalesced_minmax(lower_idx, lmin, lmax, min, max); end
 
   #   --|=====| |=====new run=======|                 append
@@ -13013,229 +13313,232 @@ class Net::IMAP::SequenceSet
   #   ---------??===lower==|--|==|----|===upper===|-- join until upper
   #   ---------??===lower==|--|==|--|=====upper===|-- join to upper
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2525
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2521
   def add_minmax(minmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2501
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2497
   def add_minmaxes(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2603
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2599
   def add_run(minmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2602
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2598
   def add_runs(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2486
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2482
   def append_minmax(min, max); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2378
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2374
   def bsearch_index(num); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2379
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2375
   def bsearch_minmax(num); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2380
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2376
   def bsearch_range(num); end
 
   # {{{2
   # Ordered entry methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2350
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2346
   def count_entries; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2488
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2484
   def delete_run_at(idx); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2354
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2350
   def each_entry_minmax(&block); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2363
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2359
   def each_entry_run(&block); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2406
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2402
   def each_minmax_with_index(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2308
-  def each_number_in_minmax(min, max, &block); end
+  # NOTE: This method shouldn't be called when the set contains "*".
+  # Callers should raise RangeError instead.
+  #
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2309
+  def each_number_in_minmax(min, max, &); end
 
   # yields validated but unsorted [num] or [num, num]
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2330
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2326
   def each_parsed_entry(str); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2294
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2293
   def export_minmax(minmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2299
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2298
   def export_minmax_entry(_arg0); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2290
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2289
   def export_minmaxes(minmaxes); end
 
   # {{{2
   # Export methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2288
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2287
   def export_num(num); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2297
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2296
   def export_run(minmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2306
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2305
   def export_run_entry(_arg0); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2296
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2295
   def export_runs(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2467
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2463
   def freeze_set_data; end
 
   # {{{2
   # Import methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2228
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2227
   def import_minmax(input); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2282
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2281
   def import_num(obj); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2272
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2271
   def import_range_minmax(range); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2238
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2237
   def import_run(input); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2240
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2239
   def import_runs(input); end
 
   # {{{2
   # Search methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2368
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2364
   def include_minmax?(_arg0); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2375
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2371
   def include_run?(_arg0); end
 
   # frozen clones are shallow copied
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2214
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2213
   def initialize_clone(other, freeze: T.unsafe(nil)); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2220
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2219
   def initialize_dup(other); end
 
   # unlike SequenceSet#try_convert, this returns an Integer, Range,
   # String, Set, Array, or... any type of object.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2257
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2256
   def input_try_convert(input); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2487
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2483
   def insert_minmax(idx, min, max); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2370
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2366
   def intersect_minmax?(_arg0); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2376
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2372
   def intersect_run?(_arg0); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2478
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2474
   def max_at(idx); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2475
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2471
   def max_num; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2477
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2473
   def min_at(idx); end
 
   # {{{2
   # Core set data query/enumeration primitives
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2474
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2470
   def min_num; end
 
   # {{{2
   # Update methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2495
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2491
   def modifying!; end
 
   # {{{2
   # Core set data create/freeze/dup primitives
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2466
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2462
   def new_set_data; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2335
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2331
   def normal_string?(str); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2337
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2333
   def normalized_entries?(entries); end
 
   # NOTE: input_try_convert must be called on input first
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2265
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2264
   def number_input?(input); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2283
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2282
   def nz_number(num); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2389
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2385
   def ordered_list_num_at(index); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2324
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2320
   def parse_entry(str); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2321
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2317
   def parse_minmax(str); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2322
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2318
   def parse_run(str); end
 
   # {{{2
   # Parse methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2320
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2316
   def parse_runs(str); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2210
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2209
   def remain_frozen(set); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2211
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2210
   def remain_frozen_empty; end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2485
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2481
   def replace_minmaxes(other); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2416
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2412
   def reverse_each_minmax_with_index(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2393
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2389
   def seek_number_in_minmaxes(minmaxes, index); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2484
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2480
   def set_max_at(idx, max); end
 
   # {{{2
   # Core set data modification primitives
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2483
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2479
   def set_min_at(idx, min); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2425
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2421
   def slice_length(start, length); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2433
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2429
   def slice_range(range); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2489
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2485
   def slice_runs!(*, **, &); end
 
   # {{{2
   # Number indexing methods
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2385
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2381
   def sorted_set_num_at(index); end
 
   #         |====subtracted run=======|
@@ -13252,32 +13555,32 @@ class Net::IMAP::SequenceSet
   # -------??=====lower====|--|====|---|====upper====|-- 7. delete until
   # -------??=====lower====|--|====|--|=====upper====|-- 8. delete and trim
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2566
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2562
   def subtract_minmax(minmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2508
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2504
   def subtract_minmaxes(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2605
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2601
   def subtract_run(minmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2604
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2600
   def subtract_runs(minmaxes); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2585
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2581
   def trim_or_delete_minmax(lower_idx, lmin, lmax, tmin, tmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2578
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2574
   def trim_or_split_minmax(idx, lmin, tmin, tmax); end
 
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2490
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2486
   def truncate_runs!(idx); end
 
   # By short-circuiting, this is a small performance improvement over
   # `offset.abs <= cardinality`.  But, slice_range should get a bigger
   # performance boost by combining this scan with the start offset scan.
   #
-  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2454
+  # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2450
   def valid_slice_start?(offset); end
 
   class << self
@@ -13326,16 +13629,16 @@ class Net::IMAP::SequenceSet
   end
 end
 
-# pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2613
+# pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2609
 Net::IMAP::SequenceSet::EMPTY = T.let(T.unsafe(nil), Net::IMAP::SequenceSet)
 
-# pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2614
+# pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2610
 Net::IMAP::SequenceSet::FULL = T.let(T.unsafe(nil), Net::IMAP::SequenceSet)
 
 # {{{2
 # intentionally defined after the class implementation
 #
-# pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2610
+# pkg:gem/net-imap#lib/net/imap/sequence_set.rb:2606
 Net::IMAP::SequenceSet::FULL_SET_DATA = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:454
@@ -13365,60 +13668,60 @@ Net::IMAP::SequenceSet::STAR_INT = T.let(T.unsafe(nil), Integer)
 # pkg:gem/net-imap#lib/net/imap/sequence_set.rb:431
 Net::IMAP::SequenceSet::UINT32_MAX = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:438
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:475
 module Net::IMAP::StringFormatter
   private
 
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:444
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:481
   def literal_or_literal8(input, name: T.unsafe(nil)); end
 
   # coerces non-nil using +to_s+
   #
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:473
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:510
   def nstring(str); end
 
   # coerces using +to_s+
   #
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:463
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:500
   def string(str); end
 
   # Allows nil, symbols, and strings
   #
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:458
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:495
   def valid_nstring?(str); end
 
   # Allows symbols in addition to strings
   #
-  # pkg:gem/net-imap#lib/net/imap/command_data.rb:453
+  # pkg:gem/net-imap#lib/net/imap/command_data.rb:490
   def valid_string?(str); end
 
   class << self
-    # pkg:gem/net-imap#lib/net/imap/command_data.rb:444
+    # pkg:gem/net-imap#lib/net/imap/command_data.rb:481
     def literal_or_literal8(input, name: T.unsafe(nil)); end
 
     # coerces non-nil using +to_s+
     #
-    # pkg:gem/net-imap#lib/net/imap/command_data.rb:473
+    # pkg:gem/net-imap#lib/net/imap/command_data.rb:510
     def nstring(str); end
 
     # coerces using +to_s+
     #
-    # pkg:gem/net-imap#lib/net/imap/command_data.rb:463
+    # pkg:gem/net-imap#lib/net/imap/command_data.rb:500
     def string(str); end
 
     # Allows nil, symbols, and strings
     #
-    # pkg:gem/net-imap#lib/net/imap/command_data.rb:458
+    # pkg:gem/net-imap#lib/net/imap/command_data.rb:495
     def valid_nstring?(str); end
 
     # Allows symbols in addition to strings
     #
-    # pkg:gem/net-imap#lib/net/imap/command_data.rb:453
+    # pkg:gem/net-imap#lib/net/imap/command_data.rb:490
     def valid_string?(str); end
   end
 end
 
-# pkg:gem/net-imap#lib/net/imap/command_data.rb:440
+# pkg:gem/net-imap#lib/net/imap/command_data.rb:477
 Net::IMAP::StringFormatter::LITERAL_REGEX = T.let(T.unsafe(nil), Regexp)
 
 # Regexps and utility methods for implementing stringprep profiles.  The
@@ -14077,17 +14380,17 @@ Net::IMAP::TRASH = T.let(T.unsafe(nil), Symbol)
 # Net::IMAP::ThreadMember represents a thread-node returned
 # by Net::IMAP#thread.
 #
-# pkg:gem/net-imap#lib/net/imap/response_data.rb:833
+# pkg:gem/net-imap#lib/net/imap/response_data.rb:1076
 class Net::IMAP::ThreadMember < ::Struct
   # Returns a SequenceSet containing #seqno and all #children's seqno,
   # recursively.
   #
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:849
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1092
   def to_sequence_set; end
 
   protected
 
-  # pkg:gem/net-imap#lib/net/imap/response_data.rb:855
+  # pkg:gem/net-imap#lib/net/imap/response_data.rb:1098
   def all_seqnos(node = T.unsafe(nil)); end
 end
 
@@ -14176,26 +14479,50 @@ class Net::IMAP::UnparsedNumericResponseData < ::Struct; end
 module Net::IMAP::Utils
   private
 
+  # pkg:gem/net-imap#lib/net/imap/utils.rb:26
+  def implicit_ary(input); end
+
   # Something like this exists in ruby's C API.  Why not in ruby's ruby?
   #
   # pkg:gem/net-imap#lib/net/imap/utils.rb:14
-  def implicit_int(input); end
+  def implicit_convert(type, input); end
 
   # pkg:gem/net-imap#lib/net/imap/utils.rb:27
+  def implicit_hash(input); end
+
+  # pkg:gem/net-imap#lib/net/imap/utils.rb:28
+  def implicit_int(input); end
+
+  # pkg:gem/net-imap#lib/net/imap/utils.rb:29
+  def implicit_str(input); end
+
+  # pkg:gem/net-imap#lib/net/imap/utils.rb:32
   def shareable; end
 
   class << self
+    # pkg:gem/net-imap#lib/net/imap/utils.rb:26
+    def implicit_ary(input); end
+
     # Something like this exists in ruby's C API.  Why not in ruby's ruby?
     #
     # pkg:gem/net-imap#lib/net/imap/utils.rb:14
-    def implicit_int(input); end
+    def implicit_convert(type, input); end
 
     # pkg:gem/net-imap#lib/net/imap/utils.rb:27
+    def implicit_hash(input); end
+
+    # pkg:gem/net-imap#lib/net/imap/utils.rb:28
+    def implicit_int(input); end
+
+    # pkg:gem/net-imap#lib/net/imap/utils.rb:29
+    def implicit_str(input); end
+
+    # pkg:gem/net-imap#lib/net/imap/utils.rb:32
     def shareable; end
   end
 end
 
-# pkg:gem/net-imap#lib/net/imap.rb:936
+# pkg:gem/net-imap#lib/net/imap.rb:938
 Net::IMAP::VERSION = T.let(T.unsafe(nil), String)
 
 # Represents IMAP +text+ or +quoted+ data, which share the same
@@ -14268,6 +14595,3 @@ class Net::IMAP::VanishedData < ::Data
   # pkg:gem/net-imap#lib/net/imap/vanished_data.rb:52
   def to_a; end
 end
-
-# pkg:gem/net-imap#lib/net/imap/authenticators.rb:35
-Net::IMAP::XOauth2Authenticator = Net::IMAP::SASL::XOAuth2Authenticator
