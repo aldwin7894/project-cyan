@@ -16,6 +16,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Create ZAP Auth Config
+        env:
+          ZAP_DAST_TOKEN: ${{ secrets.ZAP_DAST_TOKEN }}
+        run: |
+          cat << 'EOF' > zap-auth.prop
+          replacer.full_list(0).description=dast-auth
+          replacer.full_list(0).enabled=true
+          replacer.full_list(0).matchtype=REQ_HEADER
+          replacer.full_list(0).matchstr=X-ZAP-DAST-Token
+          replacer.full_list(0).regex=false
+          EOF
+          printf 'replacer.full_list(0).url=https://([^/]+\\.)?%s.*\n' "${{ vars.ZAP_AUTH_HEADER_SITE }}" >> zap-auth.prop
+          printf 'replacer.full_list(0).replacement=%s\n' "$ZAP_DAST_TOKEN" >> zap-auth.prop
+
       - name: Run ZAP Automation Framework Scan
         uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
         continue-on-error: true
@@ -23,38 +37,31 @@ jobs:
           DAST_TARGET_URL: ${{ vars.DAST_TARGET_URL }}
         with:
           plan: '.zap/zap.yaml'
-          cmd_options: >-
-            -config replacer.full_list(0).description=dast-auth
-            -config replacer.full_list(0).enabled=true
-            -config replacer.full_list(0).matchtype=REQ_HEADER
-            -config replacer.full_list(0).matchstr=X-ZAP-DAST-Token
-            -config replacer.full_list(0).regex=false
-            -config 'replacer.full_list(0).url=https://([^/]+\.)?${{ vars.ZAP_AUTH_HEADER_SITE }}.*'
-            -config 'replacer.full_list(0).replacement=${{ secrets.ZAP_DAST_TOKEN }}'
+          cmd_options: '-configfile /zap/wrk/zap-auth.prop'
           docker_env_vars: |
             DAST_TARGET_URL
 
-      - name: Normalize SARIF URIs for GitHub Code Scanning
+      - name: Clean up ZAP Auth Config
+        if: always()
+        run: rm -f zap-auth.prop
+
+      - name: Normalize SARIF URIs and Scrub Request Headers
         if: always() && hashFiles('results.sarif.json') != ''
+        env:
+          ZAP_DAST_TOKEN: ${{ secrets.ZAP_DAST_TOKEN }}
         run: |
-          jq '
-            .runs[].results[].locations[]?.physicalLocation.artifactLocation |= (
+          jq --arg token "$ZAP_DAST_TOKEN" '
+            walk(if type == "string" then gsub($token; "[REDACTED]") else . end)
+            | .runs[].results[].locations[]?.physicalLocation.artifactLocation |= (
               .uri |= (
                 sub("^https?://[^/]+/?"; "")
                 | sub("[?#].*$"; "")
-                | if . == "" then "index.html" else . end
+                | if . == "" then "config/routes.rb" else . end
               )
               | .uriBaseId = "%SRCROOT%"
             )
           ' results.sarif.json > results.fixed.sarif.json
           mv results.fixed.sarif.json results.sarif.json
-
-      - name: Upload SARIF Artifact
-        if: always() && hashFiles('results.sarif.json') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ZAProxy-sarif-report
-          path: results.sarif.json
 
       - name: Upload SARIF to GitHub Code Scanning
         if: always() && hashFiles('results.sarif.json') != ''
