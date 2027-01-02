@@ -1,21 +1,22 @@
 <turbo-frame id="watched_movie_section">
   <div class="relative" x-data="swiperComponent({ slidesPerView: 'auto', slidesPerGroupAuto: true, lazyPreloadPrevNext: 1, spaceBetween: 10, speed: 500 })">
-    <div class="absolute inset-y-0 left-[-10px] z-10 flex items-center pointer-events-none">
-      <button x-ref="prev" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-ml-4 focus:outline-none flex items-center justify-center w-10 h-10 -ml-2 rounded-full shadow pointer-events-auto">
+    <div class="pointer-events-none absolute inset-y-0 left-[-10px] z-10 flex items-center">
+      <button x-ref="prev" class="pointer-events-auto visible -ml-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#019edf] text-white shadow focus:outline-none disabled:pointer-events-none disabled:invisible lg:-ml-4">
         <iconify-icon icon="material-symbols:chevron-left" width="30" height="30"></iconify-icon>
       </button>
     </div>
-    <div class="right-[-10px] absolute inset-y-0 z-10 flex items-center pointer-events-none">
-      <button x-ref="next" class="disabled:invisible disabled:pointer-events-none bg-[#019edf] text-white visible lg:-mr-4 focus:outline-none flex items-center justify-center w-10 h-10 -mr-2 rounded-full shadow pointer-events-auto">
+
+    <div class="pointer-events-none absolute inset-y-0 right-[-10px] z-10 flex items-center">
+      <button x-ref="next" class="pointer-events-auto visible -mr-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#019edf] text-white shadow focus:outline-none disabled:pointer-events-none disabled:invisible lg:-mr-4">
         <iconify-icon icon="material-symbols:chevron-right" width="30" height="30"></iconify-icon>
       </button>
     </div>
 
     <div id="watched_movie_swiper" x-ref="container" class="overflow-hidden">
-      <div class="text-center swiper-wrapper">
+      <div class="swiper-wrapper text-center">
         <% @watched_movie.each_slice(6).each_with_index do |(*activities), index| %>
           <% activities.each_index do |index2| %>
-            <turbo-frame id="watched_movie_<%= "#{index}_#{index2}" %>" src="<%= anilist_user_activities_path %>" loading="lazy" class="w-auto swiper-slide">
+            <turbo-frame id="watched_movie_<%= index %>_<%= index2 %>" src="<%= anilist_user_activities_path %>" loading="lazy" data-wait-for-images="true" class="swiper-slide w-auto">
               <%= render "home/watched_placeholder" %>
             </turbo-frame>
           <% end %>

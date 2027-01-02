@@ -1,44 +1,54 @@
-<% color = activity&.[]("media")&.[]("coverImage")&.[]("color") %>
-<% color = (color.presence || "#00FFFF") %>
+<% media = activity&.media || {} %>
+<% color = media.dig("coverImage", "color").presence || "#00FFFF" %>
 <% text_color = Kodachroma.paint(color).dark? ? "text-white" : "text-black" %>
-<% studios = activity["media"]["studios"]["nodes"].uniq %>
+<% studios = (media.dig("studios", "nodes") || [] || []).uniq %>
+<% genres = (media["genres"] || []).first(3) %>
+<% score = media.dig("mediaListEntry", "score") %>
 
-<div class="group flex flex-col select-none w-[210px] mx-auto">
-  <a href="<%= activity["media"]["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="h-[290px] w-full relative overflow-hidden rounded-lg">
-    <img src="<%= activity["media"]["coverImage"]["extraLarge"] %>" alt="anime-poster" loading="lazy" class="absolute top-0 left-0 w-full h-full text-transparent" crossorigin="anonymous">
-    <div class="w-full h-full hover:opacity-[.18] absolute top-0 bottom-0 right-0 left-0 bg-black opacity-0 transition-opacity ease-linear"></div>
-    <div class="absolute bottom-0 left-0 w-full px-2 py-2 dark:text-white dark:bg-black/80 bg-white/80 leading-normal h-[3lh]">
-    </div>
+<div class="group mx-auto flex w-[210px] select-none flex-col">
+  <a href="<%= activity["media"]["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="relative h-[290px] w-full overflow-hidden rounded-lg">
+    <img src="<%= activity["media"]["coverImage"]["extraLarge"] %>" alt="<%= activity["media"]["title"]["userPreferred"] %>" loading="eager" decoding="async" class="absolute left-0 top-0 h-full w-full object-cover text-transparent" crossorigin="anonymous" width="210" height="290">
 
-    <div class="absolute bottom-0 left-0 flex w-full gap-2 px-2 py-2 text-left dark:text-white leading-normal h-[3lh] group-hover:translate-x-0 translate-x-full will-change-transform duration-500 items-center ease-in-out">
-      <h3 class="flex flex-row flex-wrap gap-2 line-clamp-2">
-        <% activity["media"]["genres"].first(3).each do |genre| %>
-          <span class="align-center w-max flex px-3 py-1 text-xs font-semibold rounded-full h-fit <%= text_color %>" style="background-color: <%= color %>">
+    <div class="absolute bottom-0 left-0 right-0 top-0 h-full w-full bg-black opacity-0 transition-opacity ease-linear hover:opacity-[.18]"></div>
+
+    <div class="absolute bottom-0 left-0 h-[3lh] w-full bg-white/80 px-2 py-2 leading-normal dark:bg-black/80 dark:text-white"></div>
+
+    <div class="absolute bottom-0 left-0 flex h-[3lh] w-full translate-x-full items-center gap-2 px-2 py-2 text-left leading-normal duration-500 ease-in-out will-change-transform group-hover:translate-x-0 dark:text-white">
+      <h3 class="line-clamp-2 flex flex-row flex-wrap gap-2">
+        <% genres.first(3).each do |genre| %>
+          <span class="align-center flex h-fit w-max rounded-full px-3 py-1 text-xs font-semibold <%= text_color %>" style="background-color: <%= color %>">
             <%= genre.downcase %>
           </span>
         <% end %>
       </h3>
     </div>
-    <div class="absolute bottom-0 left-0 flex flex-row w-full gap-2 px-2 py-2 text-left dark:text-white leading-normal h-[3lh] group-hover:-translate-x-full translate-x-0 will-change-transform duration-500 items-center ease-in-out">
-      <h3 class="flex flex-1 line-clamp-2">
+
+    <div class="absolute bottom-0 left-0 flex h-[3lh] w-full translate-x-0 flex-row items-center gap-2 px-2 py-2 text-left leading-normal duration-500 ease-in-out will-change-transform group-hover:-translate-x-full dark:text-white">
+      <h3 class="line-clamp-2 flex flex-1">
         <%= studios.select { |x| x["isAnimationStudio"] == true }.first(2).pluck("name").join(", ").presence || studios.first(2).pluck("name").join(", ") %>
       </h3>
-      <h3 class="flex items-center gap-1 flex-0">
-        <%= activity["media"]["mediaListEntry"]["score"] %>
-        <iconify-icon icon="material-symbols:star" class="text-[#d0011b] dark:text-[gold]"></iconify-icon>
-      </h3>
+
+      <% if score.present? %>
+        <h3 class="flex-0 flex items-center gap-1">
+          <%= score %>
+
+          <iconify-icon icon="material-symbols:star" class="text-[#d0011b] dark:text-[gold]"></iconify-icon>
+        </h3>
+      <% end %>
     </div>
   </a>
 
-  <a href="<%= activity["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="text-red-500 text-md hover:underline">
+  <a href="<%= activity["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="text-md text-red-500 hover:underline">
     <h3><%= anilist_progress_text(activity) %></h3>
   </a>
 
-  <a href="<%= activity["media"]["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="text-lg font-bold dark:text-white line-clamp-1 hover:underline" x-data="tippyTooltip" data-tippy-content="<%= activity["media"]["title"]["userPreferred"] %>">
+  <a href="<%= activity["media"]["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="line-clamp-1 text-lg font-bold hover:underline dark:text-white" x-data="tippyTooltip" data-tippy-content="<%= activity["media"]["title"]["userPreferred"] %>">
     <h3><%= activity["media"]["title"]["userPreferred"] %></h3>
   </a>
 
-  <a href="<%= activity["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="dark:text-[#bfb3a4] text-slate-600 text-sm hover:underline">
-    <h3><%= Time.zone.at(activity["createdAt"].to_i).strftime("%B %e, %Y %r") %></h3>
+  <a href="<%= activity["siteUrl"] %>" rel="noopener noreferrer" target="_blank" class="text-sm text-slate-600 hover:underline dark:text-[#bfb3a4]">
+    <h3>
+      <%= Time.zone.at(activity["createdAt"].to_i).strftime("%B %e, %Y %r") %>
+    </h3>
   </a>
 </div>

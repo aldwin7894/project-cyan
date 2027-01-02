@@ -13,39 +13,45 @@ import toastTrigger from "./components/toastTrigger";
 import toastItem from "./components/toastItem";
 
 const fadeIn = id =>
-  new Promise((resolve, _reject) => {
+  new Promise(resolve => {
     const element = document.getElementById(id);
+    if (!element) return resolve();
+
     element.style.willChange = "opacity";
     element.classList.add("animate__fadeIn", "animate__animated");
+    element.style.opacity = "";
 
-    function handleAnimationEnd(event) {
-      event.stopPropagation();
-      element.classList.remove("animate__fadeIn", "animate__animated");
-      element.style.willChange = "auto";
-      resolve("Animation ended");
-    }
-
-    element.addEventListener("animationend", handleAnimationEnd, {
-      once: true,
-    });
+    element.addEventListener(
+      "animationend",
+      event => {
+        event.stopPropagation();
+        element.classList.remove("animate__fadeIn", "animate__animated");
+        element.style.willChange = "auto";
+        resolve();
+      },
+      { once: true },
+    );
   });
 
 const fadeOut = id =>
-  new Promise((resolve, _reject) => {
+  new Promise(resolve => {
     const element = document.getElementById(id);
+    if (!element) return resolve();
+
     element.style.willChange = "opacity";
     element.classList.add("animate__fadeOut", "animate__animated");
 
-    function handleAnimationEnd(event) {
-      event.stopPropagation();
-      element.classList.remove("animate__fadeOut", "animate__animated");
-      element.style.willChange = "auto";
-      resolve("Animation ended");
-    }
-
-    element.addEventListener("animationend", handleAnimationEnd, {
-      once: true,
-    });
+    element.addEventListener(
+      "animationend",
+      event => {
+        event.stopPropagation();
+        element.style.opacity = "0";
+        element.classList.remove("animate__fadeOut", "animate__animated");
+        element.style.willChange = "auto";
+        resolve();
+      },
+      { once: true },
+    );
   });
 
 const renderTurnstile = () => {
@@ -73,6 +79,27 @@ const renderTurnstile = () => {
   }
 };
 
+const waitForImage = img => {
+  if (img.complete && img.naturalWidth > 0) {
+    return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+  }
+
+  return new Promise(resolve => {
+    img.addEventListener("load", resolve, { once: true });
+    img.addEventListener("error", resolve, { once: true });
+  }).then(() => (img.decode ? img.decode().catch(() => {}) : undefined));
+};
+
+const waitForFrameImages = async (frame, newFrame, timeoutMs = 3000) => {
+  if (!frame.dataset.waitForImages) return;
+
+  const images = [...newFrame.querySelectorAll("img")];
+  if (images.length === 0) return;
+
+  const timeout = new Promise(resolve => setTimeout(resolve, timeoutMs));
+  await Promise.race([Promise.allSettled(images.map(waitForImage)), timeout]);
+};
+
 // fade animations
 window.addEventListener("load", () => {
   const loader = document.getElementById("loader");
@@ -89,18 +116,20 @@ window.addEventListener("load", () => {
   });
 });
 document.addEventListener("turbo:before-frame-render", async event => {
-  const id = event.target.dataset.turboFrame || event.target.id;
+  const frame = event.target;
+  const id = frame.dataset.turboFrame || frame.id;
+
+  event.preventDefault();
+
+  await waitForFrameImages(frame, event.detail.newFrame);
+  await fadeOut(id);
+  event.detail.resume();
 
   if (id.includes("last_watched")) {
-    event.preventDefault();
-    await fadeOut(id);
-    event.detail.resume();
+    frame.style.opacity = "";
     return;
   }
 
-  event.preventDefault();
-  await fadeOut(id);
-  event.detail.resume();
   await fadeIn(id);
 });
 document.addEventListener("turbo:before-stream-render", event => {

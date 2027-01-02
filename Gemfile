@@ -50,10 +50,10 @@ group :development do
   gem "rubocop-rails"
   gem "rubocop-performance"
   gem "rubocop-packaging"
-  gem "erb-formatter"
   gem "ruby-lsp", require: false
   gem "ruby-lsp-rails"
   gem "tapioca", require: false
+  gem "herb", ">= 0.12.0"
 end
 
 group :test do

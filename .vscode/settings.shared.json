@@ -11,12 +11,15 @@
     "editor.formatOnSave": true
   },
   "[erb]": {
-    "editor.defaultFormatter": "elia.erb-formatter",
+    "editor.defaultFormatter": "marcoroth.herb-lsp",
     "editor.formatOnSave": true
   },
   "[tsv]": {
     "editor.insertSpaces": false,
     "editor.detectIndentation": false
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "vscode.json-language-features"
   },
   "tailwindCSS.emmetCompletions": true,
   "tailwindCSS.codeActions": true,
@@ -38,14 +41,10 @@
     "connectionId": "aldwin7894",
     "projectKey": "aldwin7894:project-cyan"
   },
-  "[jsonc]": {
-    "editor.defaultFormatter": "vscode.json-language-features"
-  },
   "emmet.includeLanguages": {
     "*.html.erb": "html",
     "erb": "html"
   },
-  "erb-formatter.lineLength": 500,
   "rubyLsp.formatter": "rubocop_internal",
   "rubyLsp.linters": [
     "rubocop_internal"
@@ -97,5 +96,6 @@
         "--lsp"
       ]
     }
-  ]
+  ],
+  "languageServerHerb.formatter.enabled": true,
 }

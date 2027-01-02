@@ -44,7 +44,7 @@ module Aldwin7894
     end
 
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 7.0
+    config.load_defaults 8.1
     config.time_zone = "Singapore"
     config.x.feature.lograge = Rails.application.credentials.config.dig(:LOGRAGE) == "true"
     config.middleware.use Mongo::QueryCache::Middleware

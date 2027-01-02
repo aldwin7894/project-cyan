@@ -10,6 +10,6 @@
     "shopify.ruby-lsp",
     "sorbet.sorbet-vscode-extension",
     "dbaeumer.vscode-eslint",
-    "elia.erb-formatter"
+    "marcoroth.herb-lsp"
   ]
 }
